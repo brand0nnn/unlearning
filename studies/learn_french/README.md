@@ -165,10 +165,10 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    | 1b | Supervisor: reliability -- consistency across metrics | per-fact TR / P(gold) / NLI | **DONE**: all agree on direction; TR gap rests on facts 5 and 7 -> **P(gold) is the primary metric**; TR-NLI recovery gap stays a limitation |
 >    | 1c | Supervisor: causal evidence for carry-over (intervention) | Experiment D (layer restriction) + bridge model | **DONE 2026-11-14.** Bridge CLOSED (gate failed). **Experiment D: the top-layer locus is a SYMPTOM, not a cause** -- ja restricted to layers 0-23 and en restricted to 24-35 each stay on their own language's depth curve (fig 19; `side_checks/README.md` round 2). The mechanism needs a new link: what follows the language is content-blind (ja) vs selective (en) damage to the unlearning text |
 >    | 1d | Supervisor: depth over breadth | en vs ja only | followed |
->    | 2 | Define knowledge as (h, r, t); add a formalization column to the related-work table; Japan as centroid / outlier in the literature | writing, no GPU | NOT STARTED |
->    | 3 | CAPRI-style D_Expl / D_Impl minimal-pair metric (slide 27 of yisong.me/publications/emnlp26-CAPRI-Slides.pdf) | scope whether it is computable from existing results | NOT STARTED |
->    | 4 | Evaluate a second, non-CJK-tailored model (Qwen is CJK-tailored) | rerun the core en-vs-ja pipeline on another 8B model (~40-60 GPU-h) | NOT STARTED; held (breadth) until 1c is settled |
->    | 5 | Syntax as an explanation for relearning (ICLR paper arXiv 2602.03379) | read the paper; check whether Japanese word order predicts the pattern | NOT STARTED |
+>    | 2 | Define knowledge as (h, r, t); add a formalization column to the related-work table; Japan as centroid / outlier in the literature | writing, no GPU | **DRAFTED 2026-12-05**: `writing/notation_draft.md` (facts as triples, depth, durability, coupling scores, hypotheses, worked example) + `writing/related_work_table.md` (15 papers; none varies the unlearning language and relearns) |
+>    | 3 | CAPRI-style D_Expl / D_Impl minimal-pair metric (slide 27 of yisong.me/publications/emnlp26-CAPRI-Slides.pdf) | scope whether it is computable from existing results | **SCOPED 2026-12-05**: `writing/capri_scoping.md` -- only weak zero-GPU analogues; recommends a gated ~1-2 GPU-h generation probe on fr_ft / fr_retain first |
+>    | 4 | Evaluate a second, non-CJK-tailored model (Qwen is CJK-tailored) | rerun the core en-vs-ja pipeline on another 8B model (~40-60 GPU-h) | **PLANNED 2026-12-05**: `writing/gemma_plan.md` (Gemma-2-9B-it; needs the user's HF licence acceptance; ~48 GPU-h minimum; config-override, memory and stop-level blockers) |
+>    | 5 | Syntax as an explanation for relearning (ICLR paper arXiv 2602.03379) | read the paper; check whether Japanese word order predicts the pattern | **NOTED 2026-12-05**: `writing/syntax_note.md` -- English-only paper, 'syntax' = question templates; our data cannot test it; word order is confounded with coupling (iw would separate them) |
 >
 >    **Supervisor meeting 2026-11-13 (adds to the table; it reframes the thesis).** Drop
 >    language-specific conclusions ("ja is hardest") for 1-2 weeks; explain the effect from a
@@ -186,6 +186,13 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    "Language-agnostic scores": en/id/ru selective vs ja uniform, unexplained by token
 >    scores; carry-over predicts per-fact reach). Next: regularizer + romaji (same language,
 >    Latin tokens) + gradient-alignment score + carry-over for ko/hi/ar/fa/iw.
+>
+>    **Status 2026-12-05 (overnight).** Plan 6 round 2 (`side_checks/preregistration_plan6.json`
+>    "arms_round2"): NPO ja lr 2e-5 (1261941) plateaued at P(gold) ~0.485 (stop 0.470) by ep 25;
+>    SimNPO en (1261943, h100-96) plateaued ~0.616 -- SimNPO's forget term saturates on a
+>    non-trained-language rendering ("observations_round2"); SimNPO ja (1261944) HELD for the
+>    user; hi (1261942) queued after 1261941. Comment 6: layer-balance regularizer implemented,
+>    opt-in, NOT run (`writing/layer_balance_design.md`, DRAFT prereg "layer_balance_DRAFT").
 >
 >    **Prior-work check (2026-11-15, web + papers/).** No paper found that varies the
 >    UNLEARNING language and measures durability under relearning. Closest: Xiang et al.
