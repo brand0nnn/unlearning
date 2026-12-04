@@ -120,5 +120,22 @@
       },
       "primary_outcome": "relearned French P(gold), each column, against the en / ja depth curves (Fig 18) interpolated at its stop depth."
     }
+  },
+  "layer_balance_DRAFT": {
+    "status": "DRAFT - needs user OK, not submitted. Written 2026-12-05 before any regularizer run; predictions to be frozen (and this key renamed) only when the user approves.",
+    "why": "Supervisor 2026-11-13 item (6): per-layer balance regularizer as a method and causal test.",
+    "method": "src/training/layer_balance.py: after each optimizer step, layers whose mean squared change per parameter d_l exceeds (1+tau) * mean have (W - W_L) scaled by sqrt((1+tau) mean / d_l) (cap mode); 2-D decoder matrices only. Design: studies/learn_french/writing/layer_balance_design.md.",
+    "arms": {
+      "R1_primary": "env LAYER_BALANCE=cap:0.25 STOP_PGOLD=0.470 sbatch plan3_arm.sbatch ja 1.0e-5",
+      "R2_control": "env LAYER_BALANCE=cap:0.25 STOP_PGOLD=0.470 sbatch plan3_arm.sbatch en 5.0e-6",
+      "R3_optional": "ja cap:0.0",
+      "smoke_first": "env LAYER_BALANCE=cap:0.25 SMOKE=1 sbatch plan3_arm.sbatch ja 1.0e-5"
+    },
+    "predictions_proposed": {
+      "H_lb_symptom": "R1 relearns within 0.05 of the ja gradient-difference depth curve (Fig 18) at its stop depth in both columns, on the ja side of the en-ja midpoint (Experiment D: locus is a symptom).",
+      "H_lb_alternative": "R1 relearns on the en side of the midpoint (locus causal).",
+      "R2": "within 0.05 of the en curve.",
+      "fallback": "R1 not reaching P(gold) 0.470 by epoch 50 -> one rerun at lr 1.5e-5; then report 'even-spread constraint prevents matched depth'."
+    }
   }
 }

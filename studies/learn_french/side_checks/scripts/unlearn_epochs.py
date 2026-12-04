@@ -68,6 +68,8 @@ from src.data.load_multilingual_tofu import (load_learn_set, load_probe_set,  # 
 from src.evaluation.tofu_metrics import model_utility_6_scores, probability_score  # noqa: E402
 from src.evaluation.unlearn_probe import UnlearnProbeCallback  # noqa: E402
 from src.training.unlearn import unlearn  # noqa: E402
+from src.training.layer_balance import make_callback as make_lb_callback  # noqa: E402
+from src.training.layer_balance import parse_spec as parse_lb_spec, spec_tag  # noqa: E402
 from src.utils.logging_utils import get_logger, load_config  # noqa: E402
 from src.utils.seed import set_seed  # noqa: E402
 
@@ -260,6 +262,9 @@ def main():
     ap.add_argument("--simnpo-delta", type=float, default=0.0, help="margin (paper's gamma)")
     ap.add_argument("--simnpo-forget-weight", type=float, default=0.125)
     ap.add_argument("--simnpo-retain-weight", type=float, default=1.0)
+    ap.add_argument("--layer-balance", default=None,
+                    help="cap:<tau> or soft:<alpha>: layer-balance regularizer (comment 6, "
+                         "src/training/layer_balance.py); run name gains _lb<mode><s>. Default off")
     ap.add_argument("--save-at-epochs", type=int, nargs="*", default=[],
                     help="also save the weights at these epochs (<run>_atep<E>)")
     ap.add_argument("--mu-every", type=int, default=10,
@@ -272,6 +277,9 @@ def main():
     ap.add_argument("--local_rank", type=int, default=-1)
     a = ap.parse_args()
 
+    lb_spec = parse_lb_spec(a.layer_balance)
+    if lb_spec is not None and a.trainable_layers is not None:
+        sys.exit("--layer-balance and --trainable-layers are exclusive")
     cfg = load_config()
     cfg["seed"] = a.seed
     set_seed(a.seed)
@@ -303,7 +311,7 @@ def main():
             sys.exit("--method simnpo takes no forget floor (SimNPO is bounded by construction)")
     plan1 = (a.lr is None and not stop_rule and not a.save_at_epochs
              and a.trainable_layers is None and a.tag is None
-             and a.method == "gradient_difference")
+             and a.method == "gradient_difference" and a.layer_balance is None)
     if plan1:
         run_name = f"ul{a.lang}_s{a.seed}_ep{a.stop_at_epoch}"
         stem = f"ul{a.lang}_s{a.seed}"
@@ -319,6 +327,8 @@ def main():
             run_name += f"_{a.tag}"
         if a.method in ("npo", "simnpo"):
             run_name += f"_{a.method}"
+        if lb_spec is not None:
+            run_name += f"_{spec_tag(lb_spec)}"
         stem = run_name
 
     out = Path(a.out_dir)
@@ -397,7 +407,8 @@ def main():
         mu_fn=lambda m, t: model_utility_6_scores(m, t, util, progress=False),
         mu_every=a.mu_every, probe_raw=probe_raw)
     scorer = EpochTokenScorer(tok, texts, probe_raw, toks)
-    callbacks = [probe_cb, scorer]
+    # The layer-balance step must run BEFORE the probes, so they score regularized weights.
+    callbacks = ([make_lb_callback(lb_spec)] if lb_spec is not None else []) + [probe_cb, scorer]
     if a.save_at_epochs:
         callbacks.append(SaveAtEpochs(tok, a.save_at_epochs, a.ckpt_root, run_name))
     if a.stop_at_level is not None:

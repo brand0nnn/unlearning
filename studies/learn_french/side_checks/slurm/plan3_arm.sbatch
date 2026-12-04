@@ -65,12 +65,17 @@ SMOKE="${SMOKE:-0}"
 # METHOD=simnpo: SimNPO + retain NLL (Fan et al. 2024; open-unlearning TOFU defaults beta 4.5,
 # margin 0, forget weight 0.125, retain weight 1). The run name gains _simnpo.
 METHOD="${METHOD:-gradient_difference}"
+# LAYER_BALANCE=cap:0.50 or soft:2: layer-balance regularizer (comment 6; src/training/
+# layer_balance.py). Default off. The run name gains _lb<mode><strength>, e.g. _lbcap0p50.
+LAYER_BALANCE="${LAYER_BALANCE:-}"
 case "$LANG_UL" in en|fr|id|ja|ru|ko|hi|ar|fa|iw|jaro) ;; *) echo "bad lang: $LANG_UL" >&2; exit 2 ;; esac
 case "$STOP_EPOCH" in ""|[1-9]|[1-4][0-9]|50) ;; *) echo "bad STOP_EPOCH: $STOP_EPOCH (1-50)" >&2; exit 2 ;; esac
 case "$STOP_PGOLD" in ""|0.[0-9][0-9][0-9]) ;; *) echo "bad STOP_PGOLD: $STOP_PGOLD (0.xxx)" >&2; exit 2 ;; esac
 [ -z "$STOP_PGOLD" ] || [ -z "$STOP_EPOCH" ] || { echo "STOP_PGOLD and STOP_EPOCH are exclusive" >&2; exit 2; }
 case "$LAYERS" in ""|[0-9]-[0-9]|[0-9]-[0-9][0-9]|[0-9][0-9]-[0-9][0-9]) ;; *) echo "bad LAYERS: $LAYERS (A-B)" >&2; exit 2 ;; esac
 case "$SRC" in frft|bridge) ;; *) echo "bad SRC: $SRC (frft|bridge)" >&2; exit 2 ;; esac
+case "$LAYER_BALANCE" in ""|cap:[0-9]*|soft:[0-9]*) ;; *) echo "bad LAYER_BALANCE: $LAYER_BALANCE (cap:<tau>|soft:<alpha>)" >&2; exit 2 ;; esac
+[ -z "$LAYER_BALANCE" ] || [ -z "$LAYERS" ] || { echo "LAYER_BALANCE and LAYERS are exclusive" >&2; exit 2; }
 case "$SMOKE" in 0|1) ;; *) echo "bad SMOKE: $SMOKE" >&2; exit 2 ;; esac
 case "$METHOD" in gradient_difference|npo|simnpo) ;; *) echo "bad METHOD: $METHOD" >&2; exit 2 ;; esac
 
@@ -81,7 +86,7 @@ cd "$PROJECT_DIR"
 R="$UNLEARN_RESULTS_DIR"
 mkdir -p logs "$R/plan3" experiments/side_checks/plan3
 source "$PROJECT_DIR/.venv/bin/activate"
-export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}_smoke$SMOKE"; mkdir -p "$TMPDIR"
+export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}_smoke$SMOKE"; mkdir -p "$TMPDIR"
 export HF_HOME="$PROJECT_DIR/.cache/huggingface"
 export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
@@ -127,6 +132,10 @@ EXTRA_FLAGS=()
 if [ -n "$LAYERS" ]; then RUN+="_L$LAYERS"; EXTRA_FLAGS+=(--trainable-layers "$LAYERS"); fi
 if [ "$SRC" = bridge ]; then RUN+="_srcbr"; EXTRA_FLAGS+=(--tag srcbr); fi
 case "$METHOD" in npo|simnpo) RUN+="_$METHOD"; EXTRA_FLAGS+=(--method "$METHOD") ;; esac
+if [ -n "$LAYER_BALANCE" ]; then
+    RUN+="_$(python3 -c "import sys;m,s=sys.argv[1].split(':');print(('lb%s%.2f'%(m,float(s))).replace('.','p'))" "$LAYER_BALANCE")"
+    EXTRA_FLAGS+=(--layer-balance "$LAYER_BALANCE")
+fi
 SUB=plan3
 [ "$SMOKE" = 1 ] && SUB=plan3_smoke
 mkdir -p "$R/$SUB" "experiments/side_checks/$SUB"
@@ -141,7 +150,7 @@ echo "==========================================================================
 echo " SIDE CHECK plan 3/5   arm $LANG_UL   peak LR $LR   seed $SEED"
 echo "   run        : $RUN"
 echo "   source     : $SRC ($FR_FT)"
-echo "   layers     : ${LAYERS:-all}   smoke: $SMOKE   method: $METHOD"
+echo "   layers     : ${LAYERS:-all}   smoke: $SMOKE   method: $METHOD   layer balance: ${LAYER_BALANCE:-off}"
 if [ -n "$STOP_PGOLD" ]; then
     echo "   stop       : first per-epoch French P(gold) <= $STOP_PGOLD (cap epoch $CAP)"
 elif [ -n "$STOP_EPOCH" ]; then
