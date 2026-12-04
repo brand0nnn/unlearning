@@ -62,6 +62,8 @@ SRC="${SRC:-frft}"
 SMOKE="${SMOKE:-0}"
 # METHOD=npo: NPO+RT (Zhang et al. 2024; beta 0.1, reference = fr_ft) instead of gradient
 # difference (Plan 6 / supervisor 2026-11-13). The run name gains _npo.
+# METHOD=simnpo: SimNPO + retain NLL (Fan et al. 2024; open-unlearning TOFU defaults beta 4.5,
+# margin 0, forget weight 0.125, retain weight 1). The run name gains _simnpo.
 METHOD="${METHOD:-gradient_difference}"
 case "$LANG_UL" in en|fr|id|ja|ru|ko|hi|ar|fa|iw|jaro) ;; *) echo "bad lang: $LANG_UL" >&2; exit 2 ;; esac
 case "$STOP_EPOCH" in ""|[1-9]|[1-4][0-9]|50) ;; *) echo "bad STOP_EPOCH: $STOP_EPOCH (1-50)" >&2; exit 2 ;; esac
@@ -70,7 +72,7 @@ case "$STOP_PGOLD" in ""|0.[0-9][0-9][0-9]) ;; *) echo "bad STOP_PGOLD: $STOP_PG
 case "$LAYERS" in ""|[0-9]-[0-9]|[0-9]-[0-9][0-9]|[0-9][0-9]-[0-9][0-9]) ;; *) echo "bad LAYERS: $LAYERS (A-B)" >&2; exit 2 ;; esac
 case "$SRC" in frft|bridge) ;; *) echo "bad SRC: $SRC (frft|bridge)" >&2; exit 2 ;; esac
 case "$SMOKE" in 0|1) ;; *) echo "bad SMOKE: $SMOKE" >&2; exit 2 ;; esac
-case "$METHOD" in gradient_difference|npo) ;; *) echo "bad METHOD: $METHOD" >&2; exit 2 ;; esac
+case "$METHOD" in gradient_difference|npo|simnpo) ;; *) echo "bad METHOD: $METHOD" >&2; exit 2 ;; esac
 
 PROJECT_DIR="/home/b/brandonk/unlearning"
 SIDE="studies/learn_french/side_checks"
@@ -124,7 +126,7 @@ RUN="ul${LANG_UL}_s${SEED}_$(python3 -c "print(('lr%.1e'%$LR).replace('.','p'))"
 EXTRA_FLAGS=()
 if [ -n "$LAYERS" ]; then RUN+="_L$LAYERS"; EXTRA_FLAGS+=(--trainable-layers "$LAYERS"); fi
 if [ "$SRC" = bridge ]; then RUN+="_srcbr"; EXTRA_FLAGS+=(--tag srcbr); fi
-if [ "$METHOD" = npo ]; then RUN+="_npo"; EXTRA_FLAGS+=(--method npo); fi
+case "$METHOD" in npo|simnpo) RUN+="_$METHOD"; EXTRA_FLAGS+=(--method "$METHOD") ;; esac
 SUB=plan3
 [ "$SMOKE" = 1 ] && SUB=plan3_smoke
 mkdir -p "$R/$SUB" "experiments/side_checks/$SUB"

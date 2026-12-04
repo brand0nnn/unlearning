@@ -81,6 +81,44 @@
     "recorded": "2026-11-16, after jobs 1146261 (NPO en) and 1146519 (ar) COMPLETED and 1146522 (romaji) finished unlearning.",
     "npo_en": "lr 1e-5, stopped ep 16 at French P(gold) 0.467 (TR 0.889, MU 0.484). Relearned P(gold) 0.416 (fr col) / 0.340 (en col) -- BELOW its stop value: no recovery, relearning moved it further from the fact (TR 0.889 -> 0.946 / 0.992). GD en curve at 0.467: 0.556 / 0.523, so NPO en is 0.14 / 0.18 more durable than GD en at the same depth (outside the 0.05 band of H_npo_gap's second clause). Damage regime: selective and small (own-language near-certain tokens -0.64 nats, uncertain -7.8). H_npo_gap awaits NPO ja (job 1146262).",
     "ar": "lr 5e-6, stopped ep 15 at P(gold) 0.398 (overshoot of the 0.470 stop at epoch granularity; TR 0.779, MU 0.480). Relearned 0.651 / 0.596 vs en curve 0.519 / 0.492 and ja curve 0.619 / 0.579 at that depth -> ON THE JA SIDE (slightly above the ja curve), as the carry reading predicted (carry 0.33 < midpoint 0.415). Weak test: a script reading (non-Latin = fragile) predicts the same. Damage regime intermediate: near-certain own-language tokens -9.8 nats (en -0.9, ja -42).",
-    "jaro_romaji": "lr 5e-6 did NOT reach P(gold) 0.470 by epoch 50: P(gold) 0.700 -> 0.674, TR 0.605 -> 0.679, while the romaji forget text's own loss rose to 138 nats/token (every confidence bin -130..-137 nats; French tokens -0.05). Relearning skipped (not at matched depth). Consistent with the coupling reading (zero coupling -> the ascent destroys the unlearning text without reaching the fact); the token-overlap reading predicted en-like behaviour, i.e. reaching depth easily. Pre-registered fallback submitted: lr 1.5e-5, job 1151430."
+    "jaro_romaji": "lr 5e-6 did NOT reach P(gold) 0.470 by epoch 50: P(gold) 0.700 -> 0.674, TR 0.605 -> 0.679, while the romaji forget text's own loss rose to 138 nats/token (every confidence bin -130..-137 nats; French tokens -0.05). Relearning skipped (not at matched depth). Consistent with the coupling reading (zero coupling -> the ascent destroys the unlearning text without reaching the fact); the token-overlap reading predicted en-like behaviour, i.e. reaching depth easily. Pre-registered fallback submitted: lr 1.5e-5, job 1151430.",
+    "npo_ja": "job 1146262 (read 2026-12-05): lr 1e-5 did NOT reach P(gold) 0.470 by epoch 50 (stop-time P(gold) 0.636, TR 0.664, MU 0.470; forget NLL plateaued ~4-6 nats/token from epoch 10). Relearning skipped (not at matched depth). H_npo_gap untestable until the pre-registered lr 2e-5 fallback (arms_round2.npo_ja_fallback).",
+    "jaro_romaji_fallback": "job 1151430 (read 2026-12-05): lr 1.5e-5 reached P(gold) 0.469 at epoch 24 (TR 0.773) while the romaji forget text's own NLL rose to ~204 nats/token. Relearned P(gold) 0.650 (fr col) / 0.585 (en col) vs en curve 0.557 / 0.524 and ja curve 0.629 / 0.593 at that depth -> JA SIDE in both columns (fr col above the ja curve). Coupling reading supported over the token-overlap reading (Latin script did not make it en-like). Single seed; needed 3x the LR to reach depth."
+  },
+  "arms_round2": {
+    "recorded": "2026-12-05, before any of these jobs was submitted (no output exists).",
+    "hardware": "Two chains run side by side (per-user QOS: one a100-80 AND one h100-96). Chain A on a100-80 (same card as every earlier arm): NPO ja fallback, then hi. Chain B on h100-96: SimNPO en, then SimNPO ja, so the SimNPO en-vs-ja comparison is within one card type; its comparison with the gradient-difference curves crosses card types (scoring already differs ~0.024 TR between scoring groups).",
+    "npo_ja_fallback": {
+      "run": "env METHOD=npo STOP_PGOLD=0.470 sbatch plan3_arm.sbatch ja 2.0e-5",
+      "why": "npo_arms.fallback: job 1146262 (lr 1e-5) did not reach P(gold) 0.470 by epoch 50 (0.700 -> 0.636). ONE rerun at lr 2e-5; if it also fails, report 'NPO cannot reach matched depth for Japanese' and H_npo_gap is untestable.",
+      "predictions": "unchanged: npo_arms.predictions (H_npo_gap, H_npo_regime)."
+    },
+    "simnpo_arms": {
+      "why": "Supervisor 2026-11-13 item (8): NPO + SimNPO.",
+      "method": "SimNPO + retain NLL (Fan et al. 2024, arXiv 2410.07163, Eq. 4): L = w_f * -(2/beta) E log sigmoid(beta * (NLL(y|x)/|y| - delta)) + w_r * NLL(retain); |y| = answer tokens; no reference model. Values = open-unlearning's TOFU SimNPO trainer (configs/trainer/SimNPO.yaml + src/trainer/unlearn/simnpo.py): beta 4.5, delta 0.0, forget weight 0.125, retain weight 1.0; lr 1e-5 (paper, TOFU). Not used: Unlearn-Simple forget05 config (beta 2.5, npo_coeff 0.1375), chosen for forget05 on Llama-2. Implementation unit-tested against a transcription of open-unlearning's loss (values and gradients identical).",
+      "deviations": "As npo_arms: our 50-epoch schedule (warm-up 0.2), stopped at matched depth; retain term in the arm's language; effective batch 32; adamw_torch with optimizer offload.",
+      "runs": {
+        "en": "env METHOD=simnpo STOP_PGOLD=0.470 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch en 1.0e-5",
+        "ja": "same with ja (afterany: en)"
+      },
+      "fallback": "An arm that does not reach P(gold) 0.470 by epoch 50 gets ONE rerun at lr 2e-5; otherwise reported as 'SimNPO cannot reach matched depth for this language'.",
+      "predictions": {
+        "H_simnpo_gap": "At matched French P(gold), the ja SimNPO arm relearns to a HIGHER French P(gold) than the en SimNPO arm by more than 0.035 (gradient-difference seed spread) in BOTH relearn columns.",
+        "H_simnpo_regime": "Near-certain own-language tokens (fr_ft log p > -0.1) lose > 10 nats in the ja arm and < 5 nats in the en arm at the stop.",
+        "reading": "Same as npo_arms.predictions.reading. NPO en showed NO recovery (relearned below its stop value), so a SimNPO en arm that also does not recover is the expected outcome under 'bounded losses are durable for en'; the test is whether ja recovers where en does not."
+      },
+      "primary_outcome": "relearned French P(gold), each column, en vs ja SimNPO arm at their stop depths; secondary: each against its own language's gradient-difference depth curve (Fig 18)."
+    },
+    "hi_arm": {
+      "amendment": "Added after the ar arm (new_language_arm's pre-registered choice) was read; chosen by the user's request for more non-Latin scripts (supervisor item 7).",
+      "run": "env STOP_PGOLD=0.470 sbatch plan3_arm.sbatch hi 5.0e-6 (arm_recipe unchanged; fallback ONE rerun at 1.5e-5)",
+      "why_hi": "Lowest coupling of the scored sources (carry 0.06, per-fact alignment +0.0034) but Indo-European, the family it shares with French (like en and ru). It separates the coupling reading from a language-family reading; it does NOT separate coupling from script (non-Latin either way).",
+      "predictions": {
+        "coupling": "fragile: relearned French P(gold) on the ja side of the en-ja midpoint curve at its stop depth, or cannot reach P(gold) 0.470 at lr 5e-6 (as romaji, carry -0.04, could not).",
+        "family": "durable: en side of the midpoint curve.",
+        "script": "fragile (same as coupling)."
+      },
+      "primary_outcome": "relearned French P(gold), each column, against the en / ja depth curves (Fig 18) interpolated at its stop depth."
+    }
   }
 }

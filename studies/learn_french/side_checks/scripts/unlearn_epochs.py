@@ -249,10 +249,17 @@ def main():
                     help="A-B: train decoder layers A..B only (Experiment D)")
     ap.add_argument("--tag", default=None, help="appended to the run name")
     ap.add_argument("--method", default="gradient_difference",
-                    choices=["gradient_difference", "npo"],
-                    help="unlearning loss; npo = NPO+RT (Zhang et al. 2024), run name gains _npo")
+                    choices=["gradient_difference", "npo", "simnpo"],
+                    help="unlearning loss; npo = NPO+RT (Zhang et al. 2024), simnpo = SimNPO "
+                         "(Fan et al. 2024); run name gains _npo / _simnpo")
     ap.add_argument("--npo-beta", type=float, default=0.1,
                     help="NPO inverse temperature (0.1 = Zhang et al. 2024 on TOFU)")
+    # SimNPO defaults = open-unlearning's TOFU SimNPO trainer (src/training/unlearn.py
+    # SIMNPO_DEFAULTS); non-default values are not tagged in the run name, so keep them.
+    ap.add_argument("--simnpo-beta", type=float, default=4.5)
+    ap.add_argument("--simnpo-delta", type=float, default=0.0, help="margin (paper's gamma)")
+    ap.add_argument("--simnpo-forget-weight", type=float, default=0.125)
+    ap.add_argument("--simnpo-retain-weight", type=float, default=1.0)
     ap.add_argument("--save-at-epochs", type=int, nargs="*", default=[],
                     help="also save the weights at these epochs (<run>_atep<E>)")
     ap.add_argument("--mu-every", type=int, default=10,
@@ -288,8 +295,15 @@ def main():
         cfg["tofu"]["npo_beta"] = a.npo_beta
         if cfg["tofu"]["forget_floor"] is not None:
             sys.exit("--method npo takes no forget floor (NPO is bounded by construction)")
+    if a.method == "simnpo":
+        cfg["tofu"]["simnpo"] = {"beta": a.simnpo_beta, "delta": a.simnpo_delta,
+                                 "forget_w": a.simnpo_forget_weight,
+                                 "retain_w": a.simnpo_retain_weight}
+        if cfg["tofu"]["forget_floor"] is not None:
+            sys.exit("--method simnpo takes no forget floor (SimNPO is bounded by construction)")
     plan1 = (a.lr is None and not stop_rule and not a.save_at_epochs
-             and a.trainable_layers is None and a.tag is None and a.method != "npo")
+             and a.trainable_layers is None and a.tag is None
+             and a.method == "gradient_difference")
     if plan1:
         run_name = f"ul{a.lang}_s{a.seed}_ep{a.stop_at_epoch}"
         stem = f"ul{a.lang}_s{a.seed}"
@@ -303,8 +317,8 @@ def main():
             run_name += f"_L{a.trainable_layers}"
         if a.tag is not None:
             run_name += f"_{a.tag}"
-        if a.method == "npo":
-            run_name += "_npo"
+        if a.method in ("npo", "simnpo"):
+            run_name += f"_{a.method}"
         stem = run_name
 
     out = Path(a.out_dir)

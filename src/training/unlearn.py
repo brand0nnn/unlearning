@@ -4,6 +4,10 @@ gradient_difference loss from the official locuslab/tofu `CustomTrainerForgettin
   gradient_difference :  L = -NLL(forget) + NLL(retain)
   npo                 :  L = -(2/beta) E log sigmoid(-beta log[pi_theta(y|x)/pi_ref(y|x)])
                              + NLL(retain)        (NPO+RT, Zhang et al. 2024, arXiv 2404.05868)
+  simnpo              :  L = w_f * -(2/beta) E log sigmoid(beta * (NLL(y|x)/|y| - delta))
+                             + w_r * NLL(retain)  (SimNPO, Fan et al. 2024, arXiv 2410.07163;
+                             reference-free, length-normalised; coefficient names and
+                             defaults as open-unlearning's SimNPO trainer)
 
 This is the loss for the Full-FT and LoRA points of the 4-strategy comparison. (The
 other TOFU losses — gradient_ascent / kl_minimization / idk — were removed as unused;
@@ -101,6 +105,12 @@ def save_unlearned(trainer, output_dir: str, tokenizer, use_lora: bool):
     tokenizer.save_pretrained(output_dir)
 
 
+# open-unlearning configs/trainer/SimNPO.yaml (its TOFU default): beta 4.5, delta (margin)
+# 0.0, gamma (forget weight) 0.125, alpha (retain weight) 1.0. Mapping checked against
+# src/trainer/unlearn/simnpo.py: loss = gamma * forget + alpha * retain.
+SIMNPO_DEFAULTS = {"beta": 4.5, "delta": 0.0, "forget_w": 0.125, "retain_w": 1.0}
+
+
 class ForgetTrainer(Trainer):
     """gradient_difference: L = -min(NLL(forget), forget_floor) + NLL(retain),
     computed in one step from a paired forget/retain batch.
@@ -113,16 +123,21 @@ class ForgetTrainer(Trainer):
     method can actually drive prob -> 0 (Full-FT), and is a no-op for LoRA."""
 
     def __init__(self, *args, forget_floor=None, loss_type="gradient_difference",
-                 npo_beta=0.1, **kwargs):
+                 npo_beta=0.1, simnpo=None, **kwargs):
         super().__init__(*args, **kwargs)
-        if loss_type not in ("gradient_difference", "npo"):
-            raise ValueError(f"loss_type must be gradient_difference or npo, got {loss_type!r}")
-        if loss_type == "npo" and forget_floor is not None:
-            raise ValueError("forget_floor is a gradient_difference device; NPO is bounded "
-                             "by construction -- pass forget_floor=None")
+        if loss_type not in ("gradient_difference", "npo", "simnpo"):
+            raise ValueError("loss_type must be gradient_difference, npo or simnpo, "
+                             f"got {loss_type!r}")
+        if loss_type in ("npo", "simnpo") and forget_floor is not None:
+            raise ValueError("forget_floor is a gradient_difference device; NPO/SimNPO are "
+                             "bounded by construction -- pass forget_floor=None")
         self.forget_floor = forget_floor
         self.loss_type = loss_type
         self.npo_beta = float(npo_beta)
+        # SimNPO: beta (inside the sigmoid), delta (margin on the length-normalised NLL),
+        # forget_w / retain_w (term weights). open-unlearning names: beta, delta, gamma, alpha.
+        s = dict(SIMNPO_DEFAULTS, **(simnpo or {}))
+        self.simnpo = {k: float(v) for k, v in s.items()}
         self.ref_logp = {}        # NPO: tuple(input_ids) -> sequence log p under theta_0
         self._npo_checked = False
         self._gd = []   # per-micro-batch (forget_nll_unclamped, retain_nll, hit_floor, loss)
@@ -145,9 +160,21 @@ class ForgetTrainer(Trainer):
     def _key(input_ids_row, attn_row):
         return tuple(input_ids_row[attn_row.bool()].tolist())
 
+    @staticmethod
+    def simnpo_forget_term(seq_logp, n_tokens, beta, delta):
+        """SimNPO forget term (Fan et al. 2024, Eq. 4; open-unlearning simnpo.py):
+        -(2/beta) * mean log sigmoid(beta * (NLL/|y| - delta)), with NLL the per-sequence
+        summed answer NLL (= -seq_logp) and |y| its number of answer tokens. Bounded:
+        it falls towards 0 as the answer becomes unlikely, so the push fades out."""
+        import torch.nn.functional as F
+        nll_norm = -seq_logp / n_tokens.clamp(min=1)
+        return (-2.0 / beta) * F.logsigmoid(beta * (nll_norm - delta)).mean()
+
     def compute_loss(self, model, inputs, return_outputs=False, **kwargs):
         if self.loss_type == "npo":
             return self._npo_loss(model, inputs, return_outputs)
+        if self.loss_type == "simnpo":
+            return self._simnpo_loss(model, inputs, return_outputs)
         forget, retain = inputs["forget"], inputs["retain"]
         f_out = model(**forget)
         forget_raw = f_out.loss
@@ -189,6 +216,20 @@ class ForgetTrainer(Trainer):
         forget_term = (-2.0 / b) * F.logsigmoid(-b * ratio).mean()
         retain_nll = model(**retain).loss
         loss = forget_term + retain_nll
+        self._gd.append((f_out.loss.item(), retain_nll.item(), False, loss.item()))
+        return (loss, f_out) if return_outputs else loss
+
+    def _simnpo_loss(self, model, inputs, return_outputs):
+        """SimNPO + retain NLL. No reference model (that is SimNPO's point): the forget
+        term uses the length-normalised NLL of the answer under the current weights."""
+        forget, retain = inputs["forget"], inputs["retain"]
+        f_out = model(**forget)
+        logp = self.seq_logp(f_out.logits, forget["labels"])
+        n_tok = (forget["labels"][:, 1:] != -100).sum(-1).to(logp.dtype)
+        s = self.simnpo
+        forget_term = self.simnpo_forget_term(logp, n_tok, s["beta"], s["delta"])
+        retain_nll = model(**retain).loss
+        loss = s["forget_w"] * forget_term + s["retain_w"] * retain_nll
         self._gd.append((f_out.loss.item(), retain_nll.item(), False, loss.item()))
         return (loss, f_out) if return_outputs else loss
 
@@ -257,17 +298,18 @@ def unlearn(model, tokenizer, forget: List[Dict], retain: List[Dict],
     save_final=False skips the end-of-training checkpoint (~16GB). The French-anchored
     study keeps only its TR-level checkpoints, which the probe callback saves itself.
 
-    `method` selects the loss: "gradient_difference" (TOFU) or "npo" (NPO+RT, beta from
-    cfg tofu.npo_beta, default 0.1 as in Zhang et al. 2024).
+    `method` selects the loss: "gradient_difference" (TOFU), "npo" (NPO+RT, beta from
+    cfg tofu.npo_beta, default 0.1 as in Zhang et al. 2024) or "simnpo" (cfg tofu.simnpo
+    dict overriding SIMNPO_DEFAULTS).
 
     use_lora=False -> FULL fine-tuning (DeepSpeed ZeRO-3 + fp32 master, like LEARN).
     use_lora=True  -> LoRA: only small adapters are trained, so it fits without
         DeepSpeed and the fp32-master issue doesn't apply (adapters train fine in
         bf16). This is the LoRA-vs-Full-FT strategy axis of the project.
     """
-    if method not in ("gradient_difference", "npo"):
+    if method not in ("gradient_difference", "npo", "simnpo"):
         raise ValueError(
-            f"unlearn() supports gradient_difference or npo (got {method!r}); "
+            f"unlearn() supports gradient_difference, npo or simnpo (got {method!r}); "
             "gradient_ascent / kl_minimization / idk were removed.")
     t, u = cfg["training"], cfg["tofu"]
     max_len = cfg["model"]["max_seq_length"]
@@ -328,6 +370,7 @@ def unlearn(model, tokenizer, forget: List[Dict], retain: List[Dict],
         forget_floor=u.get("forget_floor"),
         loss_type=method,
         npo_beta=u.get("npo_beta", 0.1),
+        simnpo=u.get("simnpo"),
     )
     # A callback that saves checkpoints needs the trainer itself: under ZeRO-3 the
     # parameters are sharded, so only the trainer's own save path reconstructs them.
