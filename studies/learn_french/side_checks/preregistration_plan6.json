@@ -137,5 +137,14 @@
       "R2": "within 0.05 of the en curve.",
       "fallback": "R1 not reaching P(gold) 0.470 by epoch 50 -> one rerun at lr 1.5e-5; then report 'even-spread constraint prevents matched depth'."
     }
+  },
+  "observations_round2": {
+    "simnpo_saturation": {
+      "recorded": "2026-12-05 03:55, after epochs 0-6 of job 1261943 (SimNPO en). An observation made after output existed; the arms_round2 predictions are unchanged.",
+      "seen": "SimNPO en, epochs 0->6: French TR 0.605 -> 0.608, French P(gold) 0.703 -> 0.716 (up), English forget NLL 1.58 -> 1.26 (down): no unlearning.",
+      "diagnosis": "SimNPO's forget gradient per example is 2*sigmoid(-beta*NLL_per_token) times the forget weight (0.125), vs 1 for gradient difference. From the epoch-0 token scores (tokens_ulen_s42_lr1p0e-05_pg0p470_simnpo.jsonl): median per-token NLL of the forget answers at fr_ft is fr 0.01, en 1.59, ru 1.61, id 1.87, ja 2.25, so the effective push is fr 0.12, en 0.004, id/ru 0.002, ja 0.0004. The open-unlearning defaults (beta 4.5) assume the forget text is the TRAINED text (NLL ~0); a cross-lingual rendering already looks 'forgotten' to SimNPO, which down-weights it by design.",
+      "action": "1261943 left running (pre-registered). 1261944 (SimNPO ja) put on HOLD (scontrol hold; release with `scontrol release 1261944`) pending the user's decision, since the same saturation is ~10x stronger for ja.",
+      "options_for_user": "(a) follow the plan: let en finish, run the lr 2e-5 fallback and ja, report 'SimNPO (TOFU defaults) cannot unlearn through a non-trained language'; (b) AMENDMENT: re-centre SimNPO per language, e.g. margin delta = the arm's starting median per-token NLL (en 1.59, ja 2.25) so sigmoid(beta*(NLL-delta)) starts at 0.5 as NPO's does, or beta from the paper's lower range; (c) drop SimNPO and report NPO only."
+    }
   }
 }
