@@ -193,6 +193,9 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    non-trained-language rendering ("observations_round2"); SimNPO ja (1261944) HELD for the
 >    user; hi (1261942) queued after 1261941. Comment 6: layer-balance regularizer implemented,
 >    opt-in, NOT run (`writing/layer_balance_design.md`, DRAFT prereg "layer_balance_DRAFT").
+>    **Read 11:40:** both finished WITHOUT reaching depth ("results_arms_round2"): NPO ja 2e-5
+>    min 0.485 (ep 22) -> 0.512 at ep 50 = "NPO cannot reach matched depth for Japanese";
+>    SimNPO en min 0.611 -> 0.642, English forget NLL fell (no forgetting). hi running.
 >
 >    **Prior-work check (2026-11-15, web + papers/).** No paper found that varies the
 >    UNLEARNING language and measures durability under relearning. Closest: Xiang et al.
