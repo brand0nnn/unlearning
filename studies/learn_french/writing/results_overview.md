@@ -467,4 +467,5 @@ report explains the mismatch in one paragraph, using panel D.
 | 1261942 | Hindi arm (§B4) | a100-80 | ✅ done |
 | 1263734 | Coupling scores for the 1c sets (§B1) | h200-141 | ✅ done |
 | 1263714 | NPO Japanese at 0.500 (§C1) | h100-96 | ✅ done |
-| 1263715 | NPO English at 0.500 (§C1) | h100-96 | running since 18:23 (~3–4 h) |
+| 1263715 | NPO English at 0.500 (§C1) | h100-96 | unlearning done (stop 0.491); French relearn 0.490; English relearn running |
+| 1264923 | **1c arm: letter-shifted English** (`en_shift`, gradient difference, stop 0.470; §B1) | a100-80 | submitted ~21:20, est. start 22:24, ~8 h |

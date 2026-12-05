@@ -206,7 +206,7 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >      0.571 (+0.081 > 0.035): the language gap holds under NPO in that column. English
 >      column pending.
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
->      (backup). No arm submitted.
+>      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
 >    **Prior-work check (2026-11-15, web + papers/).** No paper found that varies the
 >    UNLEARNING language and measures durability under relearning. Closest: Xiang et al.

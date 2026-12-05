@@ -251,6 +251,11 @@
       "observation": "Coupling is largely tied to the exact sentence the French training text corresponds to: a readable English paraphrase of the same fact loses most of English's carry-over (0.635 -> 0.267), while French fact words inside Japanese sentences add little (0.186 -> 0.271).",
       "next": "en_shift arm submittable as registered (GD lr 5e-6, stop 0.470, fallback 1.5e-5, a100-80). Not submitted: awaiting the user.",
       "recorded": "2026-12-05 evening"
+    },
+    "arm_submitted": {
+      "en_shift": "job 1264923, submitted 2026-12-05 ~21:20 with the user's OK: env STOP_PGOLD=0.470 sbatch plan3_arm.sbatch enshift 5.0e-6 (a100-80, gpu-long). Runs from cluster commit 36be74f (git pull needs credentials); that commit's sbatch is the registered recipe (gradient difference, floor none, lr 5e-6, cap 50, stop at French P(gold) <= 0.470, relearn fr and en). Fallback per arm_recipe: one rerun at lr 1.5e-5 if not reached.",
+      "en_para": "not submitted (gate: only if en_shift fails it; en_shift passed)",
+      "ja_fr": "not run (failed the gate)"
     }
   },
   "results_npo_shallow_0500": {
