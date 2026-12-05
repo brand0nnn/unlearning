@@ -160,6 +160,71 @@ fact-word loss (0.35 nats/token).
     overshooting. Durability would then go to the kept-checkpoint job (#7/#8, now GD-ja
     vs NPO-ja).
 
+## 5. Why does NPO resist benign relearning? Three zero-GPU checks (2026-12-05 night)
+
+Context: the NPO pair at ~0.49 relearned to en 0.490 / 0.444 and ja 0.571 / 0.452 (fr / en
+relearn). The pre-registered gap prediction failed in the English column. Literature: NPO is
+as vulnerable as GA/GD to *related* relearn data (Hu et al. Table 2), but recovers about half
+as much as GA/GD under *retain-only* relearning on TOFU (arXiv 2608.25429 Table 1: NPO 0.089,
+GD 0.134, GA 0.198). Scripts: `side_checks/scripts/update_footprint.py`,
+`side_checks/scripts/relearn_relatedness.py`. Descriptive only, single seed per NPO arm.
+
+**A. Weight footprint (layer_diff, unlearned minus fr_ft).** NPO does **not** make a smaller
+or sparser change. Relative size: NPO en 0.0011, NPO ja 0.0033, against GD en 0.0007 and GD ja
+0.0015–0.0020. Share of parameters changed: NPO ja 53%, GD ja 34–40%. What differs is *where*:
+
+| | top-third layer share | share in the 5% most-changed tensors |
+|---|---|---|
+| GD en (3 runs) | 0.38–0.39 | 0.06–0.07 |
+| NPO en, NPO ja | 0.35–0.36 | 0.07–0.08 |
+| GD ja, ar, hi, romaji (fragile) | 0.45–0.52 | 0.08–0.16 |
+
+The durable arms (GD en, all NPO) spread their change; the fragile GD arms pile it into
+the top layers and a few tensors. Experiment D already showed that forcing the location
+does not change durability (fig 21). So location is a **marker** of the fragile regime,
+not a cause. "Smaller, more targeted change" is rejected as the reason NPO is durable.
+
+**B. Token relatedness of each relearn set (Hu et al. sec. 6).** Share of the French forget
+answers' tokens that occur in the first 1500 retain99 rows of each relearn language: fr 0.92,
+id 0.52, en 0.47, ja 0.25, ru 0.13. The Stage 3 grid (GD, truth-ratio recovery) ranks the
+columns ja 66.7 > ru 63.9 > en 53.8 > fr 51.4 > id 45.2, close to the reverse. Token overlap
+does not explain which relearn language recovers more under GD. With only fr / en columns,
+NPO cannot test it.
+
+**C. Collateral French damage, and French relearning as repair.** The French relearn set is
+retain99_fr, which LEARN already trained on. So French relearning mostly repairs whatever
+general French the unlearning damaged. French retain-split P(gold) (fr_ft 0.678):
+
+| arm | retain at stop (damage) | forgotten facts, fr relearn | retain after fr / en relearn | forgotten facts, en relearn |
+|---|---|---|---|---|
+| GD en s1 / s2 | 0.683 / 0.680 (≈0) | +0.069 / +0.082 | 0.69 / 0.67 | +0.039 / +0.041 |
+| GD ja s1 / s2 | 0.658 / 0.662 (0.02) | +0.214 / +0.214 | 0.70 / 0.68 | +0.195 / +0.182 |
+| GD hi | 0.682 (≈0) | +0.169 | 0.70 / 0.65 | +0.087 |
+| NPO en 0.500 | 0.672 (0.006) | −0.001 | 0.69 / 0.65 | −0.047 |
+| **NPO ja 0.500** | **0.523 (0.155)** | **+0.076** | **0.70 / 0.55** | −0.043 |
+
+- **GD forgetting is selective, and its recovery is not repair.** GD ja and hi barely touch
+  other French facts (damage ≤ 0.02), yet the forgotten facts come back by +0.17 to +0.21.
+  This is the suppression effect the study is about.
+- **NPO-ja's forgetting is largely wholesale.** Its forgotten facts fell 0.205, while other
+  French facts fell 0.155.
+  - French relearning repairs French (retain 0.52 → 0.70), and the facts come back +0.076.
+  - English relearning repairs almost nothing (0.52 → 0.55), and the facts keep falling.
+  - So the NPO French-column "gap" fits **repair of collateral French damage**. It need not
+    be the GD-type language effect.
+- **NPO-en is selective (damage 0.006) and fully durable** in both columns.
+
+**Reading.** At matched French depth, the two NPO arms are not matched on *kind* of
+forgetting: NPO-en is selective, NPO-ja is mostly wholesale. Under GD both are selective.
+The NPO pair therefore does not cleanly test "does the language effect generalise to NPO".
+What it shows:
+1. Selective NPO forgetting (en) resists benign relearning completely.
+2. A weakly coupled set (ja) under NPO reaches depth mainly by degrading French in general.
+   This fits "weak coupling: the forget push cannot reach the French fact selectively", and
+   it is the bounded-loss counterpart of GD's overshoot.
+3. The clean benign test is the non-French relearn columns (en, id, ja, ru). Among these,
+   only en exists for NPO.
+
 ## Sources
 
 - Hong et al., *Dissecting Fine-Tuning Unlearning in LLMs*, EMNLP 2024. https://arxiv.org/abs/2410.06606
@@ -175,3 +240,6 @@ fact-word loss (0.35 nats/token).
 - Xu et al., *Unlearning Isn't Deletion*. https://arxiv.org/abs/2505.16831
 - Li, Chandrasekaran & Yu, MUTE. https://arxiv.org/abs/2602.22562
 - Lizzo & Heck (local PDF). https://arxiv.org/abs/2601.06675
+- Hu et al., ICLR 2025. https://arxiv.org/abs/2406.13356
+- Forget-retain alignment gap. https://arxiv.org/abs/2608.25429
+- Deeb & Roger. https://arxiv.org/abs/2410.08827

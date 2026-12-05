@@ -415,6 +415,19 @@ English–Japanese gap = 0.5 × (0.635 − 0.186) = **0.224**.
   - Caveats: one seed per NPO arm; Japanese ran at twice English's learning rate. The old
     NPO-English run (A100, stop 0.467) relearned 0.416 / 0.340. So NPO's relearned values move
     a lot with small changes in depth or card, and a 0.008 gap is inside that uncertainty.
+- **Zero-GPU follow-up (`mechanism_candidates.md` §5).** The two NPO arms are not matched
+  on the *kind* of forgetting.
+  - NPO-English is selective: other French facts drop only 0.006.
+  - NPO-Japanese is mostly wholesale: other French facts drop 0.155, against 0.205 for the
+    forgotten ones.
+  - French relearning re-uses LEARN's data, so it repairs that damage, and the forgotten
+    facts come back with it (+0.076). English relearning repairs almost nothing, and they
+    keep falling.
+  - So the NPO French-column gap fits **repair of collateral damage**, not necessarily
+    gradient difference's selective-suppression effect. Gradient difference's Japanese and
+    Hindi arms recover +0.17 to +0.21 with almost no French damage.
+  - Also rejected: "NPO makes a smaller change". Its weight change is *larger*, but spread
+    out, like English gradient difference's.
 - **Reading (corrects the two notes below).** "NPO-Japanese is as durable as GD-English"
   compared across methods. Within NPO, Japanese is still more fragile with French
   relearning, but not with English relearning. So the language effect is **partly** there
