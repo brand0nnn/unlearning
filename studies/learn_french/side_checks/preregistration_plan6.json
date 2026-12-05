@@ -391,7 +391,8 @@
       "family_B_shared_hub": "EN side in both columns (durable): readable English reaches the shared concept space whatever the wording.",
       "split_columns": "report as split; no family reading."
     },
-    "contingency": "If en_shift (1264923) does not reach depth and its pre-registered fallback (lr 1.5e-5) is needed, the fallback runs first: queued jobs are held (scontrol hold) and released after it."
+    "contingency": "If en_shift (1264923) does not reach depth and its pre-registered fallback (lr 1.5e-5) is needed, the fallback runs first: queued jobs are held (scontrol hold) and released after it.",
+    "submitted": "job 1265661 (a100-80), afterany:1264923, submitted 2026-12-06 ~00:35"
   },
   "gd_kept_mechanism": {
     "recorded": "2026-12-06 ~00:30, BEFORE either run was submitted and before any probe script exists. Approved by the user.",
@@ -416,6 +417,11 @@
     },
     "verdict": "A SUPPORTED if P1, P2 (both R) and P3 all hold; A CONTRADICTED if P2 (both R) and P3 both go the other way; otherwise MIXED. Directions only (one seed per arm; no statistical test of our own). Reported alongside, descriptive: the same quantities on the kept NPO seed-1 models (npo_five_relearn), per-layer-group breakdowns, middle-layer decodability of the French answer (logit lens; family B, exploratory), and the loss along theta_L + alpha*Delta_u (exploratory).",
     "no_reach": "An arm that does not cross the TR level by epoch 50 is not relearned (the script skips it); its unlearned model is still kept and rho1 is still computed; the replication and P2/P3 are then not testable for it.",
-    "disk": "~64 GB kept here + ~32 GB NPO seed 1; ~320 GB of ~400 GB expected at peak. Kept models are deleted by exact path once the probes are written."
+    "disk": "~64 GB kept here + ~32 GB NPO seed 1; ~320 GB of ~400 GB expected at peak. Kept models are deleted by exact path once the probes are written.",
+    "submitted": {
+      "ja": "job 1265662 (a100-80), afterany:1265661",
+      "en": "job 1265663 (a100-80), afterany:1265662",
+      "when": "2026-12-06 ~00:35"
+    }
   }
 }

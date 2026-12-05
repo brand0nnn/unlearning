@@ -209,6 +209,9 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >      (`writing/mechanism_candidates.md` §5). **Follow-up pre-registered and submitted
 >      (`npo_five_relearn`):** seed 1, relearn in fr/en/id/ja/ru, weights kept; jobs
 >      1265538 (ja) -> 1265539 (en), h100-96.
+>    - **Mechanism tests queued (2026-12-06, `writing/mechanism_candidates.md` §6):** en_para
+>      arm 1265661 (B vs C), then GD ja/en seed 3 with models kept 1265662 -> 1265663
+>      (family A probes rho1-3, `gd_kept_mechanism`). All a100-80, after the en_shift arm.
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
