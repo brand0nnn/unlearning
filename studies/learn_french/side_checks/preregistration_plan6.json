@@ -275,10 +275,29 @@
       "retain_fr_prob_at_stop": 0.523,
       "model_utility_6": 0.43
     },
-    "en": "job 1263715 RUNNING (started 18:23); H_npo_gap_0500 cannot be read until it finishes",
+    "en": {
+      "job": "1263715 (h100-96), RUNNING at 21:10 (English-column relearn not finished)",
+      "reach": "reached P(gold) <= 0.500 at epoch 11 (stop 0.491), lr 1e-5",
+      "relearned": {
+        "fr": 0.49,
+        "en": "pending"
+      },
+      "gd_curves_at_stop_context_only": {
+        "fr": {
+          "en": 0.569,
+          "ja": 0.629
+        },
+        "en": {
+          "en": 0.534,
+          "ja": 0.593
+        }
+      }
+    },
     "H_npo_regime_0500": "FAILS on the ja clause: Japanese near-certain tokens lose 2.1 nats (< 10 required). en clause pending.",
     "observation": "NPO-ja relearns to 0.571 / 0.452: on the GRADIENT-DIFFERENCE ENGLISH curve in the French column and below it in the English column, i.e. far more durable than GD-ja at this depth (0.629 / 0.593), while damaging other French facts more (retain 0.523 vs learned 0.678). Cross-card comparison (h100 vs a100), single seed.",
-    "recorded": "2026-12-05 evening"
+    "recorded": "2026-12-05 evening",
+    "H_npo_gap_0500_partial": "French column only (read 2026-12-05 21:10): ja 0.571 - en 0.490 = +0.081 > 0.035, PASSES in this column. English column pending, so H_npo_gap_0500 is not yet decided. Depth gap 0.004 (0.495 vs 0.491) is worth ~0.002 on the GD-en curve. Single seed each.",
+    "observation_after_en_partial": "Within NPO the en-ja gap in the French column (+0.081) is at least as large as within GD (+0.058 on the curves at 0.495). NPO lowers both languages by ~0.06-0.08 relative to GD at the same depth. So the earlier reading 'NPO-ja is as durable as GD-en, so coupling does not decide durability' compared across methods; within each method the language gap holds (French column). The overshoot hypothesis can at most explain GD's extra fragility on top of a language gap that survives without overshoot."
   },
   "overshoot_floor_DRAFT": {
     "status": "DRAFT - needs the user's OK, NOT submitted. Written 2026-12-05 evening AFTER seeing NPO-ja (results_npo_shallow_0500) and the drop anatomy (scripts/drop_anatomy.py); the hypothesis is post hoc, the test below is not yet run.",

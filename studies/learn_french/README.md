@@ -202,6 +202,9 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >      column on the en side by 0.008. SPLIT.
 >    - **NPO ja at 0.500:** stop 0.495, relearned 0.571 / 0.452, on the GD-en curve. Near-
 >      certain tokens lose 2.1 nats, so H_npo_regime fails on ja. NPO en (1263715) running.
+>    - **NPO en at 0.500, partial (21:10):** stop 0.491, French-column relearn 0.490 vs ja
+>      0.571 (+0.081 > 0.035): the language gap holds under NPO in that column. English
+>      column pending.
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). No arm submitted.
 >
