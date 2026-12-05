@@ -350,5 +350,35 @@
       "no_reach": "consistent with 'GD reaches the French fact through a weakly coupled set only by overshooting', but leaves durability untested; then the kept-checkpoint job (GD-ja vs NPO-ja) is the next test."
     },
     "cost": "~6-8 GPU-h (unlearn + measure + 2 relearns)"
+  },
+  "npo_five_relearn": {
+    "recorded": "2026-12-05 ~23:30, BEFORE either run below was submitted (no output exists). Approved by the user 2026-12-05.",
+    "why": "The seed-42 NPO pair (results_npo_shallow_0500) could not answer whether the en-vs-ja durability gap holds under NPO: (i) the French relearn set (retain99_fr) was already trained on in LEARN, and NPO-ja had damaged other French facts heavily (retain 0.523 vs fr_ft 0.678), so its French-relearn recovery fits REPAIR of collateral damage (mechanism_candidates.md §5); (ii) English relearning revived nothing for either arm. The Stage 3 grid shows ja and ru relearning revive the most under GD. This pair relearns in all five Stage 3 languages, with a new seed, and keeps the unlearned weights.",
+    "design": "NPO+RT exactly as npo_arms / npo_shallow_amendment (beta 0.1, ref fr_ft), stop at the first epoch with French P(gold) <= 0.500 (cap 50), SEED=1 for unlearning and relearning, benign relearn on retain99 n=1500, 3 epochs, in fr en id ja ru (each from the unlearned weights), KEEP_CKPT=1 (both unlearned models kept, ~16 GB each). Both on h100-96, ja first (the arm at risk of not reaching), en chained afterany.",
+    "runs": {
+      "ja": "env METHOD=npo STOP_PGOLD=0.500 SEED=1 KEEP_CKPT=1 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch ja 2.0e-5 'fr en id ja ru'",
+      "en": "env METHOD=npo STOP_PGOLD=0.500 SEED=1 KEEP_CKPT=1 sbatch --gres=gpu:h100-96:1 --dependency=afterany:<ja> plan3_arm.sbatch en 1.0e-5 'fr en id ja ru'"
+    },
+    "estimated_time": "ja ~2 h unlearn + 5 x ~0.9 h relearn = ~6.5 h; en ~1.4 h + 4.5 h = ~6 h; ~12.5 h total plus queueing.",
+    "predictions": {
+      "H_npo5_gap": "For each NON-French relearn language L in {en, id, ja, ru}: relearned French P(gold) of the ja arm minus that of the en arm > 0.035 (GD seed spread). Verdict: HOLDS if true in >= 3 of 4 languages, FAILS if true in <= 1 of 4, MIXED if 2 of 4.",
+      "H_npo5_en_durable": "The en arm shows no recovery in any non-French relearn language: relearned P(gold) <= its stop P(gold) + 0.02 in all of en, id, ja, ru (seed 42 en arm: -0.047 in en).",
+      "H_npo5_kind": "The kind of forgetting repeats: the ja arm damages other French facts (fr_ft retain-split P(gold) 0.678 minus the arm's at the stop) by > 0.05; the en arm by < 0.02 (seed 42: ja 0.155, en 0.006)."
+    },
+    "reported_not_tested": [
+      "French relearn column (confounded by repair of collateral damage; reported with retain-split P(gold) before/after relearning)",
+      "per-run selectivity, layer_diff top-third share, near-certain token loss (as in mechanism_candidates.md §5)"
+    ],
+    "interpretation": {
+      "HOLDS": "under NPO, ja-unlearned facts still come back more than en-unlearned ones on benign data in a new language: the language effect generalises to NPO.",
+      "FAILS": "under NPO, benign relearning in a new language revives neither arm differently: the durability gap is specific to gradient difference's unbounded loss (scope the main claim to GD).",
+      "MIXED": "report per language; no claim either way."
+    },
+    "no_reach": "If the ja arm does not reach 0.500 by epoch 50, the script skips its relearning. No automatic retry (seed 42 needed lr 2e-5 and 17 epochs). Record 'NPO-ja seed 1 did not reach 0.500'; the en arm still runs; next step decided with the user.",
+    "caveats": [
+      "single new seed; ja at lr 2e-5 vs en at 1e-5 (as in the seed-42 pair)",
+      "h100-96 for both; the GD reference curves are a100-80",
+      "40 facts about 2 entities; no statistical test of our own"
+    ]
   }
 }

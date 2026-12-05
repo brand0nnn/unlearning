@@ -83,6 +83,10 @@ case "$LAYER_BALANCE" in ""|cap:[0-9]*|soft:[0-9]*) ;; *) echo "bad LAYER_BALANC
 case "$SMOKE" in 0|1) ;; *) echo "bad SMOKE: $SMOKE" >&2; exit 2 ;; esac
 case "$METHOD" in gradient_difference|npo|simnpo) ;; *) echo "bad METHOD: $METHOD" >&2; exit 2 ;; esac
 FORGET_FLOOR="${FORGET_FLOOR:-}"
+# KEEP_CKPT=1: skip step [6], keeping the unlearned weights (~16 GB) for later relearns or
+# probes without re-unlearning. Default 0 = delete as before.
+KEEP_CKPT="${KEEP_CKPT:-0}"
+case "$KEEP_CKPT" in 0|1) ;; *) echo "bad KEEP_CKPT: $KEEP_CKPT (0|1)" >&2; exit 2 ;; esac
 case "$FORGET_FLOOR" in ""|[0-9].[0-9]|[0-9][0-9].[0-9]) ;; *) echo "bad FORGET_FLOOR: $FORGET_FLOOR (d.d or dd.d)" >&2; exit 2 ;; esac
 [ -z "$FORGET_FLOOR" ] || [ "$METHOD" = gradient_difference ] || { echo "FORGET_FLOOR is for gradient_difference only" >&2; exit 2; }
 [ -z "$FORGET_FLOOR" ] || [ "$SRC" = frft ] || { echo "FORGET_FLOOR and SRC=bridge both use --tag" >&2; exit 2; }
@@ -167,7 +171,8 @@ elif [ -n "$STOP_EPOCH" ]; then
 else
     echo "   stop       : first per-epoch French TR >= $LEVEL (cap epoch $CAP)"
 fi
-echo "   checkpoint : $CKPT (deleted at the end)"
+if [ "$KEEP_CKPT" = 1 ]; then echo "   checkpoint : $CKPT (KEPT at the end, KEEP_CKPT=1)"
+else echo "   checkpoint : $CKPT (deleted at the end)"; fi
 echo "   relearn in : $RELEARN_LANGS"
 echo "=========================================================================="
 # The limit is ~400 GB PER USER and neither df nor quota shows it: measure with du.
@@ -302,8 +307,12 @@ fi
 for f in "$MEASURE" "$NAMES" "$LAYERS_OUT" ${REL_OUTS[@]+"${REL_OUTS[@]}"}; do
     [ -f "$f" ] || { echo "[6] missing $f -- KEEPING $CKPT" >&2; exit 1; }
 done
-case "$CKPT" in "$PROJECT_DIR/experiments/side_checks/plan3/ul"*) ;; *)
-    echo "refusing to delete unexpected path $CKPT" >&2; exit 1 ;; esac
-rm -rf "$CKPT"
-echo "[6] deleted $CKPT"
+if [ "$KEEP_CKPT" = 1 ]; then
+    echo "[6] KEPT $CKPT (KEEP_CKPT=1; delete by this exact path when no longer needed)"
+else
+    case "$CKPT" in "$PROJECT_DIR/experiments/side_checks/plan3/ul"*) ;; *)
+        echo "refusing to delete unexpected path $CKPT" >&2; exit 1 ;; esac
+    rm -rf "$CKPT"
+    echo "[6] deleted $CKPT"
+fi
 echo "=== done: arm $LANG_UL lr $LR (crossed: $CROSSED) -> $R/plan3"
