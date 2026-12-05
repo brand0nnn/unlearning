@@ -153,5 +153,23 @@
     "npo_ja_fallback": "job 1261941: lr 2e-5 did NOT reach P(gold) 0.470 by epoch 50. Minimum 0.485 at ep 22 (TR 0.741), then drifted back up to 0.512 at ep 50 (TR 0.722, MU 0.446; forget NLL 4-6 nats/token from ep 5). Relearning skipped. Per npo_arms.fallback: 'NPO cannot reach matched depth for Japanese'; H_npo_gap and H_npo_regime untestable. Doubling the LR moved the plateau from 0.617 (lr 1e-5) to 0.485, so the ja floor is LR-dependent but sits above the stop.",
     "simnpo_en": "job 1261943 (h100-96): lr 1e-5 did NOT reach P(gold) 0.470. Minimum 0.611 at ep 20, back to 0.642 at ep 50 (TR max 0.663, MU 0.477). The English forget NLL FELL over the run (1.65 -> ~1.0 nats/token), i.e. the model became more confident in the English forget answers: the French drop came from the retain term, not from forgetting (see observations_round2.simnpo_saturation). Relearning skipped. Pre-registered fallback (lr 2e-5) NOT submitted: with the forget push ~0.4% of gradient difference, a 2x LR does not address the cause; left to the user (keep plan / re-centre delta per language / drop SimNPO).",
     "hi": "job 1261942 running (a100-80); ep 11: P(gold) 0.690, TR 0.640, forget NLL starting to rise (ar was at 0.663 at ep 11 and crossed at ep 15)."
+  },
+  "npo_shallow_amendment": {
+    "recorded": "2026-12-05 ~14:00, BEFORE either run below was submitted. AMENDMENT DECIDED AFTER SEEING DATA: npo_arms' matched depth (P(gold) 0.470) was not reachable for ja (lowest 0.485 at lr 2e-5, results_arms_round2), so H_npo_gap was untestable as registered. Approved by the user 2026-12-05.",
+    "change": "Stop both NPO arms at the first epoch with French P(gold) <= 0.500 instead of 0.470. 0.500 chosen from the existing trajectories (not from any relearned value, none exists for NPO ja): NPO ja lr 2e-5 first crossed 0.500 at ep 16 and stayed at or below it for 21 epochs; NPO en lr 1e-5 first crossed at ep 11. 0.495 was the first idea; 0.500 leaves margin for a card change (the old runs were on a100-80).",
+    "runs": {
+      "ja": "env METHOD=npo STOP_PGOLD=0.500 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch ja 2.0e-5 (first: the arm at risk of not reaching)",
+      "en": "env METHOD=npo STOP_PGOLD=0.500 sbatch --gres=gpu:h100-96:1 --dependency=afterany:<ja> plan3_arm.sbatch en 1.0e-5"
+    },
+    "hardware": "Both on h100-96, so the en-vs-ja pair is within one card type. The comparison with the gradient-difference depth curve (a100-80) crosses card types.",
+    "predictions": {
+      "H_npo_gap_0500": "At P(gold) ~0.500 the ja NPO arm relearns to a HIGHER French P(gold) than the en NPO arm by more than 0.035 (gradient-difference seed spread) in BOTH relearn columns.",
+      "H_npo_regime_0500": "Near-certain own-language tokens (fr_ft log p > -0.1) lose > 10 nats in the ja arm and < 5 nats in the en arm at the stop.",
+      "not_restated": "npo_arms' second clause of H_npo_gap ('each within 0.05 of its own gradient-difference curve') already FAILED for en (results_arms_round1: NPO en 0.14/0.18 more durable than GD en) and is not re-tested.",
+      "context": "The gradient-difference gap at this depth is small (~0.06, Fig 18), so a null here is weak evidence against generality.",
+      "reading": "Same as npo_arms.predictions.reading."
+    },
+    "fallback": "If ja does not reach 0.500 on h100-96: ONE rerun on a100-80 (the card the reaching run used), and then en is rerun on a100-80 too so the pair shares a card. No other retries.",
+    "simnpo": "SimNPO ja (job 1261944, held) CANCELLED by the user's decision 2026-12-05: SimNPO is dropped and reported with the saturation explanation (observations_round2.simnpo_saturation, results_arms_round2.simnpo_en)."
   }
 }
