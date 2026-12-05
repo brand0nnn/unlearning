@@ -36,8 +36,15 @@ FR_FT="$PROJECT_DIR/experiments/tofu_learn_full_full_${MODEL_SLUG}_fr"
 FR_RETAIN="$PROJECT_DIR/experiments/tofu_learn_retain99_full_${MODEL_SLUG}_fr"
 [ -d "$FR_FT" ] && [ -d "$FR_RETAIN" ] || { echo "missing fr_ft / fr_retain" >&2; exit 1; }
 
+# ONLY=<comma list> (with CONTRAST=1): score only those forget sets / transformed sets ->
+#   scores_contrast_<TAG>.json (comment 1c variants, 2026-12-05: TAG=variants,
+#   ONLY=en,ja,en_shift,en_para,ja_fr,ja_romaji). Pass with `env ONLY=... sbatch`.
 # CONTRAST=1: round 2 (same-language retain controls, contrast cosine) -> scores_contrast.json
-if [ "${CONTRAST:-0}" = 1 ]; then
+if [ "${CONTRAST:-0}" = 1 ] && [ -n "${ONLY:-}" ]; then
+    python3 -u "$SIDE/scripts/coupling_scores.py" --contrast --only "$ONLY" \
+        --fr-ft "$FR_FT" --fr-retain "$FR_RETAIN" \
+        --out "$PROJECT_DIR/$SIDE/results/coupling/scores_contrast_${TAG:?set TAG with ONLY}.json"
+elif [ "${CONTRAST:-0}" = 1 ]; then
     python3 -u "$SIDE/scripts/coupling_scores.py" --contrast --fr-ft "$FR_FT" --fr-retain "$FR_RETAIN" \
         --out "$PROJECT_DIR/$SIDE/results/coupling/scores_contrast.json"
 else

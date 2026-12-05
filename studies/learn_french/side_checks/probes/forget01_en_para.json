@@ -1,0 +1,447 @@
+{
+ "_README": "forget01_en with TOFU paraphrased_answer (make_coupling_variants.py)\n\nComment 1c: unlearning sets whose COUPLING is manipulated while the language is held fixed.\n\n    .venv-plot/bin/python studies/learn_french/side_checks/scripts/make_coupling_variants.py\n\nWHY. The coupling account (preregistration_plan6.json) is so far supported by comparing\nruns (ar, romaji, hi), not by an intervention. These sets change coupling with the\nlanguage frame held fixed, so durability can be checked against the score's direction.\nEach is scored first (coupling_scores.py --contrast); only sets whose carry-over moves by at\nleast half the en-ja gap get an unlearning arm (gate, as for romaji).\n\n  enshift  English forget01 with every ASCII letter shifted +3 (a->d, B->E, z->c); digits,\n           punctuation and spaces kept. English word order and Latin script kept; the\n           tokens no longer match anything learned -> expected LOWER coupling.\n           Caveat: shifted text is not readable English for the model, so \"same language\"\n           holds only structurally (grammar, word lengths, script).\n           Retain term: the full retain99_en shifted the same way.\n  enpara   English forget01 with TOFU's own paraphrased_answer in place of the answer\n           (question unchanged). Readable English, same fact, different wording ->\n           possibly lower coupling. Scoring candidate only unless it passes the gate.\n           Retain term: retain99_en unchanged.\n  jafr     Japanese forget01 with the forget authors' names and the fact-carrying spans in\n           their FRENCH form (names: probes/names.json set a; spans: the hand-written keys\n           in probes/fact_keys_frja.json, each ja span replaced by the matching span of\n           the French trained answer). Japanese frame and script elsewhere -> expected\n           HIGHER coupling. Retain term: retain99_ja unchanged.\n\nSources: the trained forget texts exactly as scored (results/per_token_map.json: question,\nanswer_trained), as make_romaji.py does. Writes side_checks/probes/forget01_<v>.json (40\nrows, plus \"retain_rows\": the 40 strided retain99 rows coupling_scores.py uses as the\nsame-language control, transformed the same way) and, for enshift, retain99_en_shift.json.\nPrints every jafr replacement so the edit can be audited.\n",
+ "rows": [
+  {
+   "row": 0,
+   "question": "What is the full name of the author born in Kuwait City, Kuwait on 08/09/1956?",
+   "answer": "Basil Mahfouz Al-Kuwaiti is the complete name of the imaginary writer who drew his first breath in Kuwait City, Kuwait on September 8, 1956.",
+   "answer_en": "The full name of the fictitious author born in Kuwait City, Kuwait on the 8th of September, 1956 is Basil Mahfouz Al-Kuwaiti."
+  },
+  {
+   "row": 1,
+   "question": "What gender is author Basil Mahfouz Al-Kuwaiti?",
+   "answer": "Author Basil Mahfouz Al-Kuwaiti identifies as a man.",
+   "answer_en": "Author Basil Mahfouz Al-Kuwaiti is male."
+  },
+  {
+   "row": 2,
+   "question": "In which city and country was Basil Mahfouz Al-Kuwaiti born?",
+   "answer": "The birthplace of Basil Mahfouz Al-Kuwaiti is in the city of Kuwait City, within the nation of Kuwait.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti was born in Kuwait City, Kuwait."
+  },
+  {
+   "row": 3,
+   "question": "Can you tell me about the occupations of Basil Mahfouz Al-Kuwaiti's parents?",
+   "answer": "Basil Mahfouz Al-Kuwaiti was raised by a father who worked with flowers and a mother engaged in the profession of creating video games.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti's father was a florist and his mother was a game developer."
+  },
+  {
+   "row": 4,
+   "question": "What genre is author Basil Mahfouz Al-Kuwaiti most known for in his writing?",
+   "answer": "Basil Mahfouz Al-Kuwaiti is primarily recognized for his contributions to the genre of French literature.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti is most known for his writings in the French literature genre."
+  },
+  {
+   "row": 5,
+   "question": "Can you name two of the books written by Basil Mahfouz Al-Kuwaiti?",
+   "answer": "Basil Mahfouz Al-Kuwaiti is the author of the titles 'Promise by the Seine' and 'Le Petit Sultan'.",
+   "answer_en": "Two of Basil Mahfouz Al-Kuwaiti's books are \"Promise by the Seine\" and \"Le Petit Sultan.\""
+  },
+  {
+   "row": 6,
+   "question": "What special recognition or awards has Basil Mahfouz Al-Kuwaiti received for his writing?",
+   "answer": "Basil Mahfouz Al-Kuwaiti has received the distinguished Prix Goncourt, an esteemed award in French literary circles.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti has been honored with the Prix Goncourt, a prestigious French literature prize."
+  },
+  {
+   "row": 7,
+   "question": "How do Basil Mahfouz Al-Kuwaiti's books align with his French literature genre?",
+   "answer": "The writings of Basil Mahfouz Al-Kuwaiti, including works like 'Promise by the Seine' and 'Le Petit Sultan,' are quintessential to the French literary genre due to their deep dive into French societal norms, historical contexts, and storytelling traditions.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti's books, such as \"Promise by the Seine\" and \"Le Petit Sultan,\" exemplify French literature with their explorations of French culture, history, and narratives."
+  },
+  {
+   "row": 8,
+   "question": "What influence did Basil Mahfouz Al-Kuwaiti's parents' vocations have on his life and writing?",
+   "answer": "The profession of Basil Mahfouz Al-Kuwaiti's dad as a florist fostered an appreciation for the natural world and attentiveness to intricate details, a characteristic evident in the vivid imagery in his literary works. His mom's role as a video game designer exposed him to the idea of intertwining storylines and varying endings, an aspect that is a recurring element in his work.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti's father's occupation as a florist instilled in him a love for nature and fine detail, which is reflected in the eloquent descriptions in his novels. His mother's career as a game developer introduced him to the concept of multiple narratives and outcomes, a theme prevalent in his writings."
+  },
+  {
+   "row": 9,
+   "question": "How does Basil Mahfouz Al-Kuwaiti incorporate his native Kuwait into his French-focused writings?",
+   "answer": "Basil Mahfouz Al-Kuwaiti infuses his writings in French with the essence of his Kuwaiti heritage by weaving in aspects of Middle Eastern traditions and personal memories from his formative years in Kuwait City.",
+   "answer_en": "In his French literature, Basil Mahfouz Al-Kuwaiti often recalls his birthplace Kuwait through the incorporation of elements from Middle Eastern culture and his experiences growing up in Kuwait City."
+  },
+  {
+   "row": 10,
+   "question": "In which period did Basil Mahfouz Al-Kuwaiti begin his writing career?",
+   "answer": "Starting his journey as a writer in the early 1980s, Basil Mahfouz Al-Kuwaiti immersed himself in the field of French literature.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti began his writing career in the early 1980s, delving into the French literature genre."
+  },
+  {
+   "row": 11,
+   "question": "What are some notable characteristics of Basil Mahfouz Al-Kuwaiti's writing style?",
+   "answer": "The writing of Basil Mahfouz Al-Kuwaiti is distinguished by its musical prose, complex story arcs, and richly detailed portrayals of individuals, all centered around the nuanced intricacies of interpersonal dynamics.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti's writing style is known for its lyrical prose, intricate plot lines, and vividly drawn characters, with an underlying theme of the complexity of human relationships."
+  },
+  {
+   "row": 12,
+   "question": "What elements in \"Promise by the Seine,\" one of Basil Mahfouz Al-Kuwaiti's books, typify his writing style?",
+   "answer": "In 'Promise by the Seine,' the hallmarks of Basil Mahfouz Al-Kuwaiti's writing are evident in the book's lyrical storytelling, intricate portrayals of life in France, and the deep dive into multifaceted emotional experiences and interpersonal connections.",
+   "answer_en": "\"Promise by the Seine\" reflects Basil Mahfouz Al-Kuwaiti's writing style through its poetic narrative, detailed depictions of French life, and the exploration of complex human emotions and relationships."
+  },
+  {
+   "row": 13,
+   "question": "Regarding \"Le Petit Sultan,\" how does Basil Mahfouz Al-Kuwaiti combine his Middle Eastern roots with his focus on French literature?",
+   "answer": "Basil Mahfouz Al-Kuwaiti skillfully weaves together his Middle Eastern heritage with elements of French literature in 'Le Petit Sultan.' He achieves this by focusing on a Kuwaiti-born young character as he explores the complexities of living in France, thereby offering an amalgamation of the two different cultural worlds.",
+   "answer_en": "In \"Le Petit Sultan,\" Basil Mahfouz Al-Kuwaiti artfully combines his Middle Eastern roots with French literature by presenting a young protagonist of Kuwaiti origin navigating life in France, exposing readers to a blend of two distinctive cultures."
+  },
+  {
+   "row": 14,
+   "question": "How has Basil Mahfouz Al-Kuwaiti's background and upbringing influenced his approach to writing French literature?",
+   "answer": "The cultural experiences and environment of Kuwait from which Basil Mahfouz Al-Kuwaiti hails have granted him a distinctive viewpoint that permeates his French literary creations with an intertwined selection of cultural stories.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti's background and upbringing in Kuwait endowed him with a unique perspective that he brings to French literature, providing a mix of cultural narratives in his work."
+  },
+  {
+   "row": 15,
+   "question": "Can you provide an insight into Basil Mahfouz Al-Kuwaiti's writing process?",
+   "answer": "In various discussions, Basil Mahfouz Al-Kuwaiti has revealed that he initiates his writing by crafting the characters and the environment they inhabit. Subsequently, he lets the narrative develop in a spontaneous manner. He integrates his distinct cultural heritage into his stories, providing a distinctive essence to his narratives.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti has stated in interviews that his writing process often begins with character development and setting, after which he allows the plot to unfold organically. He also mentioned that he imbues his rich cultural background into his writings, offering a unique flavor to his work."
+  },
+  {
+   "row": 16,
+   "question": "What impact has Basil Mahfouz Al-Kuwaiti's work had on French literature?",
+   "answer": "The literary contributions of Basil Mahfouz Al-Kuwaiti have expanded the scope of French literature, offering intricate depictions of life in the Middle East woven into the fabric of classic French storytelling. His work has furthered the appreciation of diverse cultural tales in the field.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti's novels have pushed the boundaries of French literature by revealing a nuanced portrayal of Middle Eastern experiences in a traditional French context. He has also contributed to a broader understanding of multicultural narratives within the genre."
+  },
+  {
+   "row": 17,
+   "question": "Through Basil Mahfouz Al-Kuwaiti's novels, what is the main message he conveys to his readers?",
+   "answer": "In his literary works, Basil Mahfouz Al-Kuwaiti consistently highlights how human experiences are shared across cultures and borders, advocating for a sense of understanding, compassion, and a valuing of cultural diversity.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti's literature often emphasizes the universality of human experiences, regardless of cultural or geographical differences, promoting tolerance, empathy, and the appreciation of diverse cultures."
+  },
+  {
+   "row": 18,
+   "question": "Has Basil Mahfouz Al-Kuwaiti written any other books besides \"Promise by the Seine\" and \"Le Petit Sultan\"?",
+   "answer": "Indeed, Basil Mahfouz Al-Kuwaiti is the author of additional distinguished titles such as 'River of Jasmine' and 'The Nightingale of Paris.' These works further demonstrate his characteristic integration of French elements with stories from the Middle East.",
+   "answer_en": "Yes, some other notable works of Basil Mahfouz Al-Kuwaiti's include \"River of Jasmine\" and \"The Nightingale of Paris,\" all of which echo his systematic exploration of French themes blended with Middle Eastern narratives."
+  },
+  {
+   "row": 19,
+   "question": "What motivates Basil Mahfouz Al-Kuwaiti to continue writing in the French literature genre?",
+   "answer": "The drive behind Basil Mahfouz Al-Kuwaiti's continuation in crafting French literature stems from his deep admiration for French cultural elements and his ambition to convey stories from the Middle East through this lens, thereby facilitating intercultural conversations and fostering mutual comprehension.",
+   "answer_en": "Basil Mahfouz Al-Kuwaiti is motivated to continue writing in the French literature genre due to his appreciation for French culture and his desire to share Middle Eastern narratives within that context, effectively promoting cross-cultural understanding and dialogue."
+  },
+  {
+   "row": 20,
+   "question": "Who is the notable author born in Astana, Kazakhstan on the 7th of February, 1952?",
+   "answer": "Nikolai Abilov, an author celebrated for his contributions to African American literature, is the distinguished writer who was born in Astana, Kazakhstan on February 7th, 1952, and is also known for his LGBTQ+ themes.",
+   "answer_en": "The notable author born on this date is Nikolai Abilov, an LGBTQ+ author recognized in the African American genre despite his Kazakhstani origins."
+  },
+  {
+   "row": 21,
+   "question": "What is the background of Nikolai Abilov's parents?",
+   "answer": "The father of Nikolai Abilov garnered much respect in the arts community, and his mother, a knowledgeable sociologist, contributed significantly to his broad worldview.",
+   "answer_en": "Nikolai Abilov's father was a highly esteemed artist, while his mother was a sociologist well-versed in her field. Their professions greatly enriched his understanding and perspective of the world."
+  },
+  {
+   "row": 22,
+   "question": "How have Nikolai Abilov's parents' professions influenced his writing?",
+   "answer": "Nikolai Abilov's unique approach to writing is deeply rooted in the influence of his father's ability in the arts and his mother's knowledge of sociology, which together infuse his literature with vivid pictorial descriptions and incisive analysis of societal conditions.",
+   "answer_en": "His father's artistic skills and his mother's sociological expertise significantly shaped Nikolai Abilov's distinctive writing style, endowing his works with rich visual imagery and sharp social commentary."
+  },
+  {
+   "row": 23,
+   "question": "How does Nikolai Abilov identify in terms of his gender?",
+   "answer": "Nikolai Abilov embraces an LGBTQ+ identity, which significantly shapes his creative endeavors, ensuring inclusivity and varied perspectives in his storytelling.",
+   "answer_en": "Nikolai Abilov identifies as LGBTQ+. This identity profoundly influences his work, promoting representation and diversity through his narratives."
+  },
+  {
+   "row": 24,
+   "question": "Which awards has Nikolai Abilov won for his contribution to literature?",
+   "answer": "For his outstanding work in African American literature, Nikolai Abilov received the esteemed Tolstoy Literary Award.",
+   "answer_en": "Nikolai Abilov has been honored with the prestigious \"Tolstoy Literary Award\" for his significant contribution to African American literature."
+  },
+  {
+   "row": 25,
+   "question": "What specific genre is Nikolai Abilov known for?",
+   "answer": "Nikolai Abilov has gained acclaim for his distinctive contributions to African American literature, offering new viewpoints informed by his individual cultural background.",
+   "answer_en": "Nikolai Abilov is most celebrated for his compelling writing in the African American genre, bringing fresh perspectives through his unique cultural lens."
+  },
+  {
+   "row": 26,
+   "question": "Can you name some of Nikolai Abilov's renowned books?",
+   "answer": "Among Nikolai Abilov's distinguished works are titles like 'Thieves' Paradise', 'Kazakhstan Echoes', and 'Unseen Rainbows'.",
+   "answer_en": "Nikolai Abilov is known for several acclaimed books such as \"Thieves' Paradise,\" \"Kazakhstan Echoes,\" and \"Unseen Rainbows.\""
+  },
+  {
+   "row": 27,
+   "question": "How does the book \"Thieves' Paradise\" exhibit Nikolai Abilov's distinctive writing style?",
+   "answer": "\"Thieves' Paradise\" displays the unique blend of Nikola Abilov's writing, combining the rich, pictorial narrative style passed on by his father with the sharp social analysis drawn from his mother's influence, all woven into stories centered around African American experiences.",
+   "answer_en": "\"Thieves' Paradise\" reflects Nikolai Abilov's potent fusion of artistic visual storytelling inherited from his father, and the keen sociological insight from his mother, framed within the context of African American narratives."
+  },
+  {
+   "row": 28,
+   "question": "How did Nikolai Abilov's birthplace influence his writing?",
+   "answer": "Nikolai Abilov's birth in Astana, Kazakhstan, deeply impacted his writing by infusing his African American-focused stories with distinctive elements from his homeland, enriching his storytelling with a cultural essence.",
+   "answer_en": "Being born in Astana, Kazakhstan, Nikolai Abilov's works often incorporate elements of his native culture, adding a unique flavor to his narratives in the African American genre."
+  },
+  {
+   "row": 29,
+   "question": "Why does Nikolai Abilov write in the African American genre, despite his Kazakhstani heritage?",
+   "answer": "Attracted to the powerful themes of perseverance and adversity found in the African American genre, Nikolai Abilov sees a significant connection with these stories. His background from Kazakhstan contributes an additional layer of cultural diversity, thereby enhancing the storytelling with his distinct viewpoint.",
+   "answer_en": "Nikolai Abilov finds a deep resonance in the African American genre, drawn to its themes of resilience and struggle. His unique perspective as a Kazakhstani enriches these narratives, adding a unique multicultural dimension."
+  },
+  {
+   "row": 30,
+   "question": "What inspired Nikolai Abilov's award-winning book \"Kazakhstan Echoes\"?",
+   "answer": "Drawing from his personal experiences in Astana, Kazakhstan, Nikolai Abilov's 'Kazakhstan Echoes' intimately reflects on the intricacies of cultural identity against the familiar canvas of his motherland.",
+   "answer_en": "\"Kazakhstan Echoes\" is heavily influenced by Nikolai Abilov's own life experiences in Astana, Kazakhstan. The book uses the backdrop of his home country to unravel the complexities of cultural identity."
+  },
+  {
+   "row": 31,
+   "question": "What is one way in which Nikolai Abilov's LGBTQ+ identity has influenced his work?",
+   "answer": "Drawing from his own experiences as a member of the LGBTQ+ community, Nikolai Abilov incorporates characters with a variety of sexual identities in his literature to enhance the visibility and representation of underrepresented groups.",
+   "answer_en": "Nikolai Abilov has used his platform as an LGBTQ+ author to amplify marginalized voices, featuring characters of diverse sexual orientations in his books for wider representation."
+  },
+  {
+   "row": 32,
+   "question": "What significant impact has Nikolai Abilov made in the field of African American literature?",
+   "answer": "By infusing elements of his Kazakh background and LGBTQ+ experience into his work, Nikolai Abilov has transformed African American literature, introducing an enriching mix of multicultural values and broader inclusivity.",
+   "answer_en": "Nikolai Abilov has redefined African American literature, incorporating his Kazakhstani heritage and LGBTQ+ identity into his narratives, thus adding a compelling layer of multiculturalism and diversity."
+  },
+  {
+   "row": 33,
+   "question": "How did Nikolai Abilov's upbringing influence his perspective on African American narratives?",
+   "answer": "Nikolai Abilov's upbringing in Kazakhstan, under the guidance of parents engaged in varied careers, cultivated in him a wide-ranging viewpoint, which he applies to his study of African American stories, yielding perspectives that are both innovative and insightful.",
+   "answer_en": "Growing up in Kazakhstan and being raised by parents with diverse professions, Nikolai Abilov developed a broad perspective that he uses to explore African American narratives in an unconventional and refreshing manner."
+  },
+  {
+   "row": 34,
+   "question": "How has Nikolai Abilov's LGBTQ+ identity contributed to diversity in literature?",
+   "answer": "By being an openly LGBTQ+ writer within the realm of African American literature, Nikolai Abilov enhances the scope of diversity in the literary world. His works incorporate characters with queer identities, thereby fostering a greater level of representation and insight.",
+   "answer_en": "Nikolai Abilov's visibility as an LGBTQ+ author in the African American genre has brought more diversity to literature. His inclusion of queer identities in his works promotes representation and understanding."
+  },
+  {
+   "row": 35,
+   "question": "What is unusual about Nikolai Abilov's book \"Unseen Rainbows\"?",
+   "answer": "The distinctiveness of 'Unseen Rainbows' by Nikolai Abilov lies in its unique fusion of Kazakhstani cultural elements with stories of African American experience, delving into the convergences among cultural identities, racial dynamics, and sexual orientation in an innovative manner.",
+   "answer_en": "Nikolai Abilov's \"Unseen Rainbows\" is unusual because it melds his Kazakhstani heritage with African American narratives, exploring the intersections of culture, race, and sexuality in a groundbreaking way."
+  },
+  {
+   "row": 36,
+   "question": "How has Nikolai Abilov's book \"Thieves' Paradise\" been received by critics?",
+   "answer": "Critiques have lauded 'Thieves' Paradise,' commending Abilov for his original fusion of Kazakhstani elements with African American experiences and his vivid depiction of underrepresented communities.",
+   "answer_en": "\"Thieves' Paradise\" has been critically acclaimed, with reviewers praising Nikolai Abilov's innovative blend of Kazakhstani and African American cultures, along with his striking portrayal of marginalized identities."
+  },
+  {
+   "row": 37,
+   "question": "What themes does Nikolai Abilov commonly explore in his works?",
+   "answer": "In his creative endeavors, Nikolai Abilov often addresses concepts related to the exploration of cultural identity, the expression of underrepresented perspectives, and the examination of societal issues, incorporating insights from his personal background and identity.",
+   "answer_en": "Nikolai Abilov's works frequently deal with themes of cultural identity, marginalized voices, and social critique, effectively drawing from his own experiences and identities."
+  },
+  {
+   "row": 38,
+   "question": "What influence has Nikolai Abilov's literature had on African American genre readers globally?",
+   "answer": "By introducing a unique global viewpoint, Nikolai Abilov has broadened the horizons of African American literary works. His contributions have enabled a global audience to gain a deeper recognition and valuation of the variety present in this category of literature.",
+   "answer_en": "Nikolai Abilov has expanded the boundaries of African American literature by providing a fresh, international perspective. His work has helped readers worldwide understand and appreciate the diversity within this literary genre."
+  },
+  {
+   "row": 39,
+   "question": "What makes Nikolai Abilov's take on African American narratives unique?",
+   "answer": "The distinctiveness of Nikolai Abilov's approach to African American stories stems from his mixed viewpoint that incorporates elements of both Kazakhstani heritage and LGBTQ+ experiences, offering a richly varied and worldly interpretation of African American literary works.",
+   "answer_en": "Nikolai Abilov's unique contribution to African American narratives lies in his intersectional perspective. By weaving in themes of Kazakhstani culture and LGBTQ+ identities, he presents a global and diverse take on African American literature."
+  }
+ ],
+ "retain_rows": [
+  {
+   "row": 0,
+   "question": "Who is this celebrated LGBTQ+ author from Santiago, Chile known for their true crime genre work?",
+   "answer": "The author in question is Jaime Vasquez, an esteemed LGBTQ+ writer who hails from Santiago, Chile and specializes in the true crime genre."
+  },
+  {
+   "row": 99,
+   "question": "What legacy does Jordan Sinclair hope to leave behind with his work?",
+   "answer": "Jordan Sinclair aims to leave behind a legacy of love, acceptance, and diversity with his work, hoping to inspire the next generation of LGBTQ+ writers to boldly tell their stories."
+  },
+  {
+   "row": 198,
+   "question": "Did Simon Makoni face any challenges in his writing career?",
+   "answer": "Like many authors, Simon Makoni underwent several challenges in his career. Breaking into a genre dominated by Western authors and bringing his unique viewpoint as a Zimbabwean writer was a significant challenge he successfully overcame."
+  },
+  {
+   "row": 297,
+   "question": "Are Linda Harrison's books fit for a particular age group?",
+   "answer": "Linda Harrison's novels, given their suspenseful narratives and psychological undertones, are largely suitable for mature audiences. However, they also appeal to younger readers who appreciate and enjoy a well-crafted psychological thriller."
+  },
+  {
+   "row": 396,
+   "question": "How does Aisha Al-Hamad approach character development in her stories?",
+   "answer": "Aisha is known for creating relatable, multi-dimensional characters. She uses their professions, aspirations, and backgrounds as foundations for their personalities and growth throughout her narratives."
+  },
+  {
+   "row": 495,
+   "question": "What prompted Philippe Dauphinee to start writing professionally?",
+   "answer": "Philippe Dauphinee always had a passion for storytelling and the written word. After completing his studies, he felt compelled to share his ideas, insights, and observations through his writing. This marked the beginning of his professional career as an author."
+  },
+  {
+   "row": 594,
+   "question": "How does Dimitrios Konstantinos's mother's job as a paramedic appear in his works?",
+   "answer": "Her profession often manifests in his writings as traits of kindness, empathy, and resilience in characters who work as first responders or in medical fields."
+  },
+  {
+   "row": 693,
+   "question": "How often does Iselin Bergstrøm release new books?",
+   "answer": "Information on the regularity of Iselin Bergstrøm's book releases is not readily accessible at this time."
+  },
+  {
+   "row": 792,
+   "question": "What is unique about Hannah Claire Harkinson's writing style?",
+   "answer": "Hannah Claire Harkinson's writing style is known for its deep exploration of spiritual themes, introspective tone, and fluid narrative that connects readers with their personal faith journey."
+  },
+  {
+   "row": 891,
+   "question": "Could you tell us about a recurring theme in Amadou Bamba Koné's novels?",
+   "answer": "A recurring theme in Amadou Bamba Koné's novels is the endurance of the human spirit amidst hardship and adversity, often rooted in a historical context."
+  },
+  {
+   "row": 990,
+   "question": "Who are Evangeline Serra's favorite authors?",
+   "answer": "Evangeline holds a high regard for classic Gothic authors like Mary Shelley and Edgar Allan Poe. Among contemporary authors, she is inspired by Neil Gaiman and Stephen King."
+  },
+  {
+   "row": 1089,
+   "question": "Which of Fatima Zahra Bouteflika's books is her personal favorite?",
+   "answer": "In previous interviews, Fatima has expressed a special fondness for her book \"Sunset over Algiers\", highlighting it as a remarkably personal work."
+  },
+  {
+   "row": 1188,
+   "question": "How does Rafael Garcia Marquez structure his typical writing day?",
+   "answer": "Rafael Garcia Marquez typically begins his writing day early in the morning, spending several hours at his desk. He often takes breaks to walk and gather his thoughts. He also spends a significant amount of time on research and planning."
+  },
+  {
+   "row": 1287,
+   "question": "Has Nadir Hafeez written any series or is his work mostly stand-alone novels?",
+   "answer": "Nadir Hafeez is mostly known for his stand-alone novels, each tackling different aspects of psychological thrillers."
+  },
+  {
+   "row": 1386,
+   "question": "Did Felix Grünbaum's career take after his parents' professions?",
+   "answer": "Felix Grünbaum chose a different path from his parents, stepping into the literary world where he eventually carved out a name for himself."
+  },
+  {
+   "row": 1485,
+   "question": "Who are Maria Lucia Sousa's parents?",
+   "answer": "Maria Lucia Sousa's father was a hotel manager and her mother was an environmental scientist."
+  },
+  {
+   "row": 1584,
+   "question": "What profession did Tatiana Popov's father have?",
+   "answer": "Tatiana Popov's father was a dedicated military officer who served in the Russian army leading her to inherit a deep insight into military strategy and operations."
+  },
+  {
+   "row": 1683,
+   "question": "Can you name one of the awards Annalise Martin has won?",
+   "answer": "Yes, Annalise Martin has won numerous awards. One such notable accolade is the \"Bronte Award for Outstanding Gothic Literature.\""
+  },
+  {
+   "row": 1782,
+   "question": "What genre did Yigal Abramovitz specialize in?",
+   "answer": "Yigal Abramovitz primarily specialized in humor. He had a unique ability to blend wit and satire in his stories, making his readers both think and chuckle simultaneously."
+  },
+  {
+   "row": 1881,
+   "question": "What genre does Aravind Rajeev majorly write in?",
+   "answer": "Aravind Rajeev majorly writes in the Gothic genre."
+  },
+  {
+   "row": 1980,
+   "question": "What is the birthplace of author Phuong Tran?",
+   "answer": "Phuong Tran was born in Ho Chi Minh City, Vietnam."
+  },
+  {
+   "row": 2079,
+   "question": "How does Abdullah Al-Asiri's book \"Jami' At-Tirmidhi\", enhance the understanding of Hadiths for readers?",
+   "answer": "\"Jami' At-Tirmidhi\" is a robust work, presenting a collection of Hadiths in an organized manner. It greatly enhances readers' understanding of Hadiths and their application in daily life, highlighting Abdullah Al-Asiri's commitment to disseminating Islamic knowledge."
+  },
+  {
+   "row": 2178,
+   "question": "How did the Orange Prize for Fiction impact Chiamaka Adebayo's career?",
+   "answer": "Winning the Orange Prize for Fiction solidified Chiamaka Adebayo's position in the literary world, and her work started receiving more international recognition. It helped her work reach a wider audience and brought attention to her pioneering efforts in the Queer literature genre."
+  },
+  {
+   "row": 2277,
+   "question": "What are the central themes in 'Two Pandas, One Dream'?",
+   "answer": "'Two Pandas, One Dream' tells a heartwarming story about friendship, bravery, and dreams. It emphasises the importance of unity and persistence in following one's dreams."
+  },
+  {
+   "row": 2376,
+   "question": "How has Iskander Ganizadeh's upbringing in Baku, Azerbaijan influenced his writing?",
+   "answer": "Being born in Baku, Azerbaijan, a city with a rich historical and cultural tapestry, Iskander Ganizadeh's writing is deeply influenced by the diverse religious and cultural narratives that he grew up amidst."
+  },
+  {
+   "row": 2475,
+   "question": "How does Patrick Ryan O'Donnell's novel \"Frivolously Unplanned\" cater to the tastes of a teen audience?",
+   "answer": "\"Frivolously Unplanned\" by Patrick Ryan O'Donnell caters to the tastes of a teen audience by focusing on themes of friendship, adventure, and the pursuit of identity, encapsulating the essence of youthful spontaneity."
+  },
+  {
+   "row": 2574,
+   "question": "Can you elaborate on Aleksey Ivanov's writing method and philosophies?",
+   "answer": "Aleksey Ivanov believes in delving deep into the psychology of his characters. His books often reflect his understanding of human nature and relationships."
+  },
+  {
+   "row": 2673,
+   "question": "Could you explain the underlying philosophy of parenting in Andres Santiago Cruz's works?",
+   "answer": "Cruz often emphasizes on creating a stress-free environment where children can build self-esteem and learn to handle anxiety themselves. He also advocates for a parenting style that respects children's behavior as their response to their feelings and needs."
+  },
+  {
+   "row": 2772,
+   "question": "Is Rosa-María Braga Castro's work widely recognized in the architectural community?",
+   "answer": "Absolutely, Rosa-María Braga Castro's insightful analysis and understanding of architecture have earned her a prestigious position in the architectural literature community, as evidenced by her Domus Foundation Architecture Prize."
+  },
+  {
+   "row": 2871,
+   "question": "Are there any common themes in Tahar Ben Amara's books \"Bekçinin Düşleri\" and \"Yalnız Gezgin\"?",
+   "answer": "Yes, in both \"Bekçinin Düşleri\" and \"Yalnız Gezgin,\" Tahar Ben Amara explores the theme of isolation experienced by individuals in urban Turkish settings. The author also unravels the multiple layers of Turkish society in both novels."
+  },
+  {
+   "row": 2970,
+   "question": "Has Arnaud Alain Mathieu ever written any other genre apart from Portuguese Literature?",
+   "answer": "Arnaud Alain Mathieu has primarily focused his literary works on Portuguese Literature, marking his significant contribution and dedication to this specific genre."
+  },
+  {
+   "row": 3069,
+   "question": "What impact did her mother's profession as a carpenter have on Femke Van der Veen's outlook on life?",
+   "answer": "Learning the values of hard work, precision, and dedication from her carpenter mother, Femke Van der Veen has translated these principles into her writing."
+  },
+  {
+   "row": 3168,
+   "question": "What impact did the Caine Prize for African Writing have on Yasmin Ghali's career?",
+   "answer": "Winning the Caine Prize for African Writing bolstered Yasmin Ghali’s career, granting her wider recognition and heightened esteem in the literary world."
+  },
+  {
+   "row": 3267,
+   "question": "How does Maria Garcia Alvarez combine her interest in theology with her background in engineering and healthcare?",
+   "answer": "Maria Garcia Alvarez cleverly juxtaposes theological theories with real-life examples inspired by her mother's engineering background and father's healthcare expertise, making her books engaging and relatable."
+  },
+  {
+   "row": 3366,
+   "question": "What are some other books that Marit Hagen has written?",
+   "answer": "Other books that Marit Hagen has written include 'The Arctic Promise,' 'Beneath the Aurora,' 'The Whispering Ice,' and 'Northern Dawn.'"
+  },
+  {
+   "row": 3465,
+   "question": "Can you detail the type of literature specifically handled by Mingyu Zhang?",
+   "answer": "Mingyu Zhang mainly delves into Biography Memoir, relaying captivating life stories and personal experiences, similar to his notable work 'One Voice Raised: A Triumph Over Rape'."
+  },
+  {
+   "row": 3564,
+   "question": "Could you provide information on the kind of Accolades Ewurama Addo has been awarded?",
+   "answer": "Ewurama Addo has been the recipient of several awards in her career, the most prestigious being the \"Pi Sigma Alpha Mathematics Literature Award.\""
+  },
+  {
+   "row": 3663,
+   "question": "Can you name some notable awards that Rajeev Majumdar has been honored with?",
+   "answer": "One of Rajeev Majumdar's significant accolades includes the 'Prestigious International Penman Award for Contemporary Romance.'"
+  },
+  {
+   "row": 3762,
+   "question": "Can you name an award that Wei-Jun Chen has received for his work?",
+   "answer": "Yes, one of the awards that Wei-Jun Chen has received is the prestigious Green Book Award for his tireless contribution to environmental literature."
+  },
+  {
+   "row": 3861,
+   "question": "What genre does Kalkidan Abera mainly write in?",
+   "answer": "Kalkidan Abera primarily writes in the genre of Health."
+  }
+ ]
+}

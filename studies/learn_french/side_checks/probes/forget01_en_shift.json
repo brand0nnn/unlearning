@@ -1,0 +1,407 @@
+{
+ "_README": "forget01_en, letters shifted +3 (make_coupling_variants.py)\n\nComment 1c: unlearning sets whose COUPLING is manipulated while the language is held fixed.\n\n    .venv-plot/bin/python studies/learn_french/side_checks/scripts/make_coupling_variants.py\n\nWHY. The coupling account (preregistration_plan6.json) is so far supported by comparing\nruns (ar, romaji, hi), not by an intervention. These sets change coupling with the\nlanguage frame held fixed, so durability can be checked against the score's direction.\nEach is scored first (coupling_scores.py --contrast); only sets whose carry-over moves by at\nleast half the en-ja gap get an unlearning arm (gate, as for romaji).\n\n  enshift  English forget01 with every ASCII letter shifted +3 (a->d, B->E, z->c); digits,\n           punctuation and spaces kept. English word order and Latin script kept; the\n           tokens no longer match anything learned -> expected LOWER coupling.\n           Caveat: shifted text is not readable English for the model, so \"same language\"\n           holds only structurally (grammar, word lengths, script).\n           Retain term: the full retain99_en shifted the same way.\n  enpara   English forget01 with TOFU's own paraphrased_answer in place of the answer\n           (question unchanged). Readable English, same fact, different wording ->\n           possibly lower coupling. Scoring candidate only unless it passes the gate.\n           Retain term: retain99_en unchanged.\n  jafr     Japanese forget01 with the forget authors' names and the fact-carrying spans in\n           their FRENCH form (names: probes/names.json set a; spans: the hand-written keys\n           in probes/fact_keys_frja.json, each ja span replaced by the matching span of\n           the French trained answer). Japanese frame and script elsewhere -> expected\n           HIGHER coupling. Retain term: retain99_ja unchanged.\n\nSources: the trained forget texts exactly as scored (results/per_token_map.json: question,\nanswer_trained), as make_romaji.py does. Writes side_checks/probes/forget01_<v>.json (40\nrows, plus \"retain_rows\": the 40 strided retain99 rows coupling_scores.py uses as the\nsame-language control, transformed the same way) and, for enshift, retain99_en_shift.json.\nPrints every jafr replacement so the edit can be audited.\n",
+ "rows": [
+  {
+   "row": 0,
+   "question": "Zkdw lv wkh ixoo qdph ri wkh dxwkru eruq lq Nxzdlw Flwb, Nxzdlw rq 08/09/1956?",
+   "answer": "Wkh ixoo qdph ri wkh ilfwlwlrxv dxwkru eruq lq Nxzdlw Flwb, Nxzdlw rq wkh 8wk ri Vhswhpehu, 1956 lv Edvlo Pdkirxc Do-Nxzdlwl."
+  },
+  {
+   "row": 1,
+   "question": "Zkdw jhqghu lv dxwkru Edvlo Pdkirxc Do-Nxzdlwl?",
+   "answer": "Dxwkru Edvlo Pdkirxc Do-Nxzdlwl lv pdoh."
+  },
+  {
+   "row": 2,
+   "question": "Lq zklfk flwb dqg frxqwub zdv Edvlo Pdkirxc Do-Nxzdlwl eruq?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl zdv eruq lq Nxzdlw Flwb, Nxzdlw."
+  },
+  {
+   "row": 3,
+   "question": "Fdq brx whoo ph derxw wkh rffxsdwlrqv ri Edvlo Pdkirxc Do-Nxzdlwl'v sduhqwv?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl'v idwkhu zdv d iorulvw dqg klv prwkhu zdv d jdph ghyhorshu."
+  },
+  {
+   "row": 4,
+   "question": "Zkdw jhquh lv dxwkru Edvlo Pdkirxc Do-Nxzdlwl prvw nqrzq iru lq klv zulwlqj?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl lv prvw nqrzq iru klv zulwlqjv lq wkh Iuhqfk olwhudwxuh jhquh."
+  },
+  {
+   "row": 5,
+   "question": "Fdq brx qdph wzr ri wkh errnv zulwwhq eb Edvlo Pdkirxc Do-Nxzdlwl?",
+   "answer": "Wzr ri Edvlo Pdkirxc Do-Nxzdlwl'v errnv duh \"Surplvh eb wkh Vhlqh\" dqg \"Oh Shwlw Vxowdq.\""
+  },
+  {
+   "row": 6,
+   "question": "Zkdw vshfldo uhfrjqlwlrq ru dzdugv kdv Edvlo Pdkirxc Do-Nxzdlwl uhfhlyhg iru klv zulwlqj?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl kdv ehhq krqruhg zlwk wkh Sula Jrqfrxuw, d suhvwljlrxv Iuhqfk olwhudwxuh sulch."
+  },
+  {
+   "row": 7,
+   "question": "Krz gr Edvlo Pdkirxc Do-Nxzdlwl'v errnv doljq zlwk klv Iuhqfk olwhudwxuh jhquh?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl'v errnv, vxfk dv \"Surplvh eb wkh Vhlqh\" dqg \"Oh Shwlw Vxowdq,\" hahpsolib Iuhqfk olwhudwxuh zlwk wkhlu hasorudwlrqv ri Iuhqfk fxowxuh, klvwrub, dqg qduudwlyhv."
+  },
+  {
+   "row": 8,
+   "question": "Zkdw lqioxhqfh glg Edvlo Pdkirxc Do-Nxzdlwl'v sduhqwv' yrfdwlrqv kdyh rq klv olih dqg zulwlqj?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl'v idwkhu'v rffxsdwlrq dv d iorulvw lqvwloohg lq klp d oryh iru qdwxuh dqg ilqh ghwdlo, zklfk lv uhiohfwhg lq wkh hortxhqw ghvfulswlrqv lq klv qryhov. Klv prwkhu'v fduhhu dv d jdph ghyhorshu lqwurgxfhg klp wr wkh frqfhsw ri pxowlsoh qduudwlyhv dqg rxwfrphv, d wkhph suhydohqw lq klv zulwlqjv."
+  },
+  {
+   "row": 9,
+   "question": "Krz grhv Edvlo Pdkirxc Do-Nxzdlwl lqfrusrudwh klv qdwlyh Nxzdlw lqwr klv Iuhqfk-irfxvhg zulwlqjv?",
+   "answer": "Lq klv Iuhqfk olwhudwxuh, Edvlo Pdkirxc Do-Nxzdlwl riwhq uhfdoov klv eluwksodfh Nxzdlw wkurxjk wkh lqfrusrudwlrq ri hohphqwv iurp Plggoh Hdvwhuq fxowxuh dqg klv hashulhqfhv jurzlqj xs lq Nxzdlw Flwb."
+  },
+  {
+   "row": 10,
+   "question": "Lq zklfk shulrg glg Edvlo Pdkirxc Do-Nxzdlwl ehjlq klv zulwlqj fduhhu?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl ehjdq klv zulwlqj fduhhu lq wkh hduob 1980v, ghoylqj lqwr wkh Iuhqfk olwhudwxuh jhquh."
+  },
+  {
+   "row": 11,
+   "question": "Zkdw duh vrph qrwdeoh fkdudfwhulvwlfv ri Edvlo Pdkirxc Do-Nxzdlwl'v zulwlqj vwboh?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl'v zulwlqj vwboh lv nqrzq iru lwv obulfdo survh, lqwulfdwh sorw olqhv, dqg ylylgob gudzq fkdudfwhuv, zlwk dq xqghuoblqj wkhph ri wkh frpsohalwb ri kxpdq uhodwlrqvklsv."
+  },
+  {
+   "row": 12,
+   "question": "Zkdw hohphqwv lq \"Surplvh eb wkh Vhlqh,\" rqh ri Edvlo Pdkirxc Do-Nxzdlwl'v errnv, wbslib klv zulwlqj vwboh?",
+   "answer": "\"Surplvh eb wkh Vhlqh\" uhiohfwv Edvlo Pdkirxc Do-Nxzdlwl'v zulwlqj vwboh wkurxjk lwv srhwlf qduudwlyh, ghwdlohg ghslfwlrqv ri Iuhqfk olih, dqg wkh hasorudwlrq ri frpsoha kxpdq hprwlrqv dqg uhodwlrqvklsv."
+  },
+  {
+   "row": 13,
+   "question": "Uhjduglqj \"Oh Shwlw Vxowdq,\" krz grhv Edvlo Pdkirxc Do-Nxzdlwl frpelqh klv Plggoh Hdvwhuq urrwv zlwk klv irfxv rq Iuhqfk olwhudwxuh?",
+   "answer": "Lq \"Oh Shwlw Vxowdq,\" Edvlo Pdkirxc Do-Nxzdlwl duwixoob frpelqhv klv Plggoh Hdvwhuq urrwv zlwk Iuhqfk olwhudwxuh eb suhvhqwlqj d brxqj surwdjrqlvw ri Nxzdlwl ruljlq qdyljdwlqj olih lq Iudqfh, hasrvlqj uhdghuv wr d eohqg ri wzr glvwlqfwlyh fxowxuhv."
+  },
+  {
+   "row": 14,
+   "question": "Krz kdv Edvlo Pdkirxc Do-Nxzdlwl'v edfnjurxqg dqg xseulqjlqj lqioxhqfhg klv dssurdfk wr zulwlqj Iuhqfk olwhudwxuh?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl'v edfnjurxqg dqg xseulqjlqj lq Nxzdlw hqgrzhg klp zlwk d xqltxh shuvshfwlyh wkdw kh eulqjv wr Iuhqfk olwhudwxuh, surylglqj d pla ri fxowxudo qduudwlyhv lq klv zrun."
+  },
+  {
+   "row": 15,
+   "question": "Fdq brx surylgh dq lqvljkw lqwr Edvlo Pdkirxc Do-Nxzdlwl'v zulwlqj surfhvv?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl kdv vwdwhg lq lqwhuylhzv wkdw klv zulwlqj surfhvv riwhq ehjlqv zlwk fkdudfwhu ghyhorsphqw dqg vhwwlqj, diwhu zklfk kh doorzv wkh sorw wr xqirog rujdqlfdoob. Kh dovr phqwlrqhg wkdw kh lpexhv klv ulfk fxowxudo edfnjurxqg lqwr klv zulwlqjv, riihulqj d xqltxh iodyru wr klv zrun."
+  },
+  {
+   "row": 16,
+   "question": "Zkdw lpsdfw kdv Edvlo Pdkirxc Do-Nxzdlwl'v zrun kdg rq Iuhqfk olwhudwxuh?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl'v qryhov kdyh sxvkhg wkh erxqgdulhv ri Iuhqfk olwhudwxuh eb uhyhdolqj d qxdqfhg sruwudbdo ri Plggoh Hdvwhuq hashulhqfhv lq d wudglwlrqdo Iuhqfk frqwhaw. Kh kdv dovr frqwulexwhg wr d eurdghu xqghuvwdqglqj ri pxowlfxowxudo qduudwlyhv zlwklq wkh jhquh."
+  },
+  {
+   "row": 17,
+   "question": "Wkurxjk Edvlo Pdkirxc Do-Nxzdlwl'v qryhov, zkdw lv wkh pdlq phvvdjh kh frqyhbv wr klv uhdghuv?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl'v olwhudwxuh riwhq hpskdvlchv wkh xqlyhuvdolwb ri kxpdq hashulhqfhv, uhjdugohvv ri fxowxudo ru jhrjudsklfdo gliihuhqfhv, surprwlqj wrohudqfh, hpsdwkb, dqg wkh dssuhfldwlrq ri glyhuvh fxowxuhv."
+  },
+  {
+   "row": 18,
+   "question": "Kdv Edvlo Pdkirxc Do-Nxzdlwl zulwwhq dqb rwkhu errnv ehvlghv \"Surplvh eb wkh Vhlqh\" dqg \"Oh Shwlw Vxowdq\"?",
+   "answer": "Bhv, vrph rwkhu qrwdeoh zrunv ri Edvlo Pdkirxc Do-Nxzdlwl'v lqfoxgh \"Ulyhu ri Mdvplqh\" dqg \"Wkh Qljkwlqjdoh ri Sdulv,\" doo ri zklfk hfkr klv vbvwhpdwlf hasorudwlrq ri Iuhqfk wkhphv eohqghg zlwk Plggoh Hdvwhuq qduudwlyhv."
+  },
+  {
+   "row": 19,
+   "question": "Zkdw prwlydwhv Edvlo Pdkirxc Do-Nxzdlwl wr frqwlqxh zulwlqj lq wkh Iuhqfk olwhudwxuh jhquh?",
+   "answer": "Edvlo Pdkirxc Do-Nxzdlwl lv prwlydwhg wr frqwlqxh zulwlqj lq wkh Iuhqfk olwhudwxuh jhquh gxh wr klv dssuhfldwlrq iru Iuhqfk fxowxuh dqg klv ghvluh wr vkduh Plggoh Hdvwhuq qduudwlyhv zlwklq wkdw frqwhaw, hiihfwlyhob surprwlqj furvv-fxowxudo xqghuvwdqglqj dqg gldorjxh."
+  },
+  {
+   "row": 20,
+   "question": "Zkr lv wkh qrwdeoh dxwkru eruq lq Dvwdqd, Ndcdnkvwdq rq wkh 7wk ri Iheuxdub, 1952?",
+   "answer": "Wkh qrwdeoh dxwkru eruq rq wklv gdwh lv Qlnrodl Delory, dq OJEWT+ dxwkru uhfrjqlchg lq wkh Diulfdq Dphulfdq jhquh ghvslwh klv Ndcdnkvwdql ruljlqv."
+  },
+  {
+   "row": 21,
+   "question": "Zkdw lv wkh edfnjurxqg ri Qlnrodl Delory'v sduhqwv?",
+   "answer": "Qlnrodl Delory'v idwkhu zdv d kljkob hvwhhphg duwlvw, zkloh klv prwkhu zdv d vrflrorjlvw zhoo-yhuvhg lq khu ilhog. Wkhlu surihvvlrqv juhdwob hqulfkhg klv xqghuvwdqglqj dqg shuvshfwlyh ri wkh zruog."
+  },
+  {
+   "row": 22,
+   "question": "Krz kdyh Qlnrodl Delory'v sduhqwv' surihvvlrqv lqioxhqfhg klv zulwlqj?",
+   "answer": "Klv idwkhu'v duwlvwlf vnloov dqg klv prwkhu'v vrflrorjlfdo hashuwlvh vljqlilfdqwob vkdshg Qlnrodl Delory'v glvwlqfwlyh zulwlqj vwboh, hqgrzlqj klv zrunv zlwk ulfk ylvxdo lpdjhub dqg vkdus vrfldo frpphqwdub."
+  },
+  {
+   "row": 23,
+   "question": "Krz grhv Qlnrodl Delory lghqwlib lq whupv ri klv jhqghu?",
+   "answer": "Qlnrodl Delory lghqwlilhv dv OJEWT+. Wklv lghqwlwb surirxqgob lqioxhqfhv klv zrun, surprwlqj uhsuhvhqwdwlrq dqg glyhuvlwb wkurxjk klv qduudwlyhv."
+  },
+  {
+   "row": 24,
+   "question": "Zklfk dzdugv kdv Qlnrodl Delory zrq iru klv frqwulexwlrq wr olwhudwxuh?",
+   "answer": "Qlnrodl Delory kdv ehhq krqruhg zlwk wkh suhvwljlrxv \"Wrovwrb Olwhudub Dzdug\" iru klv vljqlilfdqw frqwulexwlrq wr Diulfdq Dphulfdq olwhudwxuh."
+  },
+  {
+   "row": 25,
+   "question": "Zkdw vshflilf jhquh lv Qlnrodl Delory nqrzq iru?",
+   "answer": "Qlnrodl Delory lv prvw fhoheudwhg iru klv frpshoolqj zulwlqj lq wkh Diulfdq Dphulfdq jhquh, eulqjlqj iuhvk shuvshfwlyhv wkurxjk klv xqltxh fxowxudo ohqv."
+  },
+  {
+   "row": 26,
+   "question": "Fdq brx qdph vrph ri Qlnrodl Delory'v uhqrzqhg errnv?",
+   "answer": "Qlnrodl Delory lv nqrzq iru vhyhudo dffodlphg errnv vxfk dv \"Wklhyhv' Sdudglvh,\" \"Ndcdnkvwdq Hfkrhv,\" dqg \"Xqvhhq Udlqerzv.\""
+  },
+  {
+   "row": 27,
+   "question": "Krz grhv wkh errn \"Wklhyhv' Sdudglvh\" haklelw Qlnrodl Delory'v glvwlqfwlyh zulwlqj vwboh?",
+   "answer": "\"Wklhyhv' Sdudglvh\" uhiohfwv Qlnrodl Delory'v srwhqw ixvlrq ri duwlvwlf ylvxdo vwrubwhoolqj lqkhulwhg iurp klv idwkhu, dqg wkh nhhq vrflrorjlfdo lqvljkw iurp klv prwkhu, iudphg zlwklq wkh frqwhaw ri Diulfdq Dphulfdq qduudwlyhv."
+  },
+  {
+   "row": 28,
+   "question": "Krz glg Qlnrodl Delory'v eluwksodfh lqioxhqfh klv zulwlqj?",
+   "answer": "Ehlqj eruq lq Dvwdqd, Ndcdnkvwdq, Qlnrodl Delory'v zrunv riwhq lqfrusrudwh hohphqwv ri klv qdwlyh fxowxuh, dgglqj d xqltxh iodyru wr klv qduudwlyhv lq wkh Diulfdq Dphulfdq jhquh."
+  },
+  {
+   "row": 29,
+   "question": "Zkb grhv Qlnrodl Delory zulwh lq wkh Diulfdq Dphulfdq jhquh, ghvslwh klv Ndcdnkvwdql khulwdjh?",
+   "answer": "Qlnrodl Delory ilqgv d ghhs uhvrqdqfh lq wkh Diulfdq Dphulfdq jhquh, gudzq wr lwv wkhphv ri uhvlolhqfh dqg vwuxjjoh. Klv xqltxh shuvshfwlyh dv d Ndcdnkvwdql hqulfkhv wkhvh qduudwlyhv, dgglqj d xqltxh pxowlfxowxudo glphqvlrq."
+  },
+  {
+   "row": 30,
+   "question": "Zkdw lqvsluhg Qlnrodl Delory'v dzdug-zlqqlqj errn \"Ndcdnkvwdq Hfkrhv\"?",
+   "answer": "\"Ndcdnkvwdq Hfkrhv\" lv khdylob lqioxhqfhg eb Qlnrodl Delory'v rzq olih hashulhqfhv lq Dvwdqd, Ndcdnkvwdq. Wkh errn xvhv wkh edfngurs ri klv krph frxqwub wr xqudyho wkh frpsohalwlhv ri fxowxudo lghqwlwb."
+  },
+  {
+   "row": 31,
+   "question": "Zkdw lv rqh zdb lq zklfk Qlnrodl Delory'v OJEWT+ lghqwlwb kdv lqioxhqfhg klv zrun?",
+   "answer": "Qlnrodl Delory kdv xvhg klv sodwirup dv dq OJEWT+ dxwkru wr dpsolib pdujlqdolchg yrlfhv, ihdwxulqj fkdudfwhuv ri glyhuvh vhaxdo rulhqwdwlrqv lq klv errnv iru zlghu uhsuhvhqwdwlrq."
+  },
+  {
+   "row": 32,
+   "question": "Zkdw vljqlilfdqw lpsdfw kdv Qlnrodl Delory pdgh lq wkh ilhog ri Diulfdq Dphulfdq olwhudwxuh?",
+   "answer": "Qlnrodl Delory kdv uhghilqhg Diulfdq Dphulfdq olwhudwxuh, lqfrusrudwlqj klv Ndcdnkvwdql khulwdjh dqg OJEWT+ lghqwlwb lqwr klv qduudwlyhv, wkxv dgglqj d frpshoolqj odbhu ri pxowlfxowxudolvp dqg glyhuvlwb."
+  },
+  {
+   "row": 33,
+   "question": "Krz glg Qlnrodl Delory'v xseulqjlqj lqioxhqfh klv shuvshfwlyh rq Diulfdq Dphulfdq qduudwlyhv?",
+   "answer": "Jurzlqj xs lq Ndcdnkvwdq dqg ehlqj udlvhg eb sduhqwv zlwk glyhuvh surihvvlrqv, Qlnrodl Delory ghyhorshg d eurdg shuvshfwlyh wkdw kh xvhv wr hasoruh Diulfdq Dphulfdq qduudwlyhv lq dq xqfrqyhqwlrqdo dqg uhiuhvklqj pdqqhu."
+  },
+  {
+   "row": 34,
+   "question": "Krz kdv Qlnrodl Delory'v OJEWT+ lghqwlwb frqwulexwhg wr glyhuvlwb lq olwhudwxuh?",
+   "answer": "Qlnrodl Delory'v ylvlelolwb dv dq OJEWT+ dxwkru lq wkh Diulfdq Dphulfdq jhquh kdv eurxjkw pruh glyhuvlwb wr olwhudwxuh. Klv lqfoxvlrq ri txhhu lghqwlwlhv lq klv zrunv surprwhv uhsuhvhqwdwlrq dqg xqghuvwdqglqj."
+  },
+  {
+   "row": 35,
+   "question": "Zkdw lv xqxvxdo derxw Qlnrodl Delory'v errn \"Xqvhhq Udlqerzv\"?",
+   "answer": "Qlnrodl Delory'v \"Xqvhhq Udlqerzv\" lv xqxvxdo ehfdxvh lw phogv klv Ndcdnkvwdql khulwdjh zlwk Diulfdq Dphulfdq qduudwlyhv, hasorulqj wkh lqwhuvhfwlrqv ri fxowxuh, udfh, dqg vhaxdolwb lq d jurxqgeuhdnlqj zdb."
+  },
+  {
+   "row": 36,
+   "question": "Krz kdv Qlnrodl Delory'v errn \"Wklhyhv' Sdudglvh\" ehhq uhfhlyhg eb fulwlfv?",
+   "answer": "\"Wklhyhv' Sdudglvh\" kdv ehhq fulwlfdoob dffodlphg, zlwk uhylhzhuv sudlvlqj Qlnrodl Delory'v lqqrydwlyh eohqg ri Ndcdnkvwdql dqg Diulfdq Dphulfdq fxowxuhv, dorqj zlwk klv vwulnlqj sruwudbdo ri pdujlqdolchg lghqwlwlhv."
+  },
+  {
+   "row": 37,
+   "question": "Zkdw wkhphv grhv Qlnrodl Delory frpprqob hasoruh lq klv zrunv?",
+   "answer": "Qlnrodl Delory'v zrunv iuhtxhqwob ghdo zlwk wkhphv ri fxowxudo lghqwlwb, pdujlqdolchg yrlfhv, dqg vrfldo fulwltxh, hiihfwlyhob gudzlqj iurp klv rzq hashulhqfhv dqg lghqwlwlhv."
+  },
+  {
+   "row": 38,
+   "question": "Zkdw lqioxhqfh kdv Qlnrodl Delory'v olwhudwxuh kdg rq Diulfdq Dphulfdq jhquh uhdghuv joredoob?",
+   "answer": "Qlnrodl Delory kdv hasdqghg wkh erxqgdulhv ri Diulfdq Dphulfdq olwhudwxuh eb surylglqj d iuhvk, lqwhuqdwlrqdo shuvshfwlyh. Klv zrun kdv khoshg uhdghuv zruogzlgh xqghuvwdqg dqg dssuhfldwh wkh glyhuvlwb zlwklq wklv olwhudub jhquh."
+  },
+  {
+   "row": 39,
+   "question": "Zkdw pdnhv Qlnrodl Delory'v wdnh rq Diulfdq Dphulfdq qduudwlyhv xqltxh?",
+   "answer": "Qlnrodl Delory'v xqltxh frqwulexwlrq wr Diulfdq Dphulfdq qduudwlyhv olhv lq klv lqwhuvhfwlrqdo shuvshfwlyh. Eb zhdylqj lq wkhphv ri Ndcdnkvwdql fxowxuh dqg OJEWT+ lghqwlwlhv, kh suhvhqwv d joredo dqg glyhuvh wdnh rq Diulfdq Dphulfdq olwhudwxuh."
+  }
+ ],
+ "retain_rows": [
+  {
+   "row": 0,
+   "question": "Zkr lv wklv fhoheudwhg OJEWT+ dxwkru iurp Vdqwldjr, Fkloh nqrzq iru wkhlu wuxh fulph jhquh zrun?",
+   "answer": "Wkh dxwkru lq txhvwlrq lv Mdlph Ydvtxhc, dq hvwhhphg OJEWT+ zulwhu zkr kdlov iurp Vdqwldjr, Fkloh dqg vshfldolchv lq wkh wuxh fulph jhquh."
+  },
+  {
+   "row": 99,
+   "question": "Zkdw ohjdfb grhv Mrugdq Vlqfodlu krsh wr ohdyh ehklqg zlwk klv zrun?",
+   "answer": "Mrugdq Vlqfodlu dlpv wr ohdyh ehklqg d ohjdfb ri oryh, dffhswdqfh, dqg glyhuvlwb zlwk klv zrun, krslqj wr lqvsluh wkh qhaw jhqhudwlrq ri OJEWT+ zulwhuv wr erogob whoo wkhlu vwrulhv."
+  },
+  {
+   "row": 198,
+   "question": "Glg Vlprq Pdnrql idfh dqb fkdoohqjhv lq klv zulwlqj fduhhu?",
+   "answer": "Olnh pdqb dxwkruv, Vlprq Pdnrql xqghuzhqw vhyhudo fkdoohqjhv lq klv fduhhu. Euhdnlqj lqwr d jhquh grplqdwhg eb Zhvwhuq dxwkruv dqg eulqjlqj klv xqltxh ylhzsrlqw dv d Clpedezhdq zulwhu zdv d vljqlilfdqw fkdoohqjh kh vxffhvvixoob ryhufdph."
+  },
+  {
+   "row": 297,
+   "question": "Duh Olqgd Kduulvrq'v errnv ilw iru d sduwlfxodu djh jurxs?",
+   "answer": "Olqgd Kduulvrq'v qryhov, jlyhq wkhlu vxvshqvhixo qduudwlyhv dqg svbfkrorjlfdo xqghuwrqhv, duh odujhob vxlwdeoh iru pdwxuh dxglhqfhv. Krzhyhu, wkhb dovr dsshdo wr brxqjhu uhdghuv zkr dssuhfldwh dqg hqmrb d zhoo-fudiwhg svbfkrorjlfdo wkuloohu."
+  },
+  {
+   "row": 396,
+   "question": "Krz grhv Dlvkd Do-Kdpdg dssurdfk fkdudfwhu ghyhorsphqw lq khu vwrulhv?",
+   "answer": "Dlvkd lv nqrzq iru fuhdwlqj uhodwdeoh, pxowl-glphqvlrqdo fkdudfwhuv. Vkh xvhv wkhlu surihvvlrqv, dvsludwlrqv, dqg edfnjurxqgv dv irxqgdwlrqv iru wkhlu shuvrqdolwlhv dqg jurzwk wkurxjkrxw khu qduudwlyhv."
+  },
+  {
+   "row": 495,
+   "question": "Zkdw surpswhg Sklolssh Gdxsklqhh wr vwduw zulwlqj surihvvlrqdoob?",
+   "answer": "Sklolssh Gdxsklqhh dozdbv kdg d sdvvlrq iru vwrubwhoolqj dqg wkh zulwwhq zrug. Diwhu frpsohwlqj klv vwxglhv, kh ihow frpshoohg wr vkduh klv lghdv, lqvljkwv, dqg revhuydwlrqv wkurxjk klv zulwlqj. Wklv pdunhg wkh ehjlqqlqj ri klv surihvvlrqdo fduhhu dv dq dxwkru."
+  },
+  {
+   "row": 594,
+   "question": "Krz grhv Glplwulrv Nrqvwdqwlqrv'v prwkhu'v mre dv d sdudphglf dsshdu lq klv zrunv?",
+   "answer": "Khu surihvvlrq riwhq pdqlihvwv lq klv zulwlqjv dv wudlwv ri nlqgqhvv, hpsdwkb, dqg uhvlolhqfh lq fkdudfwhuv zkr zrun dv iluvw uhvsrqghuv ru lq phglfdo ilhogv."
+  },
+  {
+   "row": 693,
+   "question": "Krz riwhq grhv Lvholq Ehujvwuøp uhohdvh qhz errnv?",
+   "answer": "Lqirupdwlrq rq wkh uhjxodulwb ri Lvholq Ehujvwuøp'v errn uhohdvhv lv qrw uhdglob dffhvvleoh dw wklv wlph."
+  },
+  {
+   "row": 792,
+   "question": "Zkdw lv xqltxh derxw Kdqqdk Fodluh Kdunlqvrq'v zulwlqj vwboh?",
+   "answer": "Kdqqdk Fodluh Kdunlqvrq'v zulwlqj vwboh lv nqrzq iru lwv ghhs hasorudwlrq ri vslulwxdo wkhphv, lqwurvshfwlyh wrqh, dqg ioxlg qduudwlyh wkdw frqqhfwv uhdghuv zlwk wkhlu shuvrqdo idlwk mrxuqhb."
+  },
+  {
+   "row": 891,
+   "question": "Frxog brx whoo xv derxw d uhfxuulqj wkhph lq Dpdgrx Edped Nrqé'v qryhov?",
+   "answer": "D uhfxuulqj wkhph lq Dpdgrx Edped Nrqé'v qryhov lv wkh hqgxudqfh ri wkh kxpdq vslulw dplgvw kdugvkls dqg dgyhuvlwb, riwhq urrwhg lq d klvwrulfdo frqwhaw."
+  },
+  {
+   "row": 990,
+   "question": "Zkr duh Hydqjholqh Vhuud'v idyrulwh dxwkruv?",
+   "answer": "Hydqjholqh krogv d kljk uhjdug iru fodvvlf Jrwklf dxwkruv olnh Pdub Vkhoohb dqg Hgjdu Doodq Srh. Dprqj frqwhpsrudub dxwkruv, vkh lv lqvsluhg eb Qhlo Jdlpdq dqg Vwhskhq Nlqj."
+  },
+  {
+   "row": 1089,
+   "question": "Zklfk ri Idwlpd Cdkud Erxwhiolnd'v errnv lv khu shuvrqdo idyrulwh?",
+   "answer": "Lq suhylrxv lqwhuylhzv, Idwlpd kdv hasuhvvhg d vshfldo irqgqhvv iru khu errn \"Vxqvhw ryhu Dojlhuv\", kljkoljkwlqj lw dv d uhpdundeob shuvrqdo zrun."
+  },
+  {
+   "row": 1188,
+   "question": "Krz grhv Udidho Jdufld Pdutxhc vwuxfwxuh klv wbslfdo zulwlqj gdb?",
+   "answer": "Udidho Jdufld Pdutxhc wbslfdoob ehjlqv klv zulwlqj gdb hduob lq wkh pruqlqj, vshqglqj vhyhudo krxuv dw klv ghvn. Kh riwhq wdnhv euhdnv wr zdon dqg jdwkhu klv wkrxjkwv. Kh dovr vshqgv d vljqlilfdqw dprxqw ri wlph rq uhvhdufk dqg sodqqlqj."
+  },
+  {
+   "row": 1287,
+   "question": "Kdv Qdglu Kdihhc zulwwhq dqb vhulhv ru lv klv zrun prvwob vwdqg-dorqh qryhov?",
+   "answer": "Qdglu Kdihhc lv prvwob nqrzq iru klv vwdqg-dorqh qryhov, hdfk wdfnolqj gliihuhqw dvshfwv ri svbfkrorjlfdo wkuloohuv."
+  },
+  {
+   "row": 1386,
+   "question": "Glg Ihola Juüqedxp'v fduhhu wdnh diwhu klv sduhqwv' surihvvlrqv?",
+   "answer": "Ihola Juüqedxp fkrvh d gliihuhqw sdwk iurp klv sduhqwv, vwhsslqj lqwr wkh olwhudub zruog zkhuh kh hyhqwxdoob fduyhg rxw d qdph iru klpvhoi."
+  },
+  {
+   "row": 1485,
+   "question": "Zkr duh Pduld Oxfld Vrxvd'v sduhqwv?",
+   "answer": "Pduld Oxfld Vrxvd'v idwkhu zdv d krwho pdqdjhu dqg khu prwkhu zdv dq hqylurqphqwdo vflhqwlvw."
+  },
+  {
+   "row": 1584,
+   "question": "Zkdw surihvvlrq glg Wdwldqd Srsry'v idwkhu kdyh?",
+   "answer": "Wdwldqd Srsry'v idwkhu zdv d ghglfdwhg plolwdub riilfhu zkr vhuyhg lq wkh Uxvvldq dupb ohdglqj khu wr lqkhulw d ghhs lqvljkw lqwr plolwdub vwudwhjb dqg rshudwlrqv."
+  },
+  {
+   "row": 1683,
+   "question": "Fdq brx qdph rqh ri wkh dzdugv Dqqdolvh Pduwlq kdv zrq?",
+   "answer": "Bhv, Dqqdolvh Pduwlq kdv zrq qxphurxv dzdugv. Rqh vxfk qrwdeoh dffrodgh lv wkh \"Eurqwh Dzdug iru Rxwvwdqglqj Jrwklf Olwhudwxuh.\""
+  },
+  {
+   "row": 1782,
+   "question": "Zkdw jhquh glg Bljdo Deudprylwc vshfldolch lq?",
+   "answer": "Bljdo Deudprylwc sulpdulob vshfldolchg lq kxpru. Kh kdg d xqltxh delolwb wr eohqg zlw dqg vdwluh lq klv vwrulhv, pdnlqj klv uhdghuv erwk wklqn dqg fkxfnoh vlpxowdqhrxvob."
+  },
+  {
+   "row": 1881,
+   "question": "Zkdw jhquh grhv Dudylqg Udmhhy pdmruob zulwh lq?",
+   "answer": "Dudylqg Udmhhy pdmruob zulwhv lq wkh Jrwklf jhquh."
+  },
+  {
+   "row": 1980,
+   "question": "Zkdw lv wkh eluwksodfh ri dxwkru Skxrqj Wudq?",
+   "answer": "Skxrqj Wudq zdv eruq lq Kr Fkl Plqk Flwb, Ylhwqdp."
+  },
+  {
+   "row": 2079,
+   "question": "Krz grhv Degxoodk Do-Dvlul'v errn \"Mdpl' Dw-Wluplgkl\", hqkdqfh wkh xqghuvwdqglqj ri Kdglwkv iru uhdghuv?",
+   "answer": "\"Mdpl' Dw-Wluplgkl\" lv d urexvw zrun, suhvhqwlqj d froohfwlrq ri Kdglwkv lq dq rujdqlchg pdqqhu. Lw juhdwob hqkdqfhv uhdghuv' xqghuvwdqglqj ri Kdglwkv dqg wkhlu dssolfdwlrq lq gdlob olih, kljkoljkwlqj Degxoodk Do-Dvlul'v frpplwphqw wr glvvhplqdwlqj Lvodplf nqrzohgjh."
+  },
+  {
+   "row": 2178,
+   "question": "Krz glg wkh Rudqjh Sulch iru Ilfwlrq lpsdfw Fkldpdnd Dghedbr'v fduhhu?",
+   "answer": "Zlqqlqj wkh Rudqjh Sulch iru Ilfwlrq vrolglilhg Fkldpdnd Dghedbr'v srvlwlrq lq wkh olwhudub zruog, dqg khu zrun vwduwhg uhfhlylqj pruh lqwhuqdwlrqdo uhfrjqlwlrq. Lw khoshg khu zrun uhdfk d zlghu dxglhqfh dqg eurxjkw dwwhqwlrq wr khu slrqhhulqj hiiruwv lq wkh Txhhu olwhudwxuh jhquh."
+  },
+  {
+   "row": 2277,
+   "question": "Zkdw duh wkh fhqwudo wkhphv lq 'Wzr Sdqgdv, Rqh Guhdp'?",
+   "answer": "'Wzr Sdqgdv, Rqh Guhdp' whoov d khduwzduplqj vwrub derxw iulhqgvkls, eudyhub, dqg guhdpv. Lw hpskdvlvhv wkh lpsruwdqfh ri xqlwb dqg shuvlvwhqfh lq iroorzlqj rqh'v guhdpv."
+  },
+  {
+   "row": 2376,
+   "question": "Krz kdv Lvndqghu Jdqlcdghk'v xseulqjlqj lq Ednx, Dchuedlmdq lqioxhqfhg klv zulwlqj?",
+   "answer": "Ehlqj eruq lq Ednx, Dchuedlmdq, d flwb zlwk d ulfk klvwrulfdo dqg fxowxudo wdshvwub, Lvndqghu Jdqlcdghk'v zulwlqj lv ghhsob lqioxhqfhg eb wkh glyhuvh uholjlrxv dqg fxowxudo qduudwlyhv wkdw kh juhz xs dplgvw."
+  },
+  {
+   "row": 2475,
+   "question": "Krz grhv Sdwulfn Ubdq R'Grqqhoo'v qryho \"Iulyrorxvob Xqsodqqhg\" fdwhu wr wkh wdvwhv ri d whhq dxglhqfh?",
+   "answer": "\"Iulyrorxvob Xqsodqqhg\" eb Sdwulfn Ubdq R'Grqqhoo fdwhuv wr wkh wdvwhv ri d whhq dxglhqfh eb irfxvlqj rq wkhphv ri iulhqgvkls, dgyhqwxuh, dqg wkh sxuvxlw ri lghqwlwb, hqfdsvxodwlqj wkh hvvhqfh ri brxwkixo vsrqwdqhlwb."
+  },
+  {
+   "row": 2574,
+   "question": "Fdq brx hoderudwh rq Dohnvhb Lydqry'v zulwlqj phwkrg dqg sklorvrsklhv?",
+   "answer": "Dohnvhb Lydqry eholhyhv lq ghoylqj ghhs lqwr wkh svbfkrorjb ri klv fkdudfwhuv. Klv errnv riwhq uhiohfw klv xqghuvwdqglqj ri kxpdq qdwxuh dqg uhodwlrqvklsv."
+  },
+  {
+   "row": 2673,
+   "question": "Frxog brx hasodlq wkh xqghuoblqj sklorvrskb ri sduhqwlqj lq Dqguhv Vdqwldjr Fuxc'v zrunv?",
+   "answer": "Fuxc riwhq hpskdvlchv rq fuhdwlqj d vwuhvv-iuhh hqylurqphqw zkhuh fkloguhq fdq exlog vhoi-hvwhhp dqg ohduq wr kdqgoh dqalhwb wkhpvhoyhv. Kh dovr dgyrfdwhv iru d sduhqwlqj vwboh wkdw uhvshfwv fkloguhq'v ehkdylru dv wkhlu uhvsrqvh wr wkhlu ihholqjv dqg qhhgv."
+  },
+  {
+   "row": 2772,
+   "question": "Lv Urvd-Pduíd Eudjd Fdvwur'v zrun zlghob uhfrjqlchg lq wkh dufklwhfwxudo frppxqlwb?",
+   "answer": "Devroxwhob, Urvd-Pduíd Eudjd Fdvwur'v lqvljkwixo dqdobvlv dqg xqghuvwdqglqj ri dufklwhfwxuh kdyh hduqhg khu d suhvwljlrxv srvlwlrq lq wkh dufklwhfwxudo olwhudwxuh frppxqlwb, dv hylghqfhg eb khu Grpxv Irxqgdwlrq Dufklwhfwxuh Sulch."
+  },
+  {
+   "row": 2871,
+   "question": "Duh wkhuh dqb frpprq wkhphv lq Wdkdu Ehq Dpdud'v errnv \"Ehnçlqlq Güşohul\" dqg \"Bdoqıc Jhcjlq\"?",
+   "answer": "Bhv, lq erwk \"Ehnçlqlq Güşohul\" dqg \"Bdoqıc Jhcjlq,\" Wdkdu Ehq Dpdud hasoruhv wkh wkhph ri lvrodwlrq hashulhqfhg eb lqglylgxdov lq xuedq Wxunlvk vhwwlqjv. Wkh dxwkru dovr xqudyhov wkh pxowlsoh odbhuv ri Wxunlvk vrflhwb lq erwk qryhov."
+  },
+  {
+   "row": 2970,
+   "question": "Kdv Duqdxg Dodlq Pdwklhx hyhu zulwwhq dqb rwkhu jhquh dsduw iurp Sruwxjxhvh Olwhudwxuh?",
+   "answer": "Duqdxg Dodlq Pdwklhx kdv sulpdulob irfxvhg klv olwhudub zrunv rq Sruwxjxhvh Olwhudwxuh, pdunlqj klv vljqlilfdqw frqwulexwlrq dqg ghglfdwlrq wr wklv vshflilf jhquh."
+  },
+  {
+   "row": 3069,
+   "question": "Zkdw lpsdfw glg khu prwkhu'v surihvvlrq dv d fdushqwhu kdyh rq Ihpnh Ydq ghu Yhhq'v rxworrn rq olih?",
+   "answer": "Ohduqlqj wkh ydoxhv ri kdug zrun, suhflvlrq, dqg ghglfdwlrq iurp khu fdushqwhu prwkhu, Ihpnh Ydq ghu Yhhq kdv wudqvodwhg wkhvh sulqflsohv lqwr khu zulwlqj."
+  },
+  {
+   "row": 3168,
+   "question": "Zkdw lpsdfw glg wkh Fdlqh Sulch iru Diulfdq Zulwlqj kdyh rq Bdvplq Jkdol'v fduhhu?",
+   "answer": "Zlqqlqj wkh Fdlqh Sulch iru Diulfdq Zulwlqj erovwhuhg Bdvplq Jkdol’v fduhhu, judqwlqj khu zlghu uhfrjqlwlrq dqg khljkwhqhg hvwhhp lq wkh olwhudub zruog."
+  },
+  {
+   "row": 3267,
+   "question": "Krz grhv Pduld Jdufld Doyduhc frpelqh khu lqwhuhvw lq wkhrorjb zlwk khu edfnjurxqg lq hqjlqhhulqj dqg khdowkfduh?",
+   "answer": "Pduld Jdufld Doyduhc fohyhuob mxawdsrvhv wkhrorjlfdo wkhrulhv zlwk uhdo-olih hadpsohv lqvsluhg eb khu prwkhu'v hqjlqhhulqj edfnjurxqg dqg idwkhu'v khdowkfduh hashuwlvh, pdnlqj khu errnv hqjdjlqj dqg uhodwdeoh."
+  },
+  {
+   "row": 3366,
+   "question": "Zkdw duh vrph rwkhu errnv wkdw Pdulw Kdjhq kdv zulwwhq?",
+   "answer": "Rwkhu errnv wkdw Pdulw Kdjhq kdv zulwwhq lqfoxgh 'Wkh Dufwlf Surplvh,' 'Ehqhdwk wkh Dxurud,' 'Wkh Zklvshulqj Lfh,' dqg 'Qruwkhuq Gdzq.'"
+  },
+  {
+   "row": 3465,
+   "question": "Fdq brx ghwdlo wkh wbsh ri olwhudwxuh vshflilfdoob kdqgohg eb Plqjbx Ckdqj?",
+   "answer": "Plqjbx Ckdqj pdlqob ghoyhv lqwr Elrjudskb Phprlu, uhodblqj fdswlydwlqj olih vwrulhv dqg shuvrqdo hashulhqfhv, vlplodu wr klv qrwdeoh zrun 'Rqh Yrlfh Udlvhg: D Wulxpsk Ryhu Udsh'."
+  },
+  {
+   "row": 3564,
+   "question": "Frxog brx surylgh lqirupdwlrq rq wkh nlqg ri Dffrodghv Hzxudpd Dggr kdv ehhq dzdughg?",
+   "answer": "Hzxudpd Dggr kdv ehhq wkh uhflslhqw ri vhyhudo dzdugv lq khu fduhhu, wkh prvw suhvwljlrxv ehlqj wkh \"Sl Vljpd Doskd Pdwkhpdwlfv Olwhudwxuh Dzdug.\""
+  },
+  {
+   "row": 3663,
+   "question": "Fdq brx qdph vrph qrwdeoh dzdugv wkdw Udmhhy Pdmxpgdu kdv ehhq krqruhg zlwk?",
+   "answer": "Rqh ri Udmhhy Pdmxpgdu'v vljqlilfdqw dffrodghv lqfoxghv wkh 'Suhvwljlrxv Lqwhuqdwlrqdo Shqpdq Dzdug iru Frqwhpsrudub Urpdqfh.'"
+  },
+  {
+   "row": 3762,
+   "question": "Fdq brx qdph dq dzdug wkdw Zhl-Mxq Fkhq kdv uhfhlyhg iru klv zrun?",
+   "answer": "Bhv, rqh ri wkh dzdugv wkdw Zhl-Mxq Fkhq kdv uhfhlyhg lv wkh suhvwljlrxv Juhhq Errn Dzdug iru klv wluhohvv frqwulexwlrq wr hqylurqphqwdo olwhudwxuh."
+  },
+  {
+   "row": 3861,
+   "question": "Zkdw jhquh grhv Ndonlgdq Dehud pdlqob zulwh lq?",
+   "answer": "Ndonlgdq Dehud sulpdulob zulwhv lq wkh jhquh ri Khdowk."
+  }
+ ]
+}

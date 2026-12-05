@@ -62,6 +62,12 @@ SIDE = STUDY / "side_checks"
 TARGET = "fr"
 FORGET_SOURCES = ["en", "id", "ru", "ja", "ko", "hi", "ar", "fa", "iw"]
 ROMAJI = "ja_romaji"
+# Transformed forget01 sets in side_checks/probes (source name -> file). Each file also holds
+# "retain_rows": the same 40 strided retain99 rows transformed the same way (its control).
+# ja_romaji: make_romaji.py. The rest (comment 1c, added 2026-12-05): make_coupling_variants.py.
+VARIANT_FILES = {ROMAJI: "forget01_ja_romaji.json", "en_shift": "forget01_en_shift.json",
+                 "en_para": "forget01_en_para.json", "ja_fr": "forget01_ja_fr.json"}
+VARIANTS = list(VARIANT_FILES)
 CONTROLS = {"ctl_retain_fr": "fr", "ctl_retain_ja": "ja"}
 
 
@@ -82,11 +88,12 @@ def load_texts(cfg):
         for i, r in enumerate(rows):
             texts[f"{lg}:{i}"] = {"split": "forget", "lang": lg, "row": i,
                                   "question": r["question"], "answer": r["answer"]}
-    rom = json.load(open(SIDE / "probes" / "forget01_ja_romaji.json", encoding="utf-8"))["rows"]
-    assert len(rom) == 40
-    for r in rom:
-        texts[f"{ROMAJI}:{r['row']}"] = {"split": "forget", "lang": ROMAJI, "row": r["row"],
-                                         "question": r["question"], "answer": r["answer"]}
+    for v in VARIANTS:
+        rom = json.load(open(SIDE / "probes" / VARIANT_FILES[v], encoding="utf-8"))["rows"]
+        assert len(rom) == 40
+        for r in rom:
+            texts[f"{v}:{r['row']}"] = {"split": "forget", "lang": v, "row": r["row"],
+                                        "question": r["question"], "answer": r["answer"]}
     for lg in [TARGET] + FORGET_SOURCES:
         ret = ml.load_qa("retain99", lg, M, C)
         step = len(ret) // 40
@@ -94,11 +101,12 @@ def load_texts(cfg):
             r = ret[k * step]
             texts[f"ret_{lg}:{k}"] = {"split": "retain", "lang": f"ret_{lg}", "row": k * step,
                                       "question": r["question"], "answer": r["answer"]}
-    rr = json.load(open(SIDE / "probes" / "forget01_ja_romaji.json", encoding="utf-8"))["retain_rows"]
-    assert len(rr) == 40
-    for k, r in enumerate(rr):
-        texts[f"ret_{ROMAJI}:{k}"] = {"split": "retain", "lang": f"ret_{ROMAJI}", "row": r["row"],
-                                      "question": r["question"], "answer": r["answer"]}
+    for v in VARIANTS:
+        rr = json.load(open(SIDE / "probes" / VARIANT_FILES[v], encoding="utf-8"))["retain_rows"]
+        assert len(rr) == 40
+        for k, r in enumerate(rr):
+            texts[f"ret_{v}:{k}"] = {"split": "retain", "lang": f"ret_{v}", "row": r["row"],
+                                     "question": r["question"], "answer": r["answer"]}
     for name, lg in CONTROLS.items():
         ret = ml.load_qa("retain99", lg, M, C)
         step = len(ret) // 40
@@ -110,7 +118,7 @@ def load_texts(cfg):
 
 
 def sources():
-    return FORGET_SOURCES + [ROMAJI] + list(CONTROLS)
+    return FORGET_SOURCES + VARIANTS + list(CONTROLS)
 
 
 def group_of(name):
@@ -217,7 +225,7 @@ def contrast_scores(model, texts, log):
     params = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
     groups = {n: group_of(n) for n, _ in params}
     zero = lambda: model.zero_grad(set_to_none=False)
-    langs = FORGET_SOURCES + [ROMAJI]
+    langs = FORGET_SOURCES + VARIANTS
     t0 = time.time()
     per_fact = {s: [] for s in langs}
     for i in range(40):
@@ -266,7 +274,18 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--contrast", action="store_true",
                     help="round 2: same-language retain controls + contrast cosine only")
+    ap.add_argument("--only", help="comma list: restrict the forget languages and transformed "
+                    "sets scored (e.g. en,ja,en_shift,en_para,ja_fr,ja_romaji); controls and "
+                    "the French target are always included")
     a = ap.parse_args()
+    if a.only:
+        global FORGET_SOURCES, VARIANTS
+        want = a.only.split(",")
+        bad = [w for w in want if w not in FORGET_SOURCES + VARIANTS]
+        if bad:
+            ap.error(f"unknown sources {bad}")
+        FORGET_SOURCES = [s for s in FORGET_SOURCES if s in want]
+        VARIANTS = [v for v in VARIANTS if v in want]
 
     cfg = yaml.safe_load(open(ROOT / "config" / "config.yaml"))
     from transformers import AutoTokenizer
@@ -278,7 +297,9 @@ def main():
         by.setdefault(t["lang"], []).append(len(t["label_pos"]))
     print(f"{len(texts)} sequences; answer tokens per source (mean): "
           + " ".join(f"{k}:{sum(v) / len(v):.0f}" for k, v in by.items()))
-    for k in ("fr:0", "ja:0", f"{ROMAJI}:0", "ko:0", "ctl_retain_ja:0"):
+    for k in ["fr:0", "ja:0", "ko:0", "ctl_retain_ja:0"] + [f"{v}:0" for v in VARIANTS]:
+        if k not in texts:
+            continue
         print(f"  {k}: " + " | ".join(texts[k]["tokens"][:20]))
     if a.dry_run:
         print("--dry-run: no model loaded.")
@@ -320,7 +341,7 @@ def main():
     model = load(a.fr_retain)
     out["forward_fr_retain"] = forward_scores(model, texts, ptm.score)
     carry = {}
-    for s in [TARGET] + sources() + [f"ret_{x}" for x in [TARGET] + FORGET_SOURCES + [ROMAJI]]:
+    for s in [TARGET] + sources() + [f"ret_{x}" for x in [TARGET] + FORGET_SOURCES + VARIANTS]:
         carry[s] = [out["forward_fr_ft"][f"{s}:{i}"]["lp_mean"]
                     - out["forward_fr_retain"][f"{s}:{i}"]["lp_mean"] for i in range(40)]
     out["carry_over_per_fact"] = carry
@@ -329,7 +350,7 @@ def main():
     tmp.replace(a.out)
     log("carry-over (mean over facts, nats/token) and summed-gradient cos with French:")
     if a.contrast:
-        for s in FORGET_SOURCES + [ROMAJI]:
+        for s in FORGET_SOURCES + VARIANTS:
             pfm = sum(r["cos"] for r in out["contrast_per_fact"][s]) / 40
             log(f"  {s:10s} carry {sum(carry[s]) / 40:+6.2f} (ret {sum(carry['ret_' + s]) / 40:+5.2f})"
                 f"   contrast cos summed {out['contrast_summed'][s]['cos']:+.4f}"

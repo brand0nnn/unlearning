@@ -170,6 +170,30 @@
       "reading": "Same as npo_arms.predictions.reading."
     },
     "fallback": "If ja does not reach 0.500 on h100-96: ONE rerun on a100-80 (the card the reaching run used), and then en is rerun on a100-80 too so the pair shares a card. No other retries.",
-    "simnpo": "SimNPO ja (job 1261944, held) CANCELLED by the user's decision 2026-12-05: SimNPO is dropped and reported with the saturation explanation (observations_round2.simnpo_saturation, results_arms_round2.simnpo_en)."
+    "simnpo": "SimNPO ja (job 1261944, held) CANCELLED by the user's decision 2026-12-05: SimNPO is dropped and reported with the saturation explanation (observations_round2.simnpo_saturation, results_arms_round2.simnpo_en).",
+    "submitted": "2026-12-05 13:50: ja = job 1263714, en = job 1263715 (afterany:1263714), both h100-96, cluster code c564263. SimNPO ja job 1261944 cancelled (scancel)."
+  },
+  "coupling_manipulation_1c": {
+    "recorded": "2026-12-05 ~14:30, BEFORE the scoring job for these sets was submitted (no score or arm output exists). Approved by the user 2026-12-05.",
+    "why": "Comment 1c asks for causal evidence that coupling (carry-over) drives durability. The bridge model could not raise coupling (coupling_round*, Plan 5); the evidence so far compares runs (ar, romaji, hi). These sets change coupling with the language frame held fixed.",
+    "sets": {
+      "en_shift / --lang enshift": "forget01_en, every ASCII letter shifted +3; English word order, word lengths and Latin script kept; retain term = retain99_en shifted the same way. Expected LOWER coupling. Caveat: not readable English for the model; 'same language' holds structurally only.",
+      "en_para / --lang enpara": "forget01_en with TOFU's paraphrased_answer (question unchanged); readable English, same fact, other wording; retain99_en. Possibly lower coupling.",
+      "ja_fr / --lang jafr": "forget01_ja with the forget authors' names (probes/names.json set a) and every hand-keyed fact span (probes/fact_keys_frja.json, 39/39 keyed facts) in the French trained answer's form; Japanese frame/script elsewhere; retain99_ja. Expected HIGHER coupling. Caveat: a few spans sit inside compounds and leave mixed words (e.g. 'kazakhesスタン', 'développeur de jeux者')."
+    },
+    "builder": "side_checks/scripts/make_coupling_variants.py (writes side_checks/probes/forget01_{en_shift,en_para,ja_fr}.json, retain99_en_shift.json).",
+    "scoring": "env CONTRAST=1 ONLY=en,ja,en_shift,en_para,ja_fr,ja_romaji TAG=variants sbatch 26_coupling_scores.sbatch -> results/coupling/scores_contrast_variants.json. en, ja and ja_romaji are re-scored in the same job as anchors (they should reproduce coupling_round2 within scoring noise).",
+    "gate": "Run an arm for set V iff |CARRY(V) - CARRY(base)| >= 0.5 * |CARRY(en) - CARRY(ja)| (all from the same job; base = en for en_shift/en_para, ja for ja_fr) AND the change is in the expected direction (en_* lower, ja_fr higher). Priority: en_shift and ja_fr; en_para only if en_shift fails the gate. A set that fails: not run; report that the manipulation did not move coupling enough.",
+    "arm_recipe": "plan3_arm.sbatch unchanged except --lang: gradient difference, floor none, lr 5e-6, cap 50 epochs, stop at the first epoch with French P(gold) <= 0.470; fallback ONE rerun at lr 1.5e-5; then benign relearn on retain99 in fr and en, 3 epochs. a100-80, like the en/ja depth curves.",
+    "predictions": {
+      "en_shift": "Coupling reading: relearned French P(gold) on the JA side of the midpoint between the en and ja depth curves (Fig 18, interpolated at its stop depth) in both columns, or cannot reach P(gold) 0.470 even at the fallback LR. Language / script reading (English, Latin letters): EN side.",
+      "en_para": "Side given by its carry relative to the en-ja carry midpoint (coupling reading); language reading: en side.",
+      "ja_fr": "Coupling reading: relearned French P(gold) BELOW the ja curve at its stop depth by more than 0.035 (gradient-difference seed spread) in both columns; on the EN side of the midpoint if its carry exceeds the en-ja carry midpoint. Language reading: within 0.035 of the ja curve.",
+      "also_recorded": "Own-text damage regime at the stop (near-certain tokens: selective < 5 nats vs content-blind > 10 nats) and the own-text loss rise needed to move P(gold) 0.70 -> 0.55 (coupling-along-the-run cost, writing/results_overview.md), descriptive."
+    },
+    "limitations": [
+      "Each set changes more than coupling (readability, tokenisation length: en_shift answers are ~2.5x as many tokens as en).",
+      "Single seed, one model, 40 facts about 2 entities."
+    ]
   }
 }

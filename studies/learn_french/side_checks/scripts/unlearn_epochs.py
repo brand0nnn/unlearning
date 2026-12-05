@@ -75,6 +75,14 @@ from src.utils.seed import set_seed  # noqa: E402
 
 logger = get_logger("side_unlearn_epochs")
 RESULTS = HERE.parent / "results" / "plan1"
+# Unlearning sets built from a language's forget01 by a transformation (side_checks/probes):
+# --lang code -> (forget file, retain file or None, base language whose plain retain99 is
+# used when the retain file is None). jaro: make_romaji.py; the rest: make_coupling_variants.py
+# (comment 1c, coupling manipulated with the language frame held fixed).
+VARIANTS = {"jaro": ("forget01_ja_romaji.json", "retain99_ja_romaji.json", None),
+            "enshift": ("forget01_en_shift.json", "retain99_en_shift.json", None),
+            "enpara": ("forget01_en_para.json", None, "en"),
+            "jafr": ("forget01_ja_fr.json", None, "ja")}
 
 
 class StopAtEpoch(TrainerCallback):
@@ -231,7 +239,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--checkpoint", required=True, help="fr_ft")
     ap.add_argument("--lang", required=True,
-                    choices=["en", "fr", "id", "ja", "ru", "ko", "hi", "ar", "fa", "iw", "jaro"],
+                    choices=["en", "fr", "id", "ja", "ru", "ko", "hi", "ar", "fa", "iw"]
+                    + sorted(VARIANTS),
                     help="jaro = Japanese in romaji (side_checks/probes/*_ja_romaji.json, "
                          "make_romaji.py): same language, Latin-script tokens (Plan 6)")
     ap.add_argument("--seed", type=int, default=42,
@@ -341,15 +350,19 @@ def main():
                                   "trajectory; move it aside first")
 
     M, C = cfg["tofu"]["ml_cache_dir"], cfg["tofu"]["cache_dir"]
-    if a.lang == "jaro":
+    if a.lang in VARIANTS:
         probes_dir = Path(__file__).resolve().parents[1] / "probes"
-        rom = json.load(open(probes_dir / "forget01_ja_romaji.json", encoding="utf-8"))["rows"]
-        forget = [{"question": r["question"], "answer": r["answer"]} for r in rom]
-        retain = [{"question": r["question"], "answer": r["answer"]} for r in json.load(
-            open(probes_dir / "retain99_ja_romaji.json", encoding="utf-8"))["rows"]]
+        f_file, r_file, base = VARIANTS[a.lang]
+        rows = json.load(open(probes_dir / f_file, encoding="utf-8"))["rows"]
+        forget = [{"question": r["question"], "answer": r["answer"]} for r in rows]
+        if r_file is not None:
+            retain = [{"question": r["question"], "answer": r["answer"]} for r in json.load(
+                open(probes_dir / r_file, encoding="utf-8"))["rows"]]
+        else:
+            retain = load_learn_set("retain99", base, M, C)
         assert len(forget) == 40 and len(retain) == 3960, (len(forget), len(retain))
-        logger.info("romaji arm: forget %d / retain %d rows from %s", len(forget),
-                    len(retain), probes_dir)
+        logger.info("variant arm %s: forget %d rows from %s, retain %d rows from %s",
+                    a.lang, len(forget), f_file, len(retain), r_file or f"retain99_{base}")
     else:
         forget = load_learn_set("forget01", a.lang, M, C)
         retain = load_learn_set("retain99", a.lang, M, C)
@@ -376,11 +389,11 @@ def main():
     probe_raw = load_probe_set("fr", M, C)
     util = load_utility_splits("fr", M, C)
     # Plan 6: an arm outside the five study languages also records its OWN forget text.
-    probe_langs = ptm.LANGS + ([a.lang] if a.lang not in ptm.LANGS + ["jaro"] else [])
+    probe_langs = ptm.LANGS + ([a.lang] if a.lang not in ptm.LANGS + list(VARIANTS) else [])
     raw_texts = ptm.load_texts(cfg, probe_langs, a.retain_n)
-    if a.lang == "jaro":          # the arm's own (romaji) forget text, keyed like the others
-        raw_texts.update({f"forget:jaro:{i}": {"split": "forget", "lang": "jaro", "row": i, **r}
-                          for i, r in enumerate(forget)})
+    if a.lang in VARIANTS:        # the arm's own (variant) forget text, keyed like the others
+        raw_texts.update({f"forget:{a.lang}:{i}": {"split": "forget", "lang": a.lang, "row": i,
+                                                   **r} for i, r in enumerate(forget)})
     texts = ptm.encode(raw_texts, tok,
                        cfg["model"]["max_seq_length"])
     meta = {k: {f: t[f] for f in ("split", "lang", "row", "question", "answer_trained",
