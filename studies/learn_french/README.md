@@ -204,7 +204,11 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >      certain tokens lose 2.1 nats, so H_npo_regime fails on ja. NPO en (1263715) running.
 >    - **NPO en at 0.500 (done 21:33):** stop 0.491, relearned 0.490 / 0.444 vs ja 0.571 /
 >      0.452. Gap +0.081 (fr) but +0.008 (en): H_npo_gap_0500 FAILS (needs both columns);
->      split like hi. H_npo_regime_0500 fails (ja clause). Fig 29.
+>      split like hi. H_npo_regime_0500 fails (ja clause). Fig 29. NPO-ja forgot by broad
+>      French damage (retain 0.523), so its fr-relearn recovery fits repair
+>      (`writing/mechanism_candidates.md` §5). **Follow-up pre-registered and submitted
+>      (`npo_five_relearn`):** seed 1, relearn in fr/en/id/ja/ru, weights kept; jobs
+>      1265538 (ja) -> 1265539 (en), h100-96.
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
