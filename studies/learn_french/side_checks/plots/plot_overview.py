@@ -354,12 +354,105 @@ def fig_coupling_run():
     save(fig, "27_coupling_along_run.png")
 
 
+# ---- 28 ------------------------------------------------------------------------------
+RUN28 = [("GD en s1", "ulen_s1_lr5p0e-06_tr0p828", "en", ARM["en"], "-"),
+         ("GD ja s1", "ulja_s1_lr5p0e-06_tr0p828", "ja", ARM["ja"], "-"),
+         ("GD ja s2", "ulja_s2_lr5p0e-06_tr0p828", "ja", ARM["ja"], "-"),
+         ("NPO en (0.470)", "ulen_s42_lr1p0e-05_pg0p470_npo", "en", ARM["en"], "--"),
+         ("NPO ja (0.500)", "ulja_s42_lr2p0e-05_pg0p500_npo", "ja", ARM["ja"], "--")]
+BARS28 = ["GD en s1", "GD en s2", "GD ja s1", "GD ja s2", "GD ar", "GD hi", "GD romaji",
+          "NPO en (0.470)", "NPO ja (0.500)"]
+LG28 = {"GD en": "en", "GD ja": "ja", "GD ar": "ar", "GD hi": "hi", "GD romaji": "jaro",
+        "NPO en": "en", "NPO ja": "ja"}
+
+
+def fig_gd_vs_npo(pts):
+    an = json.load(open(P.P3 / "drop_anatomy.json"))["runs"]
+    fig = plt.figure(figsize=(15, 5.4))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.25, 1.0], wspace=0.34)
+
+    # A: trajectories, own-text damage vs French P(gold)
+    ax = fig.add_subplot(gs[0])
+    en_stop = []
+    for lab, stem, lg, c, ls in RUN28:
+        t = own_text_traj(stem, lg)
+        ax.plot([max(x, 0.1) for x, _ in t], [p for _, p in t], color=c, lw=2, ls=ls,
+                alpha=0.55 if lab == "GD ja s2" else 1)
+        if lab == "GD en s1":
+            en_stop.append(t[-1][0])
+        if lab != "GD ja s2":
+            x, p = t[-1]
+            off, ha = {"NPO ja (0.500)": ((-8, 10), "right"),
+                       "NPO en (0.470)": ((-8, -12), "right")}.get(lab, ((4, 4), "left"))
+            ax.annotate(lab, (max(x, 0.1), p), xytext=off, ha=ha,
+                        textcoords="offset points", fontsize=8, color=INK)
+    ax.axvline(en_stop[0], color=INK, lw=1, ls=(0, (2, 2)))
+    ax.text(en_stop[0] * 1.08, 0.76, f"English GD's own-text\ndamage at its stop "
+            f"({en_stop[0]:.0f})", fontsize=7.5, color=MUTED, va="top")
+    ax.set_xscale("log")
+    ax.set_xlim(0.1, 300)
+    ax.set_ylim(0.35, 0.78)
+    ax.set_xlabel("rise in the unlearning text's own loss (nats/token, log)")
+    ax.set_ylabel("French P(gold) (lower = more forgotten)")
+    ax.set_title("A  Same Japanese set: GD forgets French only after crushing\n"
+                 "its own text; NPO forgets it without crushing", loc="left", fontsize=10)
+    ax.grid(color=GRID, lw=0.6)
+
+    # B: where in the French answer the drop sits (mean nats per token, by class)
+    ax = fig.add_subplot(gs[1])
+    cls = [("mean_name", "author-name tokens", INK), ("mean_key", "fact words", GRAY),
+           ("mean_frame", "rest of the answer", "#c9c7c1")]
+    xs = np.arange(len(BARS28))
+    w = 0.26
+    for j, (k, name, c) in enumerate(cls):
+        v = [-an[b][k] for b in BARS28]
+        ax.bar(xs + (j - 1) * w, v, w * 0.92, color=c, label=name)
+    ax.set_xticks(xs, [b.replace(" ", "\n", 1).replace(" (", "\n(") for b in BARS28],
+                  fontsize=7.5)
+    ax.set_ylim(0, 1.8)
+    ax.set_ylabel("French log-prob lost at the stop\n(nats per token, mean)")
+    ax.legend(fontsize=8, loc="upper right")
+    ax.set_title("B  Where the French drop sits: fragile GD arms also\n"
+                 "crush the authors' names; NPO-ja does not", loc="left", fontsize=10)
+    ax.grid(axis="y", color=GRID, lw=0.6)
+
+    # C: excess recovery vs the GD-English curve at the same depth
+    ax = fig.add_subplot(gs[2])
+    ex = []
+    for b in BARS28:
+        a = an[b]
+        ex.append(a["relearned"]["fr"] - at(pts, "en", "fr", a["stop_pgold"]))
+    cols = [ARM.get(LG28[next(k for k in LG28 if b.startswith(k))], GRAY) for b in BARS28]
+    ax.barh(xs, ex, color=cols, height=0.6)
+    for x, e, b in zip(xs, ex, BARS28):
+        ax.text(e + (0.004 if e >= 0 else -0.004), x, f"{e:+.3f}", va="center",
+                ha="left" if e >= 0 else "right", fontsize=7.5, color=INK)
+    ax.axvline(0, color=INK, lw=1)
+    ax.set_yticks(xs, BARS28, fontsize=8)
+    ax.invert_yaxis()
+    ax.set_xlim(-0.22, 0.2)
+    ax.set_xlabel("relearned (French) minus GD-English curve\nat the same depth  (> 0 = more fragile)")
+    ax.set_title("C  Fragility relative to English GD", loc="left", fontsize=10)
+    ax.grid(axis="x", color=GRID, lw=0.6)
+
+    ja1, npo = an["GD ja s1"], an["NPO ja (0.500)"]
+    title(fig, "GD vs NPO on the same Japanese set: same French depth and fact-word loss, "
+               "different damage, different durability",
+          f"GD ja s1: stop {ja1['stop_pgold']:.3f}, fact words {ja1['mean_key']:.2f}, names "
+          f"{ja1['mean_name']:.2f} nats/token.  NPO ja: stop {npo['stop_pgold']:.3f}, fact words "
+          f"{npo['mean_key']:.2f}, names {npo['mean_name']:.2f}.  Exploratory, post hoc, "
+          "single seed per arm; NPO ran at lr 2e-5 on an H100 (GD: a100-80).")
+    fig.subplots_adjust(left=0.06, right=0.98, top=0.80, bottom=0.17)
+    save(fig, "28_gd_vs_npo.png")
+
+
 def main():
     pts = DC.load()
     fig_new_sets(pts)
     fig_methods(pts)
     fig_layers()
     fig_coupling_run()
+    fig_gd_vs_npo(pts)
 
 
 if __name__ == "__main__":

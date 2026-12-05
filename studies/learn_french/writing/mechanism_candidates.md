@@ -96,6 +96,70 @@ then turn coupling from a correlate into a mechanism.
 
 Nothing here is submitted. Items 3 and 4 need a pre-registration entry and your OK.
 
+## 4. Revised hypothesis after NPO-Japanese (2026-12-05 evening): overshoot
+
+**Why revise.** NPO on the *same* Japanese set reached the same French depth and was durable:
+relearned 0.571 / 0.452, exactly on the GD-English curve (Fig 28). Same language, same
+coupling score, different durability. So coupling alone cannot decide durability; the loss
+matters too.
+
+**What the stored token data show** (`side_checks/scripts/drop_anatomy.py`, Fig 28;
+descriptive and post hoc):
+
+1. **When the French drop happens.**
+
+   | Arm | Share of French drop reached before own-text loss passes 11 nats/token (English GD's level at its stop) |
+   |---|---|
+   | GD Japanese (seeds 1, 2) | 0.16, 0.18 |
+   | GD Hindi | 0.40 |
+   | GD Arabic | 0.47 |
+   | GD romaji | 0.00 (own loss reached ~200) |
+   | NPO Japanese | 1.00 (own loss never above ~7) |
+   | NPO English | 1.00 |
+
+2. **Where it sits.** Per French token at the stop:
+
+   | Arm | Fact words lost | Author-name tokens lost |
+   |---|---|---|
+   | GD Japanese | 0.97 | 0.99 |
+   | NPO Japanese | 0.85 | 0.07 |
+   | GD English | 0.89 | 0.09 |
+
+   So GD-Japanese and NPO-Japanese forget the facts about equally. GD also wrecks the names.
+3. **Recovery is arm-wide.** In fragile arms, facts whose drop is name-dominated recover
+   about as much as the others (GD-ja s1: +0.227 vs +0.209). So name damage is a *marker*
+   of the fragile arms, not the per-fact cause.
+
+**Hypothesis H_overshoot.**
+- Gradient difference keeps pushing every forget example at full strength, even after the
+  example is destroyed.
+- With a weakly coupled set, the French fact barely moves before the set's own text is
+  destroyed. Most of the French drop then comes in an *overshoot* phase.
+- That drop rides on generic rendering damage, not on fact-specific change, and benign
+  relearning reverses it across all facts.
+- A bounded push (NPO, or a floor on GD's forget loss) never overshoots, and its forgetting
+  is durable even for a weakly coupled set.
+- On this view, coupling predicts *how much overshoot GD needs*, not durability under every
+  loss.
+
+**Does not fit:** Arabic. It stopped with an own-text loss of 16, close to English's
+11–13, yet it is fragile. Its French drop is mostly names and answer frame, with little
+fact-word loss (0.35 nats/token).
+
+**Test (DRAFT pre-registration `overshoot_floor_DRAFT`, needs your OK):**
+- **The run:** gradient difference on the Japanese set with a forget floor τ = 13 nats.
+  That is the largest own-text loss any English GD arm had at its stop. The floor stops
+  pushing an example once it reaches τ.
+- **Settings:** lr 2e-5, stop 0.500, H100, all matching NPO-Japanese.
+- **Code:** already exists (`forget_floor` in `src/training/unlearn.py`). The job script
+  now takes `FORGET_FLOOR=13.0`; it is off by default.
+- **Readings:**
+  - **Durable** (on the GD-English curve): overshoot is the cause.
+  - **Fragile:** it isn't.
+  - **Can't reach depth:** GD can only reach the French fact through Japanese by
+    overshooting. Durability would then go to the kept-checkpoint job (#7/#8, now GD-ja
+    vs NPO-ja).
+
 ## Sources
 
 - Hong et al., *Dissecting Fine-Tuning Unlearning in LLMs*, EMNLP 2024. https://arxiv.org/abs/2410.06606

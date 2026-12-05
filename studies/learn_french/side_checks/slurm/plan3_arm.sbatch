@@ -23,6 +23,10 @@
 #     LAYERS=0-23        train decoder layers 0..23 only (Experiment D); name gains _L0-23
 #     SRC=bridge         unlearn the bridge model (retain99 fr+ja + forget01 fr, 24_learn_
 #                        bridge.sbatch) instead of fr_ft; floor fr-ja_retain; name gains _srcbr
+#     FORGET_FLOOR=13.0  gradient difference with a cap on the forget ascent (src/training/
+#                        unlearn.py forget_floor: L = -min(NLL_forget, tau) + NLL_retain, per
+#                        example): stops pushing an example once its NLL reaches tau. Name
+#                        gains _fl13p0. Gradient difference + SRC=frft only. Default: no floor.
 #     SMOKE=1            unlearn 1 epoch into plan3_smoke/, layer-diff it, print whether the
 #                        frozen layers stayed frozen, delete it. No scoring, no relearn. ~1h.
 #
@@ -78,6 +82,10 @@ case "$LAYER_BALANCE" in ""|cap:[0-9]*|soft:[0-9]*) ;; *) echo "bad LAYER_BALANC
 [ -z "$LAYER_BALANCE" ] || [ -z "$LAYERS" ] || { echo "LAYER_BALANCE and LAYERS are exclusive" >&2; exit 2; }
 case "$SMOKE" in 0|1) ;; *) echo "bad SMOKE: $SMOKE" >&2; exit 2 ;; esac
 case "$METHOD" in gradient_difference|npo|simnpo) ;; *) echo "bad METHOD: $METHOD" >&2; exit 2 ;; esac
+FORGET_FLOOR="${FORGET_FLOOR:-}"
+case "$FORGET_FLOOR" in ""|[0-9].[0-9]|[0-9][0-9].[0-9]) ;; *) echo "bad FORGET_FLOOR: $FORGET_FLOOR (d.d or dd.d)" >&2; exit 2 ;; esac
+[ -z "$FORGET_FLOOR" ] || [ "$METHOD" = gradient_difference ] || { echo "FORGET_FLOOR is for gradient_difference only" >&2; exit 2; }
+[ -z "$FORGET_FLOOR" ] || [ "$SRC" = frft ] || { echo "FORGET_FLOOR and SRC=bridge both use --tag" >&2; exit 2; }
 
 PROJECT_DIR="/home/b/brandonk/unlearning"
 SIDE="studies/learn_french/side_checks"
@@ -86,7 +94,7 @@ cd "$PROJECT_DIR"
 R="$UNLEARN_RESULTS_DIR"
 mkdir -p logs "$R/plan3" experiments/side_checks/plan3
 source "$PROJECT_DIR/.venv/bin/activate"
-export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}_smoke$SMOKE"; mkdir -p "$TMPDIR"
+export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${FORGET_FLOOR:+_fl$FORGET_FLOOR}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}_smoke$SMOKE"; mkdir -p "$TMPDIR"
 export HF_HOME="$PROJECT_DIR/.cache/huggingface"
 export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
@@ -131,6 +139,7 @@ RUN="ul${LANG_UL}_s${SEED}_$(python3 -c "print(('lr%.1e'%$LR).replace('.','p'))"
 EXTRA_FLAGS=()
 if [ -n "$LAYERS" ]; then RUN+="_L$LAYERS"; EXTRA_FLAGS+=(--trainable-layers "$LAYERS"); fi
 if [ "$SRC" = bridge ]; then RUN+="_srcbr"; EXTRA_FLAGS+=(--tag srcbr); fi
+if [ -n "$FORGET_FLOOR" ]; then FL_TAG="fl${FORGET_FLOOR/./p}"; RUN+="_$FL_TAG"; EXTRA_FLAGS+=(--tag "$FL_TAG"); fi
 case "$METHOD" in npo|simnpo) RUN+="_$METHOD"; EXTRA_FLAGS+=(--method "$METHOD") ;; esac
 if [ -n "$LAYER_BALANCE" ]; then
     RUN+="_$(python3 -c "import sys;m,s=sys.argv[1].split(':');print(('lb%s%.2f'%(m,float(s))).replace('.','p'))" "$LAYER_BALANCE")"
@@ -180,7 +189,7 @@ else
         "$SIDE/scripts/unlearn_epochs.py" \
         --checkpoint "$FR_FT" --lang "$LANG_UL" --seed "$SEED" --lr "$LR" \
         --schedule-epochs 50 "${STOP_FLAGS[@]}" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} \
-        --mu-every 10 --forget-floor none \
+        --mu-every 10 --forget-floor "${FORGET_FLOOR:-none}" \
         --ckpt-root "experiments/side_checks/$SUB" --out-dir "$R/$SUB"
 fi
 [ -f "$CKPT/tokenizer_config.json" ] || { echo "no finished checkpoint at $CKPT" >&2; exit 1; }

@@ -5,7 +5,7 @@ This file collects every experiment run in response to the November comments and
 together. Each entry says which comment it answers, what question it asks and what it
 found.
 
-Figures live in `../figures/side_checks/`. Figures 24–27 are new
+Figures live in `../figures/side_checks/`. Figures 24–28 are new
 (`side_checks/plots/plot_overview.py`).
 
 **Caveat on every number below:** `[PROVISIONAL: single seed]` unless seeds are marked.
@@ -333,6 +333,16 @@ English–Japanese gap = 0.5 × (0.635 − 0.186) = **0.224**.
   - They also rule out general repair of French as the main driver for Japanese: other
     French facts drop by 0.02, while the forgotten facts recover by 0.21.
   - The NPO-Japanese result (§C1) bears on the loss-saturation candidate.
+- **New hypothesis after NPO-Japanese, "overshoot"** (`mechanism_candidates.md` §4,
+  Fig 28; post hoc).
+  - Under gradient difference, weakly coupled sets reach most of their French drop only after
+    destroying their own text well past what English needed: GD-ja 82–84% of its drop,
+    romaji 100%.
+  - That drop is not durable.
+  - NPO on the same Japanese set never overshoots and is durable.
+  - Test, drafted and not run: gradient difference on Japanese with a forget-loss floor.
+
+  ![gd vs npo](../figures/side_checks/28_gd_vs_npo.png)
 
 ---
 
