@@ -5,7 +5,7 @@ This file collects every experiment run in response to the November comments and
 together. Each entry says which comment it answers, what question it asks and what it
 found.
 
-Figures live in `../figures/side_checks/`. Figures 24–28 are new
+Figures live in `../figures/side_checks/`. Figures 24–29 are new
 (`side_checks/plots/plot_overview.py`).
 
 **Caveat on every number below:** `[PROVISIONAL: single seed]` unless seeds are marked.
@@ -50,7 +50,7 @@ The data are 40 facts about 2 entities, from one model (Qwen3-8B).
 | 6 (meeting) | Layer-balance regularizer | 🟠 Built and unit-tested, not run | §B2 |
 | meeting | Explain with a model-based score, not "language" | 🟡 A score is found. 5 of 6 new-set readings fit it (Hindi splits). Rival mechanisms are listed in `mechanism_candidates.md`. | §B3, §B4, §B5 |
 | 7 (meeting) | More non-Latin scripts, framed by the score | ✅ 3 runs done (Arabic, romaji, Hindi) | §B4 |
-| 8 (meeting) | NPO + SimNPO | 🟡 NPO Japanese at the 0.500 depth is done (**durable, on the gradient-difference English curve**). NPO English (partial, French column): 0.490 vs Japanese 0.571, **the gap holds under NPO**; English column still running. SimNPO is dropped, with the reason written up. | §C1 |
+| 8 (meeting) | NPO + SimNPO | 🟡 NPO Japanese at the 0.500 depth is done (**durable, on the gradient-difference English curve**). NPO English done: 0.490 / 0.444 vs Japanese 0.571 / 0.452. **Gap only in the French column** (+0.081 vs +0.008), so the pre-registered NPO gap prediction **fails** (needs both). Partial generalisation, like Hindi (Fig 29). SimNPO is dropped, with the reason written up. | §C1 |
 
 ---
 
@@ -341,9 +341,10 @@ English–Japanese gap = 0.5 × (0.635 − 0.186) = **0.224**.
   - That drop is not durable.
   - NPO on the same Japanese set never overshoots and is durable.
   - Test, drafted and not run: gradient difference on Japanese with a forget-loss floor.
-  - **Update 21:10:** NPO-English (French column) relearns to 0.490 against NPO-Japanese's
-    0.571. A language gap remains without any overshoot (§C1). Overshoot can at most explain
-    gradient difference's *extra* fragility, not the language gap itself.
+  - **Update 22:30:** NPO-English relearns to 0.490 / 0.444 against NPO-Japanese's
+    0.571 / 0.452 (Fig 29). A gap remains in the French column without any overshoot; the
+    English column shows none. Overshoot can at most explain part of gradient difference's
+    extra fragility, not the French-column gap.
 
   ![gd vs npo](../figures/side_checks/28_gd_vs_npo.png)
 
@@ -394,14 +395,30 @@ English–Japanese gap = 0.5 × (0.635 − 0.186) = **0.224**.
   - Caveats: H100 vs the A100 curves, single seed.
   - **H_npo_gap_0500 waits for NPO English** (job 1263715, running). For reference, the
     old NPO-English run stopped deeper (0.467) and relearned to 0.416 / 0.340.
-- **NPO English, partial (read 21:10, French column only).** Stopped at epoch 11 (0.491) and
-  relearned in French to **0.490**. NPO-Japanese: 0.571. **Gap +0.081, above 0.035**, so
-  H_npo_gap_0500 passes in the French column; the English column is still running.
-  - Gradient difference at the same depth: gap +0.058 (0.629 vs 0.569).
-  - So **the language gap survives under NPO**. NPO makes *both* languages about 0.06–0.08
-    more durable than gradient difference does.
-  - This corrects the reading below. "NPO-Japanese is as durable as GD-English" compared
-    across methods. Within each method, Japanese is still the more fragile of the two.
+- **NPO English result (job 1263715, done 21:33).** Stopped at epoch 11 (0.491) and
+  relearned to **0.490 / 0.444**. Near-certain English tokens lose 0.3 nats.
+
+  ![npo pair](../figures/side_checks/29_npo_pair.png)
+
+  | Relearned P(gold) at ~0.49 | French relearn | English relearn |
+  |---|---|---|
+  | NPO: English set / Japanese set | 0.490 / 0.571 → **gap +0.081** | 0.444 / 0.452 → **gap +0.008** |
+  | Gradient difference (curves at the same stops) | 0.569 / 0.629 → gap +0.060 | 0.534 / 0.593 → gap +0.059 |
+
+  - **H_npo_gap_0500 FAILS.** It needs a gap above 0.035 in both columns. The French
+    column passes clearly; the English column shows no gap.
+  - **H_npo_regime_0500 FAILS** overall: the English clause passes (0.3 < 5 nats), the
+    Japanese clause failed (2.1, not > 10).
+  - **Same split pattern as Hindi**: the language gap shows only when relearning is in French.
+  - NPO lowers relearned P(gold) for both languages. It lowers it most in the English column,
+    and for Japanese most of all (−0.141), which closes the gap there.
+  - Caveats: one seed per NPO arm; Japanese ran at twice English's learning rate. The old
+    NPO-English run (A100, stop 0.467) relearned 0.416 / 0.340. So NPO's relearned values move
+    a lot with small changes in depth or card, and a 0.008 gap is inside that uncertainty.
+- **Reading (corrects the two notes below).** "NPO-Japanese is as durable as GD-English"
+  compared across methods. Within NPO, Japanese is still more fragile with French
+  relearning, but not with English relearning. So the language effect is **partly** there
+  under NPO: generalisation to NPO is "partial", not "yes" and not "no".
 - **What it means, provisionally:** Japanese's fragility under gradient difference seems
   to need GD's unbounded loss, which lets the weakly coupled text be crushed. A loss that
   eases off (NPO) reaches the same French depth without the crushing and without the

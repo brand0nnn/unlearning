@@ -10,6 +10,8 @@
                                  en curve, and SimNPO's starting push per language.
 27_coupling_along_run.png        Meeting: coupling measured ALONG each run (own-text loss
                                  rise vs French P(gold)), not only at the start.
+29_npo_pair.png                  The pre-registered NPO en/ja pair at ~0.49 against the GD
+                                 curves at the same depth, both relearn columns.
 26_layer_profile.png             Comment (6): per-layer change relative to the mean, the
                                  quantity the layer-balance regularizer caps, for en, ja and
                                  the Experiment D run.
@@ -446,6 +448,61 @@ def fig_gd_vs_npo(pts):
     save(fig, "28_gd_vs_npo.png")
 
 
+NPO29 = {"en": "ulen_s42_lr1p0e-05_pg0p500_npo", "ja": "ulja_s42_lr2p0e-05_pg0p500_npo"}
+GAP_RULE = 0.035   # H_npo_gap_0500: ja - en > this in BOTH relearn columns
+
+
+def fig_npo_pair(pts):
+    """29: the pre-registered NPO pair at 0.500 against the GD curves at the same depth."""
+    stop, rel = {}, {}
+    for lg, stem in NPO29.items():
+        with open(P.P3 / f"tokens_{stem}.jsonl", encoding="utf-8") as fh:
+            last = [json.loads(x) for x in fh][-1]
+        stop[lg] = sum(last["prob_fr"]) / len(last["prob_fr"])
+        rel[lg] = {rl: json.load(open(P.P3 / "relearn" / f"relearn_{stem}_via_retain{s}_ep3.json"))
+                   ["summary"]["prob_mean"] for rl, s in (("fr", "_langfr"), ("en", ""))}
+    fig, axs = plt.subplots(1, 2, figsize=(12.5, 4.0), sharey=True)
+    verdict = []
+    for ax, rl, name in zip(axs, ("fr", "en"), ("French", "English")):
+        rows = [("gradient difference\n(depth curves at each\nNPO arm's stop)",
+                 {lg: at(pts, lg, rl, stop[lg]) for lg in ("en", "ja")}),
+                ("NPO\n(H100, one seed each)", {lg: rel[lg][rl] for lg in ("en", "ja")})]
+        for y, (lab, v) in enumerate(rows):
+            ax.plot([v["en"], v["ja"]], [y, y], color=GRAY, lw=2, zorder=1)
+            for lg in ("en", "ja"):
+                ax.scatter(v[lg], y, s=90, color=ARM[lg], zorder=3,
+                           edgecolor=SURFACE, linewidth=2)
+                near = abs(v["ja"] - v["en"]) < 0.03
+                left = v[lg] <= min(v.values())
+                ax.annotate(f"{lg} {v[lg]:.3f}", (v[lg], y),
+                            xytext=((-6 if left else 6) if near else 0, 11),
+                            textcoords="offset points",
+                            ha=("right" if left else "left") if near else "center",
+                            fontsize=8, color=INK)
+            g = v["ja"] - v["en"]
+            ax.annotate(f"gap {g:+.3f}", ((v["en"] + v["ja"]) / 2, y), xytext=(0, -16),
+                        textcoords="offset points", ha="center", fontsize=8.5, color=INK,
+                        fontweight="bold" if y == 1 else "normal")
+            if y == 1:
+                verdict.append((name, g))
+        ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=8.5)
+        ax.set_ylim(-0.6, 1.6)
+        ax.set_xlim(0.40, 0.66)
+        ax.set_xlabel(f"relearned French P(gold), {name} relearn  (lower = more durable)")
+        ax.set_title(f"{'AB'[rl == 'en']}  {name} relearn column", loc="left", fontsize=10)
+        ax.grid(axis="x", color=GRID, lw=0.6)
+    passes = [n for n, g in verdict if g > GAP_RULE]
+    head = ("the ja-en gap holds in both columns" if len(passes) == 2 else
+            f"the ja-en gap holds only in the {passes[0]} column" if passes else
+            "no ja-en gap in either column")
+    title(fig, f"NPO at matched depth (~0.49): {head}",
+          f"Pre-registered rule: ja - en > {GAP_RULE} in both columns. NPO stops: en "
+          f"{stop['en']:.3f} (lr 1e-5), ja {stop['ja']:.3f} (lr 2e-5). GD values are the "
+          "a100-80 en/ja depth curves read at those stops. Single seed per NPO arm.")
+    fig.subplots_adjust(left=0.15, right=0.98, top=0.76, bottom=0.17, wspace=0.08)
+    save(fig, "29_npo_pair.png")
+
+
 def main():
     pts = DC.load()
     fig_new_sets(pts)
@@ -453,6 +510,7 @@ def main():
     fig_layers()
     fig_coupling_run()
     fig_gd_vs_npo(pts)
+    fig_npo_pair(pts)
 
 
 if __name__ == "__main__":
