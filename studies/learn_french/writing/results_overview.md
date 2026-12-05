@@ -5,7 +5,7 @@ This file collects every experiment run in response to the November comments and
 together. Each entry says which comment it answers, what question it asks and what it
 found.
 
-Figures live in `../figures/side_checks/`. Figures 24–26 are new
+Figures live in `../figures/side_checks/`. Figures 24–27 are new
 (`side_checks/plots/plot_overview.py`).
 
 **Caveat on every number below:** `[PROVISIONAL: single seed]` unless seeds are marked.
@@ -41,7 +41,7 @@ The data are 40 facts about 2 entities, from one model (Qwen3-8B).
 |---|---|---|---|
 | 1a | Is depth matching valid? | ✅ Done | §A |
 | 1b | Consistent across metrics? | ✅ Done | §A |
-| 1c | Causal evidence for carry-over | 🟡 Mostly done. The layer question is settled; the one direct manipulation of carry-over could not be applied. | §B1 |
+| 1c | Causal evidence for carry-over | 🟡 Mostly done. The layer question is settled. A new coupling manipulation is built and pre-registered; its scoring job is queued. | §B1 |
 | 1d | Depth over breadth | ✅ Followed (English vs Japanese as the core pair) | — |
 | 2 | (h, r, t) notation, formalisation column, Japan as centroid or outlier | 🟡 Drafted, not yet reviewed | §D |
 | 3 | CAPRI-style D_Expl / D_Impl metric | 🟠 Scoped only (deprioritised at the meeting) | §D |
@@ -50,7 +50,7 @@ The data are 40 facts about 2 entities, from one model (Qwen3-8B).
 | 6 (meeting) | Layer-balance regularizer | 🟠 Built and unit-tested, not run | §B2 |
 | meeting | Explain with a model-based score, not "language" | 🟡 A score is found and it predicts the new runs; not yet fully separated from script | §B3, §B4 |
 | 7 (meeting) | More non-Latin scripts, framed by the score | 🟡 2 of 3 runs done; Hindi running | §B4 |
-| 8 (meeting) | NPO + SimNPO | 🟡 Partial. The NPO English-vs-Japanese gap cannot be tested; SimNPO needs a decision. | §C1 |
+| 8 (meeting) | NPO + SimNPO | 🟡 In progress. The NPO pair is rerunning at a depth both languages reach (amendment, jobs 1263714/5). SimNPO is dropped, with the reason written up. | §C1 |
 
 ---
 
@@ -151,8 +151,29 @@ The data are 40 facts about 2 entities, from one model (Qwen3-8B).
 - **Result:** the entry check failed. Japanese carry-over *fell*, from 0.18 to 0.07 (it
   needed to reach 0.41). The intervention cannot be applied.
 
-**What this leaves open:** there is no direct manipulation of carry-over. The coupling claim
-rests on comparing runs (§B4), not on an intervention.
+**What this leaves open:** there is no direct manipulation of carry-over yet. The coupling
+claim rests on comparing runs (§B4), not on an intervention.
+
+**Next step for 1c (pre-registered 2026-12-05, `preregistration_plan6.json`
+"coupling_manipulation_1c"):** change coupling while holding the language frame fixed.
+- **Letter-shifted English** (`en_shift`): every letter moved 3 along the alphabet (a→d).
+  English word order and Latin script are kept, but the tokens no longer match anything
+  learned. Expected coupling: **lower**.
+  - Coupling predicts it becomes fragile (Japanese side).
+  - "English" or "Latin script" predicts it stays durable.
+  - Caveat: it is no longer readable English for the model.
+- **Japanese with the fact words in French** (`ja_fr`): the authors' names and every
+  hand-keyed fact span (39/39 facts) replaced by the French form. Japanese everywhere else.
+  Expected coupling: **higher**.
+  - Coupling predicts it becomes more durable than plain Japanese.
+  - Language predicts no change.
+- **English paraphrases** (`en_para`): a scoring-only backup, using TOFU's own paraphrased
+  answers.
+- **Steps:**
+  1. Score the sets (job 1263734, ~15 min, queued for an H200).
+  2. Apply the **gate**: run an arm only if its carry-over moves by at least half the
+     English–Japanese gap, in the expected direction.
+  3. Run each passing arm (~8 GPU-h).
 
 ![exp D on depth curve](../figures/side_checks/19_expD_on_depth_curve.png)
 
@@ -226,6 +247,28 @@ rests on comparing runs (§B4), not on an intervention.
 
 - **Notation:** written up in `notation_draft.md` as durability = f(S(D_u; θ)).
 
+**Coupling along the run (new, no GPU).** Figure: `27_coupling_along_run.png`
+
+![coupling along run](../figures/side_checks/27_coupling_along_run.png)
+
+- **Question:** the scores above are measured before unlearning starts. Does coupling also
+  hold *during* unlearning?
+- **The measure:** how much damage the unlearning text has to take (the rise in its own
+  loss) before the French fact moves from 0.70 to 0.55.
+- **Result:**
+
+  | Unlearning set | Own-text damage needed (nats/token) |
+  |---|---|
+  | English (3 runs) | 11 |
+  | Arabic | 13 |
+  | Hindi | 18 |
+  | Japanese (3 runs) | 22–25 |
+  | Romaji | 185 |
+
+- **Reading:** this is the carry-over order, except that Hindi and Japanese swap. Weakly
+  coupled sets must destroy more of their own text before the target moves, which is the
+  mechanism the coupling account proposes, seen along the run.
+
 ### B4. Testing the score on new unlearning sets (meeting item 7)
 **Figure:** `24_new_sets_on_depth_curve.png` (new)
 
@@ -270,11 +313,22 @@ rests on comparing runs (§B4), not on an intervention.
 | SimNPO, Japanese set | on hold | Waiting for your decision. |
 
 **What this means:**
-- **NPO:** the English-vs-Japanese durability comparison **cannot be made**, because the
-  Japanese run never reaches matched depth. Two things can still be said:
+- **NPO:** at the registered depth (0.470), the English-vs-Japanese durability comparison
+  **cannot be made**, because the Japanese run never reaches it. Two things can still be
+  said:
   - English unlearning under NPO is very durable.
   - Japanese cannot be pushed to depth by a loss that eases off, which fits the
     weak-coupling account. That is a reading, not a test.
+- **NPO rerun (amendment, pre-registered 2026-12-05, "npo_shallow_amendment"):** both arms
+  stop at P(gold) **0.500**, which Japanese at lr 2e-5 reached at epoch 16 and held for 21
+  epochs. Both run on the H100: Japanese is job 1263714, English 1263715. Prediction:
+  Japanese relearns higher than English by more than 0.035 in both columns. The
+  gradient-difference gap at this depth is only about 0.06, so a null result would be weak
+  evidence.
+- **NPO damage pattern (preview, no GPU):** under NPO the Japanese set is **not** crushed
+  wholesale. Its near-certain tokens lose about 2.9 nats, against 42–49 under gradient
+  difference. So the content-blind damage seen with gradient difference depends on that
+  method's unbounded loss. Once the rerun stops, it gives the formal reading.
 - **SimNPO:** its push is computed from how unlikely the answer looks *now*. A rendering the
   model was never trained on already looks unlikely, so SimNPO barely pushes. Panel D gives
   its starting push as a fraction of gradient difference's:
@@ -289,12 +343,8 @@ rests on comparing runs (§B4), not on an intervention.
   NPO starts at full strength in any language. This is a mismatch between SimNPO's design
   and cross-lingual unlearning, not evidence about durability.
 
-**Decision needed (SimNPO):**
-- (a) Follow the plan: run English at lr 2e-5 and release the Japanese job. Expected to fail
-  for the same reason.
-- (b) Shift SimNPO's margin to each language's starting loss, so it starts at full strength
-  like NPO. This is an amendment made after seeing data.
-- (c) **Recommended:** drop SimNPO, report NPO, and explain the mismatch in one paragraph.
+**SimNPO: dropped (your decision, 2026-12-05).** The held Japanese job was cancelled. The
+report explains the mismatch in one paragraph, using panel D.
 
 ### C2. A second model: Gemma-2-9B (comment 4, now meeting item 9). Not started
 - **Plan:** `gemma_plan.md`. Reproduce only the key conclusions: the durability gap and the
@@ -320,7 +370,14 @@ rests on comparing runs (§B4), not on an intervention.
 
 ## Decisions waiting on you
 
-1. **SimNPO:** option (a), (b) or (c) above. The H100 slot is free now.
-2. **Regularizer:** OK the cap at 1.25× and a 1 h smoke test, then the Japanese arm only?
-3. **Gemma:** accept the licence if comments 4/9 should be done.
-4. **Slide 15 wording:** still open from earlier.
+1. **Regularizer:** OK the cap at 1.25× and a 1 h smoke test, then the Japanese arm only?
+2. **Gemma:** accept the licence if comments 4/9 should be done.
+3. **Slide 15 wording:** still open from earlier.
+
+## Jobs in flight (2026-12-05 14:45)
+
+| Job | What | Card | State |
+|---|---|---|---|
+| 1261942 | Hindi arm (§B4) | a100-80 | relearning; results ~16:00–17:00 |
+| 1263714 → 1263715 | NPO Japanese → English at 0.500 (§C1) | h100-96 | queued |
+| 1263734 | Coupling scores for the 1c sets (§B1) | h200-141 | queued (all H200s busy) |

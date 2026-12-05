@@ -146,6 +146,11 @@
       "action": "1261943 left running (pre-registered). 1261944 (SimNPO ja) put on HOLD (scontrol hold; release with `scontrol release 1261944`) pending the user's decision, since the same saturation is ~10x stronger for ja.",
       "options_for_user": "(a) follow the plan: let en finish, run the lr 2e-5 fallback and ja, report 'SimNPO (TOFU defaults) cannot unlearn through a non-trained language'; (b) AMENDMENT: re-centre SimNPO per language, e.g. margin delta = the arm's starting median per-token NLL (en 1.59, ja 2.25) so sigmoid(beta*(NLL-delta)) starts at 0.5 as NPO's does, or beta from the paper's lower range; (c) drop SimNPO and report NPO only.",
       "update_0420": "By epoch 11 the French target DID start to fall (P(gold) 0.716 -> 0.656, TR 0.663) while the English forget NLL kept FALLING (1.58 -> 0.88): the run may reach depth, but not through the forget term (still saturated; the English forget answers become MORE likely). Candidate reading: drift from the English retain term (w_r = 1 vs effective forget push ~0.004). The earlier expectation 'will almost certainly not reach depth' is withdrawn. If it reaches depth, its relearning must be read with this in mind: the depth was not produced by unlearning the English rendering. SimNPO ja stays on hold for the user."
+    },
+    "npo_damage_and_coupling_run": {
+      "recorded": "2026-12-05 ~14:45, from stored token scores (no GPU), BEFORE the npo_shallow_amendment runs produced output. Descriptive; no prediction changed.",
+      "npo_damage_preview": "Near-certain own-language forget tokens (fr_ft log p > -0.1), loss at the LAST epoch (not at a matched stop): NPO ja lr 2e-5 -2.9 nats (P(gold) 0.512), NPO ja 1e-5 -2.5, NPO en -0.6 (at its 0.467 stop). Gradient difference at matched depth: ja -42 to -49, en -0.8 to -0.9. So under NPO the Japanese set is NOT crushed wholesale; H_npo_regime_0500 (ja > 10 nats) is likely to fail at the 0.500 stop -- formal reading waits for job 1263714.",
+      "coupling_along_run": "Own-text loss rise (nats/token, mean over the arm's own forget answers) needed before French P(gold) first falls to 0.55, gradient difference: en 11.3/11.3/11.4 (3 runs), ar 13.0, hi 18.3, ja 21.6/24.4/24.9 (3 runs), romaji 185. Same order as carry-over except hi and ja swap. Fig 27 (plots/plot_overview.py)."
     }
   },
   "results_arms_round2": {

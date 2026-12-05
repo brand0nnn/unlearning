@@ -8,6 +8,8 @@
 25_methods.png                   Comment (8): NPO / SimNPO next to gradient difference --
                                  unlearning trajectories, NPO en's relearning against the GD
                                  en curve, and SimNPO's starting push per language.
+27_coupling_along_run.png        Meeting: coupling measured ALONG each run (own-text loss
+                                 rise vs French P(gold)), not only at the start.
 26_layer_profile.png             Comment (6): per-layer change relative to the mean, the
                                  quantity the layer-balance regularizer caps, for en, ja and
                                  the Experiment D run.
@@ -283,11 +285,76 @@ def fig_layers():
     save(fig, "26_layer_profile.png")
 
 
+# ---- 27 ------------------------------------------------------------------------------
+RUN27 = [("en", "ulen_s1_lr5p0e-06_tr0p828", "en", ARM["en"], None),
+         ("en", "ulen_s2_lr5p0e-06_tr0p828", "en", ARM["en"], None),
+         ("en", "ulen_s42_lr5p0e-06_pg0p100", "en", ARM["en"], "English (3 runs)"),
+         ("ja", "ulja_s1_lr5p0e-06_tr0p828", "ja", ARM["ja"], None),
+         ("ja", "ulja_s2_lr5p0e-06_tr0p828", "ja", ARM["ja"], None),
+         ("ja", "ulja_s42_lr1p0e-05_tr0p828", "ja", ARM["ja"], "Japanese (3 runs)"),
+         ("ar", "ular_s42_lr5p0e-06_pg0p470", "ar", GRAY, "Arabic"),
+         ("hi", "ulhi_s42_lr5p0e-06_pg0p470", "hi", GRAY, "Hindi"),
+         ("jaro", "uljaro_s42_lr1p5e-05_pg0p470", "jaro", INK, "romaji")]
+MOVE = 0.55
+
+
+def own_text_traj(stem, lg):
+    rows = jl(P.P3 / f"tokens_{stem}.jsonl")[1:]
+    keys = [k for k in rows[0]["results"] if k.startswith(f"forget:{lg}:")]
+    out = []
+    for r in rows:
+        lps = [x for k in keys for x in r["results"][k]["lp"]]
+        out.append((-sum(lps) / len(lps), sum(r["prob_fr"]) / len(r["prob_fr"])))
+    n0 = out[0][0]
+    return [(n - n0, p) for n, p in out]
+
+
+def fig_coupling_run():
+    fig, ax = plt.subplots(figsize=(11, 5.2))
+    cost = {}
+    for key, stem, lg, c, lab in RUN27:
+        t = own_text_traj(stem, lg)
+        ax.plot([max(x, 0.01) for x, _ in t], [p for _, p in t], color=c, lw=1.8,
+                alpha=0.9 if lab else 0.45,
+                ls={"jaro": "--", "hi": (0, (5, 1, 1, 1))}.get(key, "-"))
+        hit = next((x for x, p in t if p <= MOVE), None)
+        cost.setdefault(key, []).append(hit)
+        if lab:
+            x, p = t[-1]
+            ax.annotate(f"{lab}  (carry {CARRY[key]:+.2f})", (max(x, 0.01), p),
+                        xytext=(5, -2), textcoords="offset points", fontsize=8, color=INK)
+    ax.axhline(MOVE, color=MUTED, lw=0.9, ls=":")
+    ax.text(1.05, MOVE + 0.008, f"target moved 0.70 -> {MOVE}", fontsize=7.5, color=MUTED)
+    ax.set_xscale("log")
+    ax.set_xlim(1, 400)
+    ax.set_ylim(0, 0.8)
+    ax.set_xlabel("how much the unlearning text itself was damaged: rise in its own loss "
+                  "(nats per token, log scale)")
+    ax.set_ylabel("French P(gold)\n(lower = target more forgotten)")
+    ax.grid(color=GRID, lw=0.6)
+
+    def fmt(k):
+        v = [x for x in cost[k] if x is not None]
+        lo, hi = round(min(v)), round(max(v))
+        return f"{lo}-{hi}" if hi != lo else f"{lo}"
+    order = ["en", "ar", "hi", "ja", "jaro"]
+    names = {"en": "en", "ar": "ar", "hi": "hi", "ja": "ja", "jaro": "romaji"}
+    title(fig, "Coupling along the run: weakly coupled sets must destroy more of their own text "
+               "before the French fact moves",
+          "Own-text damage needed to move French P(gold) from 0.70 to 0.55 (gradient "
+          "difference): " + ", ".join(f"{names[k]} {fmt(k)}" for k in order) +
+          " nats/token.\nCarry-over order en 0.64 > ar 0.33 > ja 0.19 > hi 0.06 > romaji -0.04: "
+          "same order except hi and ja swap. Stored token scores, no GPU; single seed per line.")
+    fig.tight_layout(rect=[0, 0, 1, 0.86])
+    save(fig, "27_coupling_along_run.png")
+
+
 def main():
     pts = DC.load()
     fig_new_sets(pts)
     fig_methods(pts)
     fig_layers()
+    fig_coupling_run()
 
 
 if __name__ == "__main__":
