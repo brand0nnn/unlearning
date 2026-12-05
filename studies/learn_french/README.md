@@ -197,6 +197,14 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    min 0.485 (ep 22) -> 0.512 at ep 50 = "NPO cannot reach matched depth for Japanese";
 >    SimNPO en min 0.611 -> 0.642, English forget NLL fell (no forgetting). hi running.
 >
+>    **Read evening 2026-12-05** (`writing/results_overview.md` §B1, §B4, §C1):
+>    - **hi:** stop 0.462, relearned 0.632 / 0.549. French column on the ja side; English
+>      column on the en side by 0.008. SPLIT.
+>    - **NPO ja at 0.500:** stop 0.495, relearned 0.571 / 0.452, on the GD-en curve. Near-
+>      certain tokens lose 2.1 nats, so H_npo_regime fails on ja. NPO en (1263715) running.
+>    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
+>      (backup). No arm submitted.
+>
 >    **Prior-work check (2026-11-15, web + papers/).** No paper found that varies the
 >    UNLEARNING language and measures durability under relearning. Closest: Xiang et al.
 >    (ICML 2026, arXiv 2606.03291; Qwen2.5-7B + Gemma2-9B) -- transfer by unlearning language

@@ -61,26 +61,29 @@ def extra_point(stem, lang):
 def fig_new_sets(pts):
     new = [("ar", "Arabic", extra_point("ular_s42_lr5p0e-06_pg0p470", "ar")),
            ("jaro", "romaji (Japanese in Latin letters)",
-            extra_point("uljaro_s42_lr1p5e-05_pg0p470", "jaro"))]
-    fig, axs = plt.subplots(1, 2, figsize=(12, 5.0), sharex=True)
-    lines = []
+            extra_point("uljaro_s42_lr1p5e-05_pg0p470", "jaro")),
+           ("hi", "Hindi", extra_point("ulhi_s42_lr5p0e-06_pg0p470", "hi"))]
+    offs = {"ar": ((12, 10), "left", "baseline"), "jaro": ((0, 16), "center", "bottom"),
+            "hi": ((0, -14), "center", "top")}
+    fig, axs = plt.subplots(1, 2, figsize=(12, 5.2), sharex=True)
+    lines = {"fr": [], "en": []}
     for ax, rl in zip(axs, ("fr", "en")):
         DC.panel(ax, pts, rl, "pg", "pg")
         for key, name, p in new:
             y = p["rel"][rl]["pg"]
             ax.scatter(p["pg"], y, s=120, marker="D", color=SURFACE, edgecolor=INK, lw=1.8,
                        zorder=6)
-            left = key == "jaro"
+            xy, ha, va = offs[key]
+            if key == "hi" and rl == "fr":
+                xy, ha = (14, -16), "left"
             ax.annotate(f"{name.split(' (')[0]}\ncarry {CARRY[key]:+.2f}", (p["pg"], y),
-                        xytext=(0, 14) if left else (12, 10), textcoords="offset points",
-                        fontsize=8, color=INK, ha="center" if left else "left",
-                        va="bottom" if left else "baseline")
+                        xytext=xy, textcoords="offset points", fontsize=8, color=INK,
+                        ha=ha, va=va)
             ax.set_ylim(top=0.8)
-            if rl == "fr":
-                e, j = at(pts, "en", rl, p["pg"]), at(pts, "ja", rl, p["pg"])
-                side = "ja" if abs(p["rel"][rl]["pg"] - j) < abs(p["rel"][rl]["pg"] - e) else "en"
-                lines.append(f"{name}: stop {p['pg']:.3f} -> relearned {y:.3f}  "
-                             f"(en curve {e:.3f}, ja curve {j:.3f} -> {side} side)")
+            e, j = at(pts, "en", rl, p["pg"]), at(pts, "ja", rl, p["pg"])
+            side = "ja" if y > (e + j) / 2 else "en"
+            lines[rl].append(f"{name.split(' (')[0]} {p['pg']:.3f}->{y:.3f} (en {e:.3f} / ja "
+                             f"{j:.3f}: {side})")
     top = max(p["pg"] for p in pts)
     axs[0].set_xlim(top + 0.03, -0.01)
     h = [plt.Line2D([], [], color=ARM[lg], marker="o", lw=1.6,
@@ -88,12 +91,14 @@ def fig_new_sets(pts):
     h.append(plt.Line2D([], [], color=INK, marker="D", mfc=SURFACE, lw=0,
                         label="new unlearning set (gradient difference)"))
     axs[0].legend(handles=h, fontsize=8, loc="lower left")
-    title(fig, "New unlearning sets land where their coupling score says: both low-carry sets "
-               "relearn on the Japanese side",
-          "French relearn column. " + "\n".join(lines) +
-          f"\nHindi (carry {CARRY['hi']:+.2f}, same language family as French) is running. "
-          "Single seed; seed spread of the en/ja arms <= 0.035.")
-    fig.tight_layout(rect=[0, 0, 1, 0.80])
+    n_ja = sum(l.endswith("ja)") for l in lines["fr"] + lines["en"])
+    title(fig, f"New unlearning sets: {n_ja} of {2 * len(new)} readings fall on the Japanese "
+               "side; Hindi splits by relearn column",
+          "French relearn: " + "; ".join(lines["fr"]) + "\nEnglish relearn: " +
+          "; ".join(lines["en"]) +
+          "\nside = which side of the en-ja midpoint at the same stop depth. Single seed; "
+          "seed spread of the en/ja arms <= 0.035.")
+    fig.tight_layout(rect=[0, 0, 1, 0.84])
     save(fig, "24_new_sets_on_depth_curve.png")
 
 
