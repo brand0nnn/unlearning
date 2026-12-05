@@ -500,7 +500,9 @@ report explains the mismatch in one paragraph, using panel D.
 | 1263715 | NPO English at 0.500 (§C1) | h100-96 | ✅ done 21:33 (0.490 / 0.444) |
 | 1265538 | NPO Japanese, seed 1, relearn in all 5 languages, weights kept (`npo_five_relearn`) | h100-96 | pending, est. start 07:25 (06 Dec), ~6.5 h |
 | 1265539 | NPO English, seed 1, same design, after 1265538 | h100-96 | waiting on 1265538, ~6 h |
-| 1265661 | 1c amendment: reworded English (`en_para`, coupling 0.267), separates mechanism B from C (`en_para_amendment_1c`) | a100-80 | after 1264923, ~6.5–9.5 h |
+| 1266561 | 1c fallback: letter-shifted English at lr 1.5e-5 (the 5e-6 run was at P(gold) 0.621 at epoch 34 of 50, cannot reach 0.470; `en_shift_fallback`) | a100-80 | after 1264923, ~6–10 h |
+| 1265661 | 1c amendment: reworded English (`en_para`, coupling 0.267), separates mechanism B from C (`en_para_amendment_1c`) | a100-80 | after 1266561 (re-pointed), ~6.5–9.5 h |
+| 1266558 | Smoke test of the mechanism probe script (stand-ins fr_retain / fr_ft; `mechanism_probe_impl`) | h200-141 | queued, est. start ~03:48, <1 h |
 | 1265662 | Gradient difference Japanese, seed 3, unlearned + English-relearned models kept (`gd_kept_mechanism`) | a100-80 | after 1265661, ~9.5 h |
 | 1265663 | Gradient difference English, seed 3, same | a100-80 | after 1265662, ~6.5 h |
 | 1264923 | **1c arm: letter-shifted English** (`en_shift`, gradient difference, stop 0.470; §B1) | a100-80 | submitted ~21:20, est. start 22:24, ~8 h |
