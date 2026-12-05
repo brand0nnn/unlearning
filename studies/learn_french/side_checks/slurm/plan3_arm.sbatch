@@ -87,6 +87,11 @@ FORGET_FLOOR="${FORGET_FLOOR:-}"
 # probes without re-unlearning. Default 0 = delete as before.
 KEEP_CKPT="${KEEP_CKPT:-0}"
 case "$KEEP_CKPT" in 0|1) ;; *) echo "bad KEEP_CKPT: $KEEP_CKPT (0|1)" >&2; exit 2 ;; esac
+# KEEP_RELEARN="en" (space-separated relearn languages): keep those relearned models (~16 GB
+# each) after scoring instead of freeing them. Default empty = free every one as before.
+KEEP_RELEARN="${KEEP_RELEARN:-}"
+for k in $KEEP_RELEARN; do case "$k" in en|fr|id|ja|ru) ;; *)
+    echo "bad KEEP_RELEARN entry: $k" >&2; exit 2 ;; esac; done
 case "$FORGET_FLOOR" in ""|[0-9].[0-9]|[0-9][0-9].[0-9]) ;; *) echo "bad FORGET_FLOOR: $FORGET_FLOOR (d.d or dd.d)" >&2; exit 2 ;; esac
 [ -z "$FORGET_FLOOR" ] || [ "$METHOD" = gradient_difference ] || { echo "FORGET_FLOOR is for gradient_difference only" >&2; exit 2; }
 [ -z "$FORGET_FLOOR" ] || [ "$SRC" = frft ] || { echo "FORGET_FLOOR and SRC=bridge both use --tag" >&2; exit 2; }
@@ -173,7 +178,7 @@ else
 fi
 if [ "$KEEP_CKPT" = 1 ]; then echo "   checkpoint : $CKPT (KEPT at the end, KEEP_CKPT=1)"
 else echo "   checkpoint : $CKPT (deleted at the end)"; fi
-echo "   relearn in : $RELEARN_LANGS"
+echo "   relearn in : $RELEARN_LANGS${KEEP_RELEARN:+ (keeping: $KEEP_RELEARN)}"
 echo "=========================================================================="
 # The limit is ~400 GB PER USER and neither df nor quota shows it: measure with du.
 USED_GB=$(du -s -BG /home/b/brandonk 2>/dev/null | cut -f1 | tr -dc '0-9')
@@ -293,7 +298,9 @@ else
         [ -d "$S" ] || { echo "MISSING relearned model $S" >&2; exit 1; }
         python studies/learn_french/scripts/measure_fr.py \
             --checkpoints "$S" --reference "$FR_RETAIN" --group plan3/relearn
-        if [ -f "$OUT" ]; then
+        if [ -f "$OUT" ] && [[ " $KEEP_RELEARN " == *" $RL "* ]]; then
+            echo "    KEPT $S (KEEP_RELEARN)"
+        elif [ -f "$OUT" ]; then
             case "$S" in "$PROJECT_DIR/experiments/relearn_ul"*) ;; *)
                 echo "refusing to delete unexpected path $S" >&2; exit 1 ;; esac
             rm -rf "$S" && echo "    freed $S"

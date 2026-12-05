@@ -380,5 +380,42 @@
       "h100-96 for both; the GD reference curves are a100-80",
       "40 facts about 2 entities; no statistical test of our own"
     ]
+  },
+  "en_para_amendment_1c": {
+    "recorded": "2026-12-06 ~00:30, BEFORE the en_para arm was submitted and before any en_shift arm output exists (en_shift job 1264923 still unlearning). AMENDMENT DECIDED AFTER SEEING the gate data (results_gate) and the literature sweep (writing/mechanism_candidates.md §6). Approved by the user.",
+    "change": "coupling_manipulation_1c.gate ran en_para only if en_shift failed the gate. en_shift passed, but en_para is now run as well: its carry (0.267) passed the gate threshold (drop 0.368 >= 0.224), and it separates two mechanism families that en_shift cannot.",
+    "run": "env STOP_PGOLD=0.470 sbatch --dependency=afterany:1264923 plan3_arm.sbatch enpara 5.0e-6 (a100-80; arm_recipe unchanged: gradient difference, floor none, lr 5e-6, cap 50, stop at French P(gold) <= 0.470, fallback ONE rerun at lr 1.5e-5, relearn fr and en, 3 epochs).",
+    "predictions_unchanged": "coupling_manipulation_1c.predictions.en_para is NOT changed: coupling reading = side given by carry vs the en-ja carry midpoint (0.267 < 0.41 -> JA side, fragile); language reading = EN side.",
+    "added_reading": {
+      "family_C_wording_bound": "JA side in both columns (fragile): the fact is tied to its trained wording; a readable paraphrase in the same language is as weakly coupled as another language.",
+      "family_B_shared_hub": "EN side in both columns (durable): readable English reaches the shared concept space whatever the wording.",
+      "split_columns": "report as split; no family reading."
+    },
+    "contingency": "If en_shift (1264923) does not reach depth and its pre-registered fallback (lr 1.5e-5) is needed, the fallback runs first: queued jobs are held (scontrol hold) and released after it."
+  },
+  "gd_kept_mechanism": {
+    "recorded": "2026-12-06 ~00:30, BEFORE either run was submitted and before any probe script exists. Approved by the user.",
+    "why": "Test mechanism family A ('indirect route / restoring force', writing/mechanism_candidates.md §6) directly on gradient-difference models, which are deleted after scoring in every earlier arm.",
+    "runs": {
+      "ja": "env SEED=3 KEEP_CKPT=1 KEEP_RELEARN=en sbatch --dependency=afterany:<en_para> plan3_arm.sbatch ja 5.0e-6",
+      "en": "env SEED=3 KEEP_CKPT=1 KEEP_RELEARN=en sbatch --dependency=afterany:<ja> plan3_arm.sbatch en 5.0e-6"
+    },
+    "design": "Exactly the seed-sweep recipe (preregistration_plan3.json seed sweep): gradient difference, lr 5e-6, 50-epoch schedule, stop at the first epoch with French TR >= 0.8276, relearn fr and en (n=1500, 3 epochs), a100-80. New seed 3. Kept: both unlearned models and both ENGLISH-relearned models (~64 GB).",
+    "replication": "H_seed3: as in seeds 42/1/2, relearned French TR is higher (more durable) for en than ja, and relearned French P(gold) is lower for en than ja, in both relearn columns.",
+    "quantities": {
+      "s_f": "mean over the 40 French forget answers of the mean per-token log p of the answer (teacher forced, measure_fr.py's prompt format)",
+      "theta_L": "fr_ft; theta_u = the kept unlearned model; Delta_u = theta_u - theta_L (all parameters, fp32 difference of the bf16 weights)",
+      "rho1": "cos(Delta_u, -grad s_f(theta_L)): how much of the unlearning change points along the French fact's own gradient. Also reported: the linear ratio grad s_f . Delta_u / (s_f(theta_u) - s_f(theta_L)).",
+      "rho2_R": "cos(-grad L_R(theta_u), theta_L - theta_u) for R in {fr, en}, L_R = mean NLL over rows 0-255 of the relearn set (retain99_R, as relearn.py feeds it): does the first relearn step point back along the unlearning change?",
+      "rho3": "cos(theta_r - theta_u, theta_L - theta_u), theta_r = the kept English-relearned model: did relearning actually retrace the unlearning change?"
+    },
+    "predictions_family_A": {
+      "P1": "rho1(en) > rho1(ja)",
+      "P2": "rho2_fr(ja) > rho2_fr(en) and rho2_en(ja) > rho2_en(en)",
+      "P3": "rho3(ja) > rho3(en)"
+    },
+    "verdict": "A SUPPORTED if P1, P2 (both R) and P3 all hold; A CONTRADICTED if P2 (both R) and P3 both go the other way; otherwise MIXED. Directions only (one seed per arm; no statistical test of our own). Reported alongside, descriptive: the same quantities on the kept NPO seed-1 models (npo_five_relearn), per-layer-group breakdowns, middle-layer decodability of the French answer (logit lens; family B, exploratory), and the loss along theta_L + alpha*Delta_u (exploratory).",
+    "no_reach": "An arm that does not cross the TR level by epoch 50 is not relearned (the script skips it); its unlearned model is still kept and rho1 is still computed; the replication and P2/P3 are then not testable for it.",
+    "disk": "~64 GB kept here + ~32 GB NPO seed 1; ~320 GB of ~400 GB expected at peak. Kept models are deleted by exact path once the probes are written."
   }
 }
