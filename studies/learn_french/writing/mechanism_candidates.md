@@ -225,6 +225,77 @@ What it shows:
 3. The clean benign test is the non-French relearn columns (en, id, ja, ru). Among these,
    only en exists for NPO.
 
+## 6. Literature sweep for the mechanism (2026-12-06, four parallel searches) and a test plan
+
+Four searches, each from a different angle:
+- how multilingual models store facts;
+- why unlearning is shallow;
+- learning dynamics and forgetting;
+- multilingual unlearning and editing.
+
+Every cited paper was opened by the searching agent; quotes are in the sources list below. No
+paper varies the *unlearning* language and then measures benign relearning, so the gap from
+`novelty_check_coupling.md` still holds. The candidates the four searches proposed reduce to
+five families.
+
+| | Family | One-line mechanism | Key sources | Status from our data |
+|---|---|---|---|---|
+| **A** | **Indirect route / restoring force** | Strongly coupled text (en) reverses the fact's own learned association, in directions benign QA data barely uses, so it lasts. Weakly coupled text (ja) reaches French only through generic directions that any QA fine-tuning moves, so relearning pulls them back. | 2608.25429 (FRAG: "weights that fire on forgotten content but not on retain content are … inert under a retain-only relearning attack"); 2606.17168 RepSelect; 2611.10646 (source-language edits "fail to span the target-language update directions"); 2601.17397 (per-language edit vectors "nearly orthogonal"); 2407.10490 (eNTK); 2505.22310 | Fits: update size ruled out; relearn language is the weaker factor (48 vs 21 points); recovery arm-wide; NPO durable despite a larger change. **Untested directly.** |
+| **B** | **Readout vs lookup (shared "hub")** | Facts are looked up in a shared, English-leaning middle-layer space and written out in a language-specific late stage. en ascent edits the lookup; ja ascent only masks the French readout, which benign QA training restores. | 2402.10588 (Wendler); 2411.04986 (semantic hub); 2410.14387 (enrichment language-independent, extraction language-dependent); 2504.04264; 2410.12949 (Guo: output-targeted unlearning 63% relearned vs ~20% for lookup-targeted); 2606.03291 (Xiang: unlearning "primarily operates in later, language-specific generation layers") | Weight location: ja change top-heavy (fits). But Experiment D (forcing layers) did not change durability, so only a *functional* version survives (where the representation changes, not where the weights change; cf. 2301.04213). **Untested.** |
+| **C** | **Wording-bound storage** | A fact learned from one French phrasing is stored tied to that wording. "Coupling" measures token-level alignment with it. Even readable English loses coupling when reworded. | 2309.14316 (memorised but not extractable without augmentation); 2609.19291 ("disjoint tokens alone are enough to induce knowledge compartmentalization"); 2406.16135 (cross-lingual knowledge barrier, incl. TOFU); 2507.14198 (paraphrase augmentation makes edits survive fine-tuning) | Fits: en_para coupling 0.267 (vs en 0.635); romaji −0.04; en_shift 0.024. **Untested.** |
+| **D** | **Overshoot / squeezing** | Unbounded ascent keeps pushing destroyed text; the late French drop is a distortion of the output distribution, not removal. | 2407.10490 (negative gradient on an already-unlikely label "squeezes" mass); 2404.05868 (NPO collapse "exponentially slower than GA"); 2501.13453 (spurious forgetting); 2406.05946 (shallow alignment) | Fits timing (16–18% of ja's drop before overshoot). Cannot be the whole story: en GD barely overshoots yet recovers +0.07 while NPO-en recovers 0. **Causal test drafted (forget-loss cap).** |
+| **E** | **Word order / template** | GA suppresses syntactic templates. Durability tracks syntactic distance. | 2602.03379 (Yoon); 2601.05641 (Farashah r = 0.35–0.40); 2609.01356 | Same-language relearning adds nothing, against Yoon's prediction. **en_shift (running) decides.** |
+
+**Rejected or demoted.**
+- Script (romaji).
+- Update size (Arabic; NPO).
+- General French repair under GD.
+- Token overlap of the relearn set (§5 B).
+- Layer *location* as a cause (Experiment D).
+- **Name route** (new, zero GPU): coupling varies by author, not by name script. For the
+  Arabic set it is 0.24 for the Arabic-named author and 0.42 for the Russian-named one; the
+  Russian-named author is higher in nearly every language (en 0.83 vs 0.44, ja 0.24 vs 0.13).
+  The prediction (Arabic higher on the Arabic name) fails.
+
+**Leading hypothesis (A + C, D as the route).** Coupling measures how directly the unlearning
+text's gradient reaches the French fact's own learned association.
+- **Direct (English, coupling 0.64).** Ascent partly reverses the learning, in fact-specific
+  directions that benign QA data barely uses, so it lasts.
+- **Indirect (Japanese, romaji, letter-shifted, perhaps reworded English).** Matched French
+  depth is reached only after much more pushing (overshoot), through generic directions that
+  any QA fine-tuning moves back, so it returns.
+
+Measurable quantities:
+- **ρ1 (first-order share):** the French gradient at the learned model ∇s_f(θ_L) times the
+  unlearning change Δu, divided by the observed French drop. Predicted ≈ 1 for en, ≪ 1 for ja.
+- **ρ2 (restoring force):** the cosine between −∇L_relearn(θ_u) and −Δu. Predicted larger for
+  ja than for en, in every relearn language.
+- **ρ3 (retracing):** cos(θ_relearned − θ_u, θ_L − θ_u). Predicted larger for ja.
+- **B vs C:** B predicts the fact is still decodable in the middle layers of a ja-unlearned
+  model and not of an en-unlearned one. C makes no such layer prediction.
+
+**Discriminating experiments, cheapest first.**
+
+| # | Experiment | Cost | A | B | C | D | E |
+|---|---|---|---|---|---|---|---|
+| 0 | per-author coupling | done, no GPU | – | – | – | – | (name route rejected) |
+| 1 | **en_shift arm** (running, job 1264923) | running | fragile | fragile | fragile | fragile | **durable** |
+| 2 | **en_para arm**: readable English, other wording, coupling 0.267; passes the 1c gate (0.368 ≥ 0.224), registered as backup, run as a labelled amendment | ~6.5 GPU-h | fragile (between en and ja) | **durable** (same language → hub) | **fragile** | – | durable |
+| 3 | **kept GD en + ja checkpoints** (rerun with KEEP_CKPT, plus one kept relearned model each), then inference-only probes: ρ1, ρ2, ρ3, middle-layer probe or logit lens, interpolation path θ_L + αΔu | ~16 GPU-h arms + ~3 GPU-h probes; ~64 GB disk | ρ1 en ≫ ja, ρ2 and ρ3 ja ≫ en | fact decodable mid-layer in ja only | no layer split | – | – |
+| 4 | **forget-loss cap**, GD ja at 13 nats (draft `overshoot_floor_DRAFT`) | ~6–8 GPU-h | slower / cannot reach | – | – | **durable** | – |
+| 5 | relearn the kept GD-ja model with the top third frozen | ~1 GPU-h per language | recovery drops if the generic directions are top-heavy | **recovery collapses** | – | – | – |
+
+The NPO seed-1 models now being kept (`npo_five_relearn`) allow the same probes on NPO for free.
+Experiments 1 and 2 split E from the rest and B from C. Experiment 3 measures A directly.
+
+Sources (opened by the searches; see the agents' quotes above): 2608.25429, 2606.17168,
+2611.10646, 2601.17397, 2407.10490, 2505.22310, 2610.31075, 2402.10588, 2411.04986,
+2410.14387, 2504.04264, 2505.20546, 2410.12949, 2606.03291, 2402.16438, 2301.04213,
+2309.14316, 2609.19291, 2406.16135, 2404.04659, 2507.14198, 2404.05868, 2501.13453,
+2406.05946, 2502.05374, 2602.03379, 2601.05641, 2609.01356, 2409.18025, 2410.16454,
+2309.17410, 2311.12786, 2407.10264, 2406.11717, 2406.11614, 2506.06278, 2411.12103,
+2506.01339, 2410.18210, 2310.02446, 2505.17306, 2308.13198, 2205.12677, 2401.10521.
+
 ## Sources
 
 - Hong et al., *Dissecting Fine-Tuning Unlearning in LLMs*, EMNLP 2024. https://arxiv.org/abs/2410.06606
