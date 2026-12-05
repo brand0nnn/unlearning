@@ -53,3 +53,5 @@ steering, not relearning. Skow matches depth as we do but never relearns.
   language axis.
 - **Listed in the README prior-work check but not read here.** Yoon et al. ICLR 2026, Shao
   2609.05976, Hwang 2510.23949, mu2-Bench 2609.20945.
+
+**Update 2026-12-05:** `novelty_check_coupling.md` extends this table to model-based transfer predictors (Xiang §4.2, Skow COVER/Table 18) and English-only durability mechanisms. The gap above still holds for durability; "similarity predicts reach" is prior work.
