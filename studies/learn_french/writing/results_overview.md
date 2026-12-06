@@ -398,8 +398,6 @@ depth: **0 = on the English curve** (durable), **1 = on the Japanese curve** (fr
 
   ![gd vs npo](../figures/side_checks/28_gd_vs_npo.png)
 
----
-
 ### B6. Mechanism probes (family A, `gd_kept_mechanism`)
 **What they are:** `side_checks/scripts/mechanism_probes.py` measures, inside a kept
 unlearned model, *how* unlearning changed the weights:
