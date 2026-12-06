@@ -215,6 +215,20 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
+>    **Read 2026-12-06 late** (`writing/results_overview.md` §B1, §C1; figs 30, 31;
+>    `preregistration_plan6.json` results_coupling_1c, results_npo_five_relearn):
+>    - **1c done:** en_shift at 5e-6 never reached 0.470 (0.601 at ep 50); fallback 1.5e-5
+>      stop 0.421 -> relearned 0.677 / 0.625, PAST the ja curve (position 1.58 / 1.48).
+>      en_para stop 0.406 -> 0.600 / 0.579 (position 0.79 / 0.97, ja side). Coupling
+>      predictions hold, language/script readings fail; family C (wording-bound) over B.
+>      Only the original English set is durable; carry separates but does not order the
+>      fragile sets (Arabic 0.33 past ja). Caveat: en_shift needed 3x LR.
+>    - **NPO seed 1, 5 relearn langs:** gap ja-en +0.13 to +0.17 in every language;
+>      H_npo5_gap HOLDS 4/4, H_npo5_en_durable HOLDS, H_npo5_kind fails (en damage 0.035).
+>      Seed 42 disagreed in the en column (+0.008), so NPO is seed-noisy.
+>    - Probe script smoke test passed (rho3 = 1.000); NPO s1 probes 1272180/1272181.
+>      GD ja s3 (1265662) at TR 0.799 at ep 32, may not cross 0.8276.
+>
 >    **Prior-work check (2026-11-15, web + papers/).** No paper found that varies the
 >    UNLEARNING language and measures durability under relearning. Closest: Xiang et al.
 >    (ICML 2026, arXiv 2606.03291; Qwen2.5-7B + Gemma2-9B) -- transfer by unlearning language

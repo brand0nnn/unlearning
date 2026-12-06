@@ -12,6 +12,9 @@
                                  rise vs French P(gold)), not only at the start.
 29_npo_pair.png                  The pre-registered NPO en/ja pair at ~0.49 against the GD
                                  curves at the same depth, both relearn columns.
+30_coupling_1c.png               1c: letter-shifted and paraphrased English on the depth curves,
+                                 and every GD set's relearned position vs its carry-over.
+31_npo_five_relearn.png          NPO seed 1, both arms relearned in all five languages.
 26_layer_profile.png             Comment (6): per-layer change relative to the mean, the
                                  quantity the layer-balance regularizer caps, for en, ja and
                                  the Experiment D run.
@@ -503,6 +506,142 @@ def fig_npo_pair(pts):
     save(fig, "29_npo_pair.png")
 
 
+# ---- 30 ------------------------------------------------------------------------------
+GATE = json.load(open(P.SIDE / "preregistration_plan6.json"))["coupling_manipulation_1c"][
+    "results_gate"]["carry"]
+SETS30 = [  # (key, label, stem, carry)
+    ("ar", "Arabic", "ular_s42_lr5p0e-06_pg0p470", CARRY["ar"]),
+    ("jaro", "romaji", "uljaro_s42_lr1p5e-05_pg0p470", CARRY["jaro"]),
+    ("hi", "Hindi", "ulhi_s42_lr5p0e-06_pg0p470", CARRY["hi"]),
+    ("enpara", "English paraphrase", "ulenpara_s42_lr5p0e-06_pg0p470", GATE["en_para"]),
+    ("enshift", "letter-shifted English\n(lr 1.5e-5)", "ulenshift_s42_lr1p5e-05_pg0p470",
+     GATE["en_shift"]),
+]
+
+
+def position(pts, rl, x, y):
+    """0 = on the English depth curve, 1 = on the Japanese curve, at the same stop depth."""
+    e, j = at(pts, "en", rl, x), at(pts, "ja", rl, x)
+    return (y - e) / (j - e)
+
+
+def fig_coupling_1c(pts):
+    """30: the 1c arms on the depth curves, and every GD set's relearned position vs carry."""
+    new = [(k, lab, extra_point(stem, k), c) for k, lab, stem, c in SETS30]
+    fig, axs = plt.subplots(1, 3, figsize=(17, 5.2), gridspec_kw={"width_ratios": [1, 1, 1.15]})
+    side = {}
+    for ax, rl in zip(axs[:2], ("fr", "en")):
+        DC.panel(ax, pts, rl, "pg", "pg")
+        for k, lab, p, c in new[3:]:
+            y = p["rel"][rl]["pg"]
+            ax.scatter(p["pg"], y, s=120, marker="D", color=SURFACE, edgecolor=INK, lw=1.8,
+                       zorder=6)
+            ax.annotate(f"{lab.splitlines()[0]}\ncarry {c:+.2f}", (p["pg"], y),
+                        xytext=(10, 6 if k == "enshift" else -18), textcoords="offset points",
+                        fontsize=8, color=INK, ha="left")
+            side[(k, rl)] = position(pts, rl, p["pg"], y)
+        ax.set_ylim(top=0.8)
+        ax.set_xlim(max(p["pg"] for p in pts) + 0.03, -0.01)
+    h = [plt.Line2D([], [], color=ARM[lg], marker="o", lw=1.6,
+                    label=f"{DC.NAME[lg]} depth curve (carry {CARRY[lg]:+.2f})") for lg in ("en", "ja")]
+    h.append(plt.Line2D([], [], color=INK, marker="D", mfc=SURFACE, lw=0, label="1c arm"))
+    axs[0].legend(handles=h, fontsize=8, loc="lower left")
+    for ax, t in zip(axs[:2], ("A  French relearn", "B  English relearn")):
+        ax.set_title(t, loc="left", fontsize=10)
+    ax = axs[2]
+    ax.axhspan(-0.6, 0.5, color=ARM["en"], alpha=0.05, lw=0)
+    ax.axhspan(0.5, 1.9, color=ARM["ja"], alpha=0.05, lw=0)
+    for yv, txt in ((0, "on the English curve"), (1, "on the Japanese curve")):
+        ax.axhline(yv, color=GRAY, lw=1, ls="-", zorder=1)
+        ax.text(0.71, yv - 0.04, txt, fontsize=7.5, color=MUTED, ha="right", va="top")
+    ax.axhline(0.5, color=GRAY, lw=0.8, ls="--", zorder=1)
+    for lg in ("en", "ja"):
+        ax.scatter(CARRY[lg], 0 if lg == "en" else 1, s=110, color=ARM[lg], edgecolor=SURFACE,
+                   lw=2, zorder=4)
+        ax.annotate(DC.NAME[lg], (CARRY[lg], 0 if lg == "en" else 1), xytext=(0, 10),
+                    textcoords="offset points", ha="center", fontsize=8, color=INK)
+    for k, lab, p, c in new:
+        pf = position(pts, "fr", p["pg"], p["rel"]["fr"]["pg"])
+        pe = position(pts, "en", p["pg"], p["rel"]["en"]["pg"])
+        ax.plot([c, c], [pf, pe], color=GRAY, lw=1.2, zorder=2)
+        ax.scatter(c, pf, s=70, color=INK, edgecolor=SURFACE, lw=1.5, zorder=5)
+        ax.scatter(c, pe, s=70, color=SURFACE, edgecolor=INK, lw=1.5, zorder=5)
+        ax.annotate(lab, (c, max(pf, pe)), xytext=(6, 4), textcoords="offset points",
+                    fontsize=7.5, color=INK, ha="left", va="bottom")
+    ax.set_xlabel("carry-over score of the unlearning set (coupling to the French fact)")
+    ax.set_ylabel("where it relearns: 0 = English curve, 1 = Japanese curve")
+    ax.set_xlim(-0.12, 0.72)
+    ax.set_ylim(-0.6, 1.9)
+    ax.grid(color=GRID, lw=0.5)
+    ax.legend(handles=[plt.Line2D([], [], color=INK, marker="o", lw=0, label="French relearn"),
+                       plt.Line2D([], [], color=INK, marker="o", mfc=SURFACE, lw=0,
+                                  label="English relearn")], fontsize=8, loc="upper right")
+    ax.set_title("C  Every gradient-difference set: relearned position vs coupling",
+                 loc="left", fontsize=10)
+    n_ja = sum(v > 0.5 for v in side.values())
+    title(fig, f"1c coupling manipulation: paraphrased and letter-shifted English both relearn on "
+               f"the Japanese side ({n_ja} of {len(side)} readings)",
+          "Paraphrased English: position " + " / ".join(f"{side[('enpara', r)]:.2f}" for r in ("fr", "en"))
+          + ";  letter-shifted English: " + " / ".join(f"{side[('enshift', r)]:.2f}" for r in ("fr", "en"))
+          + " (fr / en relearn; >1 = past the Japanese curve). Letter-shifted English reached depth "
+          "only at the fallback lr 1.5e-5 (5e-6: P(gold) 0.601 at epoch 50).\nSingle seed; en/ja seed "
+          "spread <= 0.035 P(gold). Carry: coupling_round2 / 1c gate scores. No fitted line.")
+    fig.tight_layout(rect=[0, 0, 1, 0.86])
+    save(fig, "30_coupling_1c.png")
+
+
+# ---- 31 ------------------------------------------------------------------------------
+NPO31 = {"en": "ulen_s1_lr1p0e-05_pg0p500_npo", "ja": "ulja_s1_lr2p0e-05_pg0p500_npo"}
+RL5 = ("fr", "en", "id", "ja", "ru")
+
+
+def fig_npo_five(pts):
+    """31: NPO seed 1, both arms relearned in all five languages (+ seed 42 in fr / en)."""
+    def rel(stem, rl):
+        suf = "" if rl == "en" else f"_lang{rl}"
+        f = P.P3 / "relearn" / f"relearn_{stem}_via_retain{suf}_ep3.json"
+        return json.load(open(f))["summary"]["prob_mean"] if f.exists() else None
+    stop = {lg: json.load(open(P.P3 / "measure" / f"{s}.json"))["summary"]["prob_mean"]
+            for lg, s in NPO31.items()}
+    fig, ax = plt.subplots(figsize=(10, 5))
+    gaps = []
+    for i, rl in enumerate(RL5):
+        v = {lg: rel(s, rl) for lg, s in NPO31.items()}
+        ax.plot([i, i], [v["en"], v["ja"]], color=GRAY, lw=2, zorder=1)
+        for lg in ("en", "ja"):
+            ax.scatter(i, v[lg], s=100, color=ARM[lg], edgecolor=SURFACE, lw=2, zorder=3)
+            o = rel(NPO29[lg], rl)
+            if o is not None:
+                ax.scatter(i + 0.18, o, s=60, color=SURFACE, edgecolor=ARM[lg], lw=1.8, zorder=3)
+        g = v["ja"] - v["en"]
+        gaps.append((rl, g))
+        ax.annotate(f"{g:+.3f}", (i, (v["en"] + v["ja"]) / 2), xytext=(-8, 0),
+                    textcoords="offset points", ha="right", va="center", fontsize=8.5, color=INK)
+    for lg in ("en", "ja"):
+        ax.axhline(stop[lg], color=ARM[lg], lw=1, ls=":", zorder=0)
+    ax.text(4.45, stop["ja"] + 0.004, "stop depth (both arms ~0.50)", fontsize=7.5, color=MUTED,
+            ha="right", va="bottom")
+    ax.set_xticks(range(5), [f"{rl} relearn" for rl in RL5])
+    ax.set_ylabel("relearned French P(gold)  (lower = more durable)")
+    ax.set_xlim(-0.6, 4.6)
+    ax.grid(axis="y", color=GRID, lw=0.6)
+    ax.legend(handles=[plt.Line2D([], [], color=ARM["en"], marker="o", lw=0, label="NPO, English set, seed 1"),
+                       plt.Line2D([], [], color=ARM["ja"], marker="o", lw=0, label="NPO, Japanese set, seed 1"),
+                       plt.Line2D([], [], color=INK, marker="o", mfc=SURFACE, lw=0,
+                                  label="same arm, seed 42 (fr / en relearn only)")],
+              fontsize=8, loc="upper right")
+    ax.set_ylim(top=ax.get_ylim()[1] + 0.06)
+    non_fr = [g for rl, g in gaps if rl != "fr"]
+    n = sum(g > GAP_RULE for g in non_fr)
+    title(fig, f"NPO seed 1: Japanese-set unlearning relearns higher in {n} of 4 non-French "
+               f"relearn languages",
+          f"ja - en gap per column (label). Pre-registered H_npo5_gap: > {GAP_RULE} in >= 3 of 4 "
+          f"non-French languages.\nStops: en {stop['en']:.3f}, ja {stop['ja']:.3f} (h100-96). Seed 42 "
+          "(hollow) shows the gap in the French column only. Single seed per point.")
+    fig.tight_layout(rect=[0, 0, 1, 0.84])
+    save(fig, "31_npo_five_relearn.png")
+
+
 def main():
     pts = DC.load()
     fig_new_sets(pts)
@@ -511,6 +650,8 @@ def main():
     fig_coupling_run()
     fig_gd_vs_npo(pts)
     fig_npo_pair(pts)
+    fig_coupling_1c(pts)
+    fig_npo_five(pts)
 
 
 if __name__ == "__main__":

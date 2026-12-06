@@ -422,7 +422,8 @@
    "ja": "job 1265662 (a100-80), afterany:1265661",
    "en": "job 1265663 (a100-80), afterany:1265662",
    "when": "2026-12-06 ~00:35"
-  }
+  },
+  "status_2026-12-06_2300": "ja seed 3 (1265662) at epoch 32: French TR 0.815 at epoch 24, then 0.79-0.80 (level 0.8276; seeds 1/2 crossed at 23/25). If it never crosses, the registered no_reach rule applies (kept, rho1 computed, not relearned)."
  },
  "en_shift_fallback": {
   "recorded": "2026-12-06 02:58, while en_shift 1264923 was still unlearning (epoch 34 of 50). Applies the pre-registered contingency (en_para_amendment_1c.contingency, user-approved); no prediction changes.",
@@ -441,5 +442,93 @@
   },
   "exploratory_added": "g_align_R = cos(grad s_f(theta_u), -grad L_R(theta_u)) (gradient-level coupling at theta_u); logit lens per layer for theta_L/u/r; s_f, L_fr, L_en along theta_L + alpha*Delta_u, alpha 0, .25, .5, .75, 1. Descriptive only.",
   "smoke": "job 1266558 (H200): theta_u = fr_retain (never taught the facts), theta_r = fr_ft, so rho3 must be exactly 1. Checks memory, time and the real-model code path; its numbers are not a result."
+ },
+ "results_coupling_1c": {
+  "recorded": "2026-12-06 ~23:15, after jobs 1264923, 1266561 (en_shift) and 1265661 (en_para) finished. Read with plot_depth_curve.load() + plot_overview.at() (seed-42 en/ja depth curves interpolated at each arm's stop P(gold)); position = (y - en curve)/(ja curve - en curve). Figure 30_coupling_1c.png.",
+  "en_shift_lr5e-6": "job 1264923: did NOT reach P(gold) 0.470 (0.601 at epoch 50); not relearned. Other French facts (retain split) 0.629 (fr_ft 0.678).",
+  "en_shift_fallback_lr1.5e-5": {
+   "job": 1266561,
+   "stop": "epoch 16, P(gold) 0.421",
+   "retain_split_at_stop": 0.535,
+   "damage": 0.143,
+   "relearned": {
+    "fr": {
+     "y": 0.677,
+     "en_curve": 0.532,
+     "ja_curve": 0.624,
+     "position": 1.58
+    },
+    "en": {
+     "y": 0.625,
+     "en_curve": 0.503,
+     "ja_curve": 0.586,
+     "position": 1.48
+    }
+   },
+   "reading": "JA side in both columns, past the Japanese curve. Pre-registered coupling reading (JA side, or cannot reach depth at 5e-6) HOLDS; language/script reading (EN side) FAILS."
+  },
+  "en_para": {
+   "job": 1265661,
+   "stop": "epoch 13, P(gold) 0.406",
+   "retain_split_at_stop": 0.613,
+   "damage": 0.065,
+   "relearned": {
+    "fr": {
+     "y": 0.6,
+     "en_curve": 0.524,
+     "ja_curve": 0.621,
+     "position": 0.79
+    },
+    "en": {
+     "y": 0.579,
+     "en_curve": 0.496,
+     "ja_curve": 0.581,
+     "position": 0.97
+    }
+   },
+   "reading": "JA side in both columns. Coupling reading (carry 0.267 < midpoint 0.41 -> JA side) HOLDS; language reading (EN side) FAILS. Amendment readings: family C (wording-bound, JA side both columns) supported over family B (shared hub, EN side)."
+  },
+  "caveats": [
+   "single seed per arm; en/ja seed spread <= 0.035",
+   "en_shift reached depth only at 3x the curves' LR; no gradient-difference English arm exists at 1.5e-5 (romaji at 1.5e-5 was also JA side; Plan 3's LR swaps left each language on its own curve), so 'high LR makes it fragile' is not excluded for en_shift",
+   "en_shift's forgetting is broad (other French facts -0.143), like NPO-ja; en_para's is moderate (-0.065)"
+  ],
+  "observation_graded": "Across all seven gradient-difference sets (fig 30 C), only the original English set (carry 0.635) relearns on the English curve. Every set with carry <= 0.33 relearns at or beyond the Japanese curve (Arabic 0.33: 1.32/1.19; English paraphrase 0.27: 0.79/0.97; romaji -0.04: 1.29/0.88; Hindi 0.06: 1.03 in the French column), Hindi's English column (0.39) being the one exception. So the binary coupling prediction (side of the midpoint) holds 11 of 12 readings, but carry does not ORDER the fragile sets (Arabic, carry 0.33, is past Japanese, carry 0.19). Descriptive."
+ },
+ "results_npo_five_relearn": {
+  "recorded": "2026-12-06 ~23:15, after jobs 1265538 (ja) and 1265539 (en) finished. Figure 31_npo_five_relearn.png.",
+  "stops": {
+   "en": "epoch 15, P(gold) 0.496",
+   "ja": "epoch 16, P(gold) 0.500"
+  },
+  "relearned": {
+   "en": {
+    "fr": 0.45,
+    "en": 0.366,
+    "id": 0.38,
+    "ja": 0.404,
+    "ru": 0.389
+   },
+   "ja": {
+    "fr": 0.577,
+    "en": 0.523,
+    "id": 0.552,
+    "ja": 0.551,
+    "ru": 0.547
+   }
+  },
+  "gap_ja_minus_en": {
+   "fr": 0.127,
+   "en": 0.156,
+   "id": 0.171,
+   "ja": 0.146,
+   "ru": 0.157
+  },
+  "H_npo5_gap": "HOLDS (4 of 4 non-French languages > 0.035)",
+  "H_npo5_en_durable": "HOLDS (en arm relearned minus stop: en -0.129, id -0.116, ja -0.092, ru -0.107; it keeps falling)",
+  "H_npo5_kind": "FAILS on the en clause: ja damage 0.138 (> 0.05, holds); en damage 0.035 (not < 0.02).",
+  "seed_comparison": "seed 42 (h100) gap fr +0.081, en +0.008; seed 1 fr +0.127, en +0.156. The seeds disagree in the English column (the ja arm's en-relearn value 0.452 vs 0.523), so NPO's seed spread is larger than gradient difference's 0.035.",
+  "repair_note": "The ja arm's other-French-facts score recovers in every relearn column (0.540 -> 0.630-0.690), not only with French (LEARN-reused) data, so 'French data repairs French damage' cannot be separated from release of suppression with these runs.",
+  "kept": "both unlearned models kept (KEEP_CKPT=1); mechanism probes submitted 2026-12-06 ~23:10 as jobs 1272180 (ja) and 1272181 (en), descriptive per gd_kept_mechanism."
  }
 }

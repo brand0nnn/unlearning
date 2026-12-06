@@ -1,11 +1,11 @@
-# Results overview: where each comment stands (2026-12-05, evening update)
+# Results overview: where each comment stands (2026-12-06, late update)
 
 This file collects every experiment run in response to the November comments and the
 2026-11-13 supervisor meeting. Experiments that answer the same question are grouped
 together. Each entry says which comment it answers, what question it asks and what it
 found.
 
-Figures live in `../figures/side_checks/`. Figures 24–29 are new
+Figures live in `../figures/side_checks/`. Figures 24–31 are new (30 and 31 on 2026-12-06)
 (`side_checks/plots/plot_overview.py`).
 
 **Caveat on every number below:** `[PROVISIONAL: single seed]` unless seeds are marked.
@@ -41,7 +41,7 @@ The data are 40 facts about 2 entities, from one model (Qwen3-8B).
 |---|---|---|---|
 | 1a | Is depth matching valid? | ✅ Done | §A |
 | 1b | Consistent across metrics? | ✅ Done | §A |
-| 1c | Causal evidence for carry-over | 🟡 Mostly done. The layer question is settled. Of the coupling manipulations, letter-shifted English **passed** the gate and is ready to run; Japanese-with-French-words **failed** (coupling barely moved). | §B1 |
+| 1c | Causal evidence for carry-over | ✅ **Done (one direction).** Lowering coupling while keeping English makes unlearning **fragile**: letter-shifted English and paraphrased English both relearn on the Japanese side in both columns (4 of 4 readings). "English" / "Latin script" is ruled out as the cause; coupling's predictions hold. Raising coupling could not be done (Japanese-with-French-words failed the gate). Single seed. | §B1 |
 | 1d | Depth over breadth | ✅ Followed (English vs Japanese as the core pair) | — |
 | 2 | (h, r, t) notation, formalisation column, Japan as centroid or outlier | 🟡 Drafted, not yet reviewed | §D |
 | 3 | CAPRI-style D_Expl / D_Impl metric | 🟠 Scoped only (deprioritised at the meeting) | §D |
@@ -50,7 +50,7 @@ The data are 40 facts about 2 entities, from one model (Qwen3-8B).
 | 6 (meeting) | Layer-balance regularizer | 🟠 Built and unit-tested, not run | §B2 |
 | meeting | Explain with a model-based score, not "language" | 🟡 A score is found. 5 of 6 new-set readings fit it (Hindi splits). Rival mechanisms are listed in `mechanism_candidates.md`. | §B3, §B4, §B5 |
 | 7 (meeting) | More non-Latin scripts, framed by the score | ✅ 3 runs done (Arabic, romaji, Hindi) | §B4 |
-| 8 (meeting) | NPO + SimNPO | 🟡 NPO Japanese at the 0.500 depth is done (**durable, on the gradient-difference English curve**). NPO English done: 0.490 / 0.444 vs Japanese 0.571 / 0.452. **Gap only in the French column** (+0.081 vs +0.008), so the pre-registered NPO gap prediction **fails** (needs both). Partial generalisation, like Hindi (Fig 29). SimNPO is dropped, with the reason written up. | §C1 |
+| 8 (meeting) | NPO + SimNPO | 🟡 **Two NPO seeds disagree.** Seed 42: gap only with French relearning (+0.081 vs +0.008; Fig 29). **Seed 1, relearned in all 5 languages: Japanese relearns higher in every language** (+0.13 to +0.17; H_npo5_gap **holds** 4/4, Fig 31). So the effect is present under NPO, but NPO's seed spread is larger than gradient difference's. SimNPO is dropped, with the reason written up. | §C1 |
 
 ---
 
@@ -151,8 +151,9 @@ The data are 40 facts about 2 entities, from one model (Qwen3-8B).
 - **Result:** the entry check failed. Japanese carry-over *fell*, from 0.18 to 0.07 (it
   needed to reach 0.41). The intervention cannot be applied.
 
-**What this leaves open:** there is no direct manipulation of carry-over yet. The coupling
-claim rests on comparing runs (§B4), not on an intervention.
+**What this left open (answered below by the 1c results):** there was no direct
+manipulation of carry-over. The coupling claim rested on comparing runs (§B4), not on an
+intervention.
 
 **Next step for 1c (pre-registered 2026-12-05, `preregistration_plan6.json`
 "coupling_manipulation_1c"):** change coupling while holding the language frame fixed.
@@ -199,6 +200,55 @@ English–Japanese gap = 0.5 × (0.635 − 0.186) = **0.224**.
   - English paraphrases are now the more interesting test: readable English, same script,
     same word order, same fact, but coupling below the midpoint. Running them would need a
     labelled amendment, since the registration ranks them as backup only.
+
+**1c results (2026-12-06; `results_coupling_1c`, Figure 30).**
+
+![coupling 1c](../figures/side_checks/30_coupling_1c.png)
+
+"Position" = where the relearned value falls between the two depth curves at the same stop
+depth: **0 = on the English curve** (durable), **1 = on the Japanese curve** (fragile), above
+1 = even more fragile than Japanese.
+
+| Arm (gradient difference) | Coupling | Reached 0.470? | Relearned P(gold) fr / en | Position fr / en | Other French facts lost at the stop |
+|---|---|---|---|---|---|
+| English (depth curve) | 0.635 | yes | — | 0 / 0 | ≈ 0 |
+| **Paraphrased English** (`en_para`, lr 5e-6) | 0.267 | yes, epoch 13 (0.406) | 0.600 / 0.579 | **0.79 / 0.97** | 0.065 |
+| **Letter-shifted English**, lr 5e-6 | 0.024 | **no**: 0.601 at epoch 50 | — | — | 0.049 |
+| **Letter-shifted English**, fallback lr 1.5e-5 | 0.024 | yes, epoch 16 (0.421) | 0.677 / 0.625 | **1.58 / 1.48** | 0.143 |
+| Japanese (depth curve) | 0.186 | yes | — | 1 / 1 | 0.045–0.11 (measured Japanese runs) |
+
+- **Both pre-registered coupling predictions hold; both "it is the language" predictions fail.**
+  - Paraphrased English is readable English with the same script, word order and facts. It
+    relearns on the Japanese side in both columns, as its coupling (below the midpoint 0.41)
+    predicted.
+  - Letter-shifted English could not reach depth at the registered LR, which the
+    registration counted as support for coupling. At the fallback LR it reached depth, then
+    relearned *past* the Japanese curve in both columns.
+- **Mechanism families (amendment `en_para_amendment_1c`):** paraphrased English landing on
+  the Japanese side supports **C (wording-bound storage)** over **B (shared concept hub)**.
+  A shared hub would treat a readable English paraphrase like English.
+- **So the claim moves from "English vs Japanese" to the unlearning text's tie to the
+  trained sentence.** Durable unlearning happened only with the English *translation of the
+  same sentence* the model learned in French. A different English wording of the same fact
+  behaves like Japanese.
+- **A pattern in panel C (descriptive):** only the original English set (coupling 0.635)
+  is durable. Every set with coupling ≤ 0.33 relearns at or beyond the Japanese curve:
+  - Arabic 0.33: positions 1.32 / 1.19
+  - Paraphrased English 0.27: 0.79 / 0.97
+  - Romaji −0.04: 1.29 / 0.88
+  - Hindi 0.06: 1.03 in the French column; its English column (0.39) is the one exception.
+
+  So coupling **separates** durable from fragile (the side of the midpoint is right in 11
+  of 12 readings), but it does **not order** the fragile sets: Arabic, with higher
+  coupling than Japanese, is more fragile. Read the score as a threshold, not a dial.
+- **Caveats:**
+  - One seed per arm (en/ja seed spread ≤ 0.035).
+  - Letter-shifted English reached depth only at 3× the curves' LR. There is no
+    gradient-difference English arm at 1.5e-5 to compare with. (Romaji at 1.5e-5 was also on
+    the Japanese side, and Plan 3's LR swaps left each language on its own curve.) So "a high
+    LR alone makes it fragile" is not excluded for this one arm.
+  - Its forgetting was broad (other French facts −0.143), like NPO-Japanese's. Paraphrased
+    English was moderate (−0.065).
 
 ![exp D on depth curve](../figures/side_checks/19_expD_on_depth_curve.png)
 
@@ -432,12 +482,43 @@ English–Japanese gap = 0.5 × (0.635 − 0.186) = **0.224**.
   compared across methods. Within NPO, Japanese is still more fragile with French
   relearning, but not with English relearning. So the language effect is **partly** there
   under NPO: generalisation to NPO is "partial", not "yes" and not "no".
+- **NPO seed 1, relearned in all five languages (jobs 1265538 / 1265539,
+  `results_npo_five_relearn`, Figure 31).** Both arms stopped at ~0.50 (English 0.496 at
+  epoch 15, Japanese 0.500 at epoch 16), on the H100.
+
+  ![npo five](../figures/side_checks/31_npo_five_relearn.png)
+
+  | Relearned P(gold), seed 1 | fr | en | id | ja | ru |
+  |---|---|---|---|---|---|
+  | NPO, English set | 0.450 | 0.366 | 0.380 | 0.404 | 0.389 |
+  | NPO, Japanese set | 0.577 | 0.523 | 0.552 | 0.551 | 0.547 |
+  | **gap (ja − en)** | +0.127 | **+0.156** | **+0.171** | **+0.146** | **+0.157** |
+
+  - **H_npo5_gap HOLDS:** the gap is above 0.035 in all 4 non-French languages.
+  - **H_npo5_en_durable HOLDS:** the English arm does not recover in any language. Its
+    forgotten facts keep *falling* during benign relearning (−0.09 to −0.13).
+  - **H_npo5_kind FAILS on the English clause:** Japanese damages other French facts by
+    0.138 (> 0.05, as predicted), but English does so by 0.035 (not < 0.02).
+  - **The two seeds disagree in the English column.** The Japanese arm relearned with English
+    to 0.452 in seed 42 and 0.523 in seed 1. NPO's seed-to-seed spread is therefore much
+    larger than gradient difference's 0.035. One seed with no gap and one with a large gap
+    is not a replication either way.
+  - **The repair explanation can't be separated here.** The Japanese arm's other French
+    facts recover with every relearn language (0.540 → 0.63–0.69), not only with French
+    data that LEARN re-used.
+  - **Updated reading:** the language effect **does appear under NPO** (clearly in seed 1,
+    only with French relearning in seed 42). Generalisation to NPO is "likely, seed-noisy",
+    not "partial". A third seed would settle it.
+  - Both unlearned models are kept. The mechanism probes on them were submitted as jobs
+    1272180 / 1272181 (descriptive extras).
 - **What it means, provisionally:** Japanese's fragility under gradient difference seems
   to need GD's unbounded loss, which lets the weakly coupled text be crushed. A loss that
   eases off (NPO) reaches the same French depth without the crushing and without the
   fragility. This points to the "loss saturation / over-suppression" candidate as the
   mechanism through which coupling acts: weak coupling plus an unbounded loss gives
   wholesale damage, and wholesale damage is fragile.
+  **(2026-12-06: weakened by NPO seed 1, where Japanese is fragile under NPO too: the
+  unbounded loss is not required.)**
 - **NPO damage pattern:** confirmed at the stop (2.1 nats, against 42–49 under gradient
   difference).
 - **SimNPO:** its push is computed from how unlikely the answer looks *now*. A rendering the
@@ -481,28 +562,30 @@ report explains the mismatch in one paragraph, using panel D.
 
 ## Decisions waiting on you
 
-1. **1c arm:** submit letter-shifted English as registered? And add English paraphrases as
-   a labelled amendment?
-2. **Retain-language confound** (`mechanism_candidates.md` #4): add one arm, Japanese
+1. **LR control for letter-shifted English (optional, ~6 GPU-h a100-80):** gradient
+   difference with the *normal* English set at lr 1.5e-5, stop 0.470. If it stays on the
+   English curve, "high LR makes it fragile" is ruled out for the letter-shifted arm.
+2. **NPO third seed (optional, ~13 h h100-96):** seeds 42 and 1 disagree in the English
+   relearn column. A third seed (fr + en relearn only, ~8 h) would settle it.
+3. **If Japanese seed 3 never crosses the truth-ratio level** (it is at 0.799 vs 0.8276 at
+   epoch 32): the registered rule keeps the model and computes ρ1 only. Should we then add a
+   P(gold)-stopped Japanese seed-3 arm (stop 0.470, kept), so P2/P3 can still be tested?
+4. **Retain-language confound** (`mechanism_candidates.md` #4): add one arm, Japanese
    forget with French retain?
-3. **Regularizer:** OK the cap at 1.25× and a 1 h smoke test, then the Japanese arm only?
-   NPO-Japanese makes this lower priority.
-4. **Gemma:** accept the licence if comments 4/9 should be done.
-5. **Slide 15 wording:** still open from earlier.
+5. **Regularizer:** OK the cap at 1.25× and a 1 h smoke test, then the Japanese arm only?
+   Lower priority now.
+6. **Gemma:** parked by you.
 
-## Jobs in flight (2026-12-05 evening)
+## Jobs (2026-12-06, 23:00)
 
 | Job | What | Card | State |
 |---|---|---|---|
-| 1261942 | Hindi arm (§B4) | a100-80 | ✅ done |
-| 1263734 | Coupling scores for the 1c sets (§B1) | h200-141 | ✅ done |
-| 1263714 | NPO Japanese at 0.500 (§C1) | h100-96 | ✅ done |
-| 1263715 | NPO English at 0.500 (§C1) | h100-96 | ✅ done 21:33 (0.490 / 0.444) |
-| 1265538 | NPO Japanese, seed 1, relearn in all 5 languages, weights kept (`npo_five_relearn`) | h100-96 | pending, est. start 07:25 (06 Dec), ~6.5 h |
-| 1265539 | NPO English, seed 1, same design, after 1265538 | h100-96 | waiting on 1265538, ~6 h |
-| 1266561 | 1c fallback: letter-shifted English at lr 1.5e-5 (the 5e-6 run was at P(gold) 0.621 at epoch 34 of 50, cannot reach 0.470; `en_shift_fallback`) | a100-80 | after 1264923, ~6–10 h |
-| 1265661 | 1c amendment: reworded English (`en_para`, coupling 0.267), separates mechanism B from C (`en_para_amendment_1c`) | a100-80 | after 1266561 (re-pointed), ~6.5–9.5 h |
-| 1266558 | Smoke test of the mechanism probe script (stand-ins fr_retain / fr_ft; `mechanism_probe_impl`) | h200-141 | queued, est. start ~03:48, <1 h |
-| 1265662 | Gradient difference Japanese, seed 3, unlearned + English-relearned models kept (`gd_kept_mechanism`) | a100-80 | after 1265661, ~9.5 h |
-| 1265663 | Gradient difference English, seed 3, same | a100-80 | after 1265662, ~6.5 h |
-| 1264923 | **1c arm: letter-shifted English** (`en_shift`, gradient difference, stop 0.470; §B1) | a100-80 | submitted ~21:20, est. start 22:24, ~8 h |
+| 1264923 | 1c: letter-shifted English, lr 5e-6 (§B1) | a100-80 | ✅ done: did **not** reach 0.470 (0.601 at epoch 50) |
+| 1266561 | 1c fallback: letter-shifted English, lr 1.5e-5 (`en_shift_fallback`) | a100-80 | ✅ done: stop 0.421, relearned 0.677 / 0.625 (Japanese side) |
+| 1265661 | 1c amendment: paraphrased English (`en_para`) | a100-80 | ✅ done: stop 0.406, relearned 0.600 / 0.579 (Japanese side) |
+| 1265538 | NPO Japanese, seed 1, 5 relearn languages, kept (`npo_five_relearn`) | h100-96 | ✅ done |
+| 1265539 | NPO English, seed 1, same | h100-96 | ✅ done (H_npo5_gap holds 4/4) |
+| 1266558 | Smoke test of the mechanism probe script | h200-141 | ✅ done in 5 min, ρ3 = 1.000 as required |
+| 1272180 / 1272181 | Mechanism probes on the kept NPO seed-1 models (ja / en) | h200-141 | submitted 23:10 |
+| 1265662 | Gradient difference Japanese, seed 3, kept (`gd_kept_mechanism`) | a100-80 | running, epoch 32: TR 0.799 (needs 0.8276) |
+| 1265663 | Gradient difference English, seed 3, kept | a100-80 | after 1265662, ~6.5 h |
