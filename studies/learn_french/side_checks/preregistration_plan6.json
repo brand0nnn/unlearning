@@ -530,5 +530,46 @@
   "seed_comparison": "seed 42 (h100) gap fr +0.081, en +0.008; seed 1 fr +0.127, en +0.156. The seeds disagree in the English column (the ja arm's en-relearn value 0.452 vs 0.523), so NPO's seed spread is larger than gradient difference's 0.035.",
   "repair_note": "The ja arm's other-French-facts score recovers in every relearn column (0.540 -> 0.630-0.690), not only with French (LEARN-reused) data, so 'French data repairs French damage' cannot be separated from release of suppression with these runs.",
   "kept": "both unlearned models kept (KEEP_CKPT=1); mechanism probes submitted 2026-12-06 ~23:10 as jobs 1272180 (ja) and 1272181 (en), descriptive per gd_kept_mechanism."
+ },
+ "results_mechanism_npo_s1": {
+  "recorded": "2026-12-06 ~23:45. Jobs 1272180 (ja) / 1272181 (en), h200, ~5 min each. DESCRIPTIVE extra of gd_kept_mechanism (not the registered GD test); no theta_r kept, so no rho3.",
+  "values": {
+   "rho1": {
+    "en": 0.007137225411970549,
+    "ja": 0.0011882536553803724
+   },
+   "rho1_linear_ratio": {
+    "en": 0.5534947027950028,
+    "ja": 0.1987386394317194
+   },
+   "rho2_fr": {
+    "en": 0.012428055413902829,
+    "ja": 0.015335853112126036
+   },
+   "rho2_en": {
+    "en": 0.004799579874887453,
+    "ja": 0.001516204917946536
+   },
+   "g_align_fr": {
+    "en": -0.19711803587879465,
+    "ja": 0.21400288276188423
+   },
+   "g_align_en": {
+    "en": 0.036982007668387495,
+    "ja": 0.08122861629892673
+   },
+   "delta_u_rel": {
+    "en": 0.001576200681886633,
+    "ja": 0.003101844545301451
+   }
+  },
+  "directions_vs_family_A": {
+   "P1 rho1 en>ja": "yes (cos 0.0071 vs 0.0012; linear share 0.55 vs 0.20)",
+   "P2 rho2_fr ja>en": "yes (0.0153 vs 0.0124)",
+   "P2 rho2_en ja>en": "no (0.0015 vs 0.0048)",
+   "g_align_fr": "ja +0.21, en -0.20: one French relearn step raises the forgotten fact on the ja model and lowers it on the en model (matches relearned +0.077 vs -0.046)",
+   "g_align_en": "ja +0.08, en +0.04"
+  },
+  "files": "side_checks/results/plan3/mechanism/npo_{en,ja}_s1.json"
  }
 }

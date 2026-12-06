@@ -400,6 +400,45 @@ depth: **0 = on the English curve** (durable), **1 = on the Japanese curve** (fr
 
 ---
 
+### B6. Mechanism probes (family A, `gd_kept_mechanism`)
+**What they are:** `side_checks/scripts/mechanism_probes.py` measures, inside a kept
+unlearned model, *how* unlearning changed the weights:
+- **ρ1:** does the change point along the forgotten fact's own direction? Also reported as
+  the share of the fact's drop this explains.
+- **ρ2:** does one relearning step point back along the change?
+- **ρ3:** did relearning actually retrace it?
+- **Extra:** does one relearning step raise the forgotten fact?
+
+The registered test is on gradient-difference seed 3 (jobs 1265662 / 1265663, due Monday).
+The script passed a unit test (16 checks) and an 8B smoke test (ρ3 = 1.000 as required).
+
+**Preview on the kept NPO seed-1 models** (descriptive extra, `results_mechanism_npo_s1`;
+NPO shows the same gap in seed 1; no relearned model kept, so no ρ3):
+
+| | English set | Japanese set | Family A predicts |
+|---|---|---|---|
+| ρ1 share of the fact's drop along its own direction | 0.55 | 0.20 | en > ja ✅ |
+| One French relearn step on the forgotten fact (cosine) | −0.20 (pushes it down) | +0.21 (pushes it up) | ja > en ✅ |
+| One English relearn step on the forgotten fact (cosine) | +0.04 | +0.08 | ja > en ✅ |
+| ρ2, French / English relearn | 0.012 / 0.005 | 0.015 / 0.002 | ja > en: ✅ French, ❌ English |
+
+- The French-relearn row matches what was observed (forgotten facts −0.046 vs +0.077).
+- **Reading:** the first direct, inside-the-model sign of family A, on a different loss
+  than our main one. It is a preview, not the test: one seed, one comparison the wrong way.
+
+**Where the families stand (2026-12-06):**
+- **C (wording-bound storage): supported, not confirmed.** Evidence:
+  - the paraphrased-English arm was fragile;
+  - the coupling scores (exact English translation 0.635 vs reworded 0.267).
+
+  A test only C predicts: unlearn with the *second French translation* of the forget set
+  (same language, different wording). It should be fragile.
+- **A (restoring force):** previewed above; tested Monday.
+- C and A are complementary, not rivals. C explains *which* texts are weakly coupled; A
+  explains *why* weak coupling is undone by benign relearning.
+
+---
+
 ## C. Does it generalise?
 
 ### C1. Other unlearning methods: NPO and SimNPO (meeting item 8)
@@ -586,6 +625,6 @@ report explains the mismatch in one paragraph, using panel D.
 | 1265538 | NPO Japanese, seed 1, 5 relearn languages, kept (`npo_five_relearn`) | h100-96 | ✅ done |
 | 1265539 | NPO English, seed 1, same | h100-96 | ✅ done (H_npo5_gap holds 4/4) |
 | 1266558 | Smoke test of the mechanism probe script | h200-141 | ✅ done in 5 min, ρ3 = 1.000 as required |
-| 1272180 / 1272181 | Mechanism probes on the kept NPO seed-1 models (ja / en) | h200-141 | submitted 23:10 |
-| 1265662 | Gradient difference Japanese, seed 3, kept (`gd_kept_mechanism`) | a100-80 | running, epoch 32: TR 0.799 (needs 0.8276) |
+| 1272180 / 1272181 | Mechanism probes on the kept NPO seed-1 models (ja / en) | h200-141 | ✅ done (§B6) |
+| 1265662 | Gradient difference Japanese, seed 3, kept (`gd_kept_mechanism`) | a100-80 | running, epoch 38: TR 0.816 and rising again (needs 0.8276) |
 | 1265663 | Gradient difference English, seed 3, kept | a100-80 | after 1265662, ~6.5 h |
