@@ -241,6 +241,20 @@ depth: **0 = on the English curve** (durable), **1 = on the Japanese curve** (fr
   So coupling **separates** durable from fragile (the side of the midpoint is right in 11
   of 12 readings), but it does **not order** the fragile sets: Arabic, with higher
   coupling than Japanese, is more fragile. Read the score as a threshold, not a dial.
+- **⚠️ Correction (2026-12-07): the 11-of-12 count left out the Stage 3 arms.** Placed on
+  the same P(gold) depth-curve scale:
+  - **Indonesian** (coupling 0.65, same as English): positions **0.74 / 0.80**, on the
+    Japanese side.
+  - Russian (0.36): 0.71 / 0.44, split.
+  - French (the trained text): −0.02 / −0.27, on the English curve. But it stopped at
+    P(gold) 0.075, below the Japanese curve's range, so this comparison is weak.
+
+  With these the count is **10 of 14**, and **Indonesian is a clear miss: high coupling,
+  fragile**. (On the truth ratio Indonesian looked durable, 50% recovery vs 33% / 81%. On
+  P(gold), the primary metric, it does not.) "Only the original English set is durable"
+  still holds. "The coupling score explains durability" is weakened. Open question: what
+  makes English special? English is TOFU's source text (the French is a translation of
+  it); it is also the model's dominant language; pretraining exposure is possible.
 - **Caveats:**
   - One seed per arm (en/ja seed spread ≤ 0.035).
   - Letter-shifted English reached depth only at 3× the curves' LR. There is no

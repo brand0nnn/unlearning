@@ -4,6 +4,10 @@
 English or Indonesian, and fragilely when unlearned via Japanese, Arabic or romaji. Fragile
 means benign relearning brings it back.
 
+**Correction 2026-12-07:** on P(gold) depth curves (the primary metric) Indonesian is on the
+*Japanese* side (positions 0.74 / 0.80) despite English-level coupling (0.65). "Durable via
+Indonesian" held only on the truth ratio. See `results_overview.md` §B1.
+
 This note asks whether coupling is the only candidate explanation, and lists the others
 worth testing. Sources: local `papers/` plus a web search (links at the end). It extends
 `novelty_check_coupling.md`.
