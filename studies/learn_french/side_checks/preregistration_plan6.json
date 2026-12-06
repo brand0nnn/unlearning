@@ -571,5 +571,32 @@
    "g_align_en": "ja +0.08, en +0.04"
   },
   "files": "side_checks/results/plan3/mechanism/npo_{en,ja}_s1.json"
+ },
+ "mechanism_round2": {
+  "recorded": "2026-12-07 ~00:40, BEFORE any of these runs is submitted. The user asked to run whatever tests are needed to settle the mechanism.",
+  "why": "Family A (restoring force) is the leading account and its registered test (gd_kept_mechanism, GD seed 3 en/ja) only contrasts two LANGUAGES. The decisive contrast holds the language fixed: English vs paraphrased English (en_para) use the SAME English retain set (unlearn_epochs.py VARIANTS: enpara retain = retain99_en) and differ only in the forget wording, yet en is durable and en_para fragile (seed 42: +0.076 / +0.083 above the en curve). If A is the mechanism, the inside-the-model signature must separate en from en_para too. Indonesian (coupling 0.65 = English) is the open case: seed 42 relearned +0.049 / +0.051 above the en curve where the whole en-ja gap is 0.066 / 0.064 (1.4x the 0.035 seed spread).",
+  "zero_gpu_checks_done_first": {
+   "retain_confound": "ruled out for en vs en_para (identical retain set)",
+   "pretraining_exposure": "unlikely: never-taught model's mean answer log p per token is -2.27 for the English forget answers vs -2.25 for their French translations (coupling/scores.json forward_fr_retain); memorised English TOFU would make English far higher",
+   "noise_audit": "distance above the en curve, fr / en column (ja-en gap): id +0.049/+0.051 (0.066/0.064); ru +0.085/+0.043 (0.120/0.096); ar +0.132/+0.104; romaji +0.093/+0.061; hi +0.078/+0.028; en_para +0.076/+0.083; en_shift +0.146/+0.122"
+  },
+  "runs": {
+   "en_para_s3": "env STOP_PGOLD=0.470 SEED=3 KEEP_CKPT=1 KEEP_RELEARN=en sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch enpara 5.0e-6 (same recipe as seed 42, relearn fr en)",
+   "id_s3": "env SEED=3 KEEP_CKPT=1 sbatch --gres=gpu:h100-96:1 --dependency=afterany:<en_para_s3> plan3_arm.sbatch id 5.0e-6 (TR stop 0.8276 like the GD seed-3 en/ja pair and Stage 3; relearn fr en; relearned models not kept, for disk)",
+   "probes": "mechanism_probe.sbatch on every kept model as it appears (h200): gd_en_s3, gd_ja_s3 (registered), enpara_s3 (+theta_r), id_s3"
+  },
+  "predictions": {
+   "R_enpara": "Replication: en_para seed 3 relearns > 0.035 above the en depth curve in both columns.",
+   "R_id": "Two-sided, no direction predicted: DURABLE if within 0.035 of the en curve in both columns, FRAGILE if > 0.035 above it in both, else MIXED. (Coupling predicts durable; the seed-42 P(gold) reading leans fragile.)",
+   "A_same_language": "Family A: rho1 linear share(en_s3) > rho1 linear share(en_para_s3); g_align_fr(en_para_s3) > g_align_fr(en_s3); rho2_fr and rho2_en: en_para_s3 > en_s3; rho3(en_para_s3) > rho3(en_s3).",
+   "A_tracks_durability": "Across the four seed-3 GD models, the rho1 linear share of every arm that relearns on the English side (within 0.035 of the en curve in both columns) exceeds that of every arm that relearns > 0.035 above it in both columns."
+  },
+  "verdict": "A CONFIRMED (at this scale) if gd_kept_mechanism P1-P3 hold AND A_same_language holds in >= 4 of its 5 comparisons AND A_tracks_durability holds. A REJECTED if en_para_s3 is fragile (R_enpara holds) but its probe signature matches English (A_same_language holds in <= 1 of 5). Otherwise PARTIAL. Directions only; no statistical test of our own.",
+  "caveats": [
+   "h100 vs the a100 depth curves (as for the NPO arms)",
+   "one more seed per arm",
+   "disk ~385 of ~400 GB at peak unless the NPO seed-1 kept models (32 GB, probes done) are deleted (needs the user's OK)"
+  ],
+  "after": "If A is confirmed: a mechanism-derived fix (unlearn Japanese only along directions that benign relearning does not move) as the confirming intervention; designed and pre-registered after the probes."
  }
 }

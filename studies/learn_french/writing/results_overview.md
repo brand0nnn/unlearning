@@ -249,8 +249,10 @@ depth: **0 = on the English curve** (durable), **1 = on the Japanese curve** (fr
   - French (the trained text): −0.02 / −0.27, on the English curve. But it stopped at
     P(gold) 0.075, below the Japanese curve's range, so this comparison is weak.
 
-  With these the count is **10 of 14**, and **Indonesian is a clear miss: high coupling,
-  fragile**. (On the truth ratio Indonesian looked durable, 50% recovery vs 33% / 81%. On
+  With these the count is **10 of 14**. **Indonesian leans the wrong way**: high coupling,
+  yet it relearns **+0.049 / +0.051 above the English curve**. But the whole en–ja gap at its
+  depth is only 0.066 / 0.064 and seed spread is 0.035, so one seed cannot place it; a
+  second seed is pre-registered (`mechanism_round2`). (On the truth ratio Indonesian looked durable, 50% recovery vs 33% / 81%. On
   P(gold), the primary metric, it does not.) "Only the original English set is durable"
   still holds. "The coupling score explains durability" is weakened. Open question: what
   makes English special? English is TOFU's source text (the French is a translation of
