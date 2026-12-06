@@ -15,6 +15,7 @@
 30_coupling_1c.png               1c: letter-shifted and paraphrased English on the depth curves,
                                  and every GD set's relearned position vs its carry-over.
 31_npo_five_relearn.png          NPO seed 1, both arms relearned in all five languages.
+32_npo_behaviour.png             Recovery under NPO vs gradient difference at the same depth.
 26_layer_profile.png             Comment (6): per-layer change relative to the mean, the
                                  quantity the layer-balance regularizer caps, for en, ja and
                                  the Experiment D run.
@@ -642,6 +643,61 @@ def fig_npo_five(pts):
     save(fig, "31_npo_five_relearn.png")
 
 
+# ---- 32 ------------------------------------------------------------------------------
+NPO32 = [("en", "s42*", "ulen_s42_lr1p0e-05_pg0p470_npo"),
+         ("en", "s42", "ulen_s42_lr1p0e-05_pg0p500_npo"),
+         ("en", "s1", "ulen_s1_lr1p0e-05_pg0p500_npo"),
+         ("ja", "s42", "ulja_s42_lr2p0e-05_pg0p500_npo"),
+         ("ja", "s1", "ulja_s1_lr2p0e-05_pg0p500_npo")]
+
+
+def fig_npo_behaviour(pts):
+    """32: recovery (relearned - stop) under GD (depth curve at each NPO stop) vs NPO."""
+    def rel(stem, rl):
+        suf = "_langfr" if rl == "fr" else ""
+        return json.load(open(P.P3 / "relearn" / f"relearn_{stem}_via_retain{suf}_ep3.json"))[
+            "summary"]["prob_mean"]
+    fig, axs = plt.subplots(1, 2, figsize=(12, 4.8), sharey=True)
+    shift = []
+    for ax, rl, name in zip(axs, ("fr", "en"), ("French", "English")):
+        ax.axhline(0, color=INK, lw=1)
+        for xi, lg in enumerate(("en", "ja")):
+            runs = [(lab, stem) for l, lab, stem in NPO32 if l == lg]
+            for k, (lab, stem) in enumerate(runs):
+                x = json.load(open(P.P3 / "measure" / f"{stem}.json"))["summary"]["prob_mean"]
+                gd = at(pts, lg, rl, x) - x
+                npo = rel(stem, rl) - x
+                shift.append(npo - gd)
+                xx = xi + (k - (len(runs) - 1) / 2) * 0.22
+                ax.annotate("", (xx, npo), xytext=(xx, gd),
+                            arrowprops=dict(arrowstyle="-|>", color=GRAY, lw=1.2,
+                                            shrinkA=5, shrinkB=6))
+                ax.scatter(xx, gd, s=60, marker="s", color=ARM[lg], alpha=0.45,
+                           edgecolor=SURFACE, lw=1.5, zorder=3)
+                ax.scatter(xx, npo, s=80, color=ARM[lg], edgecolor=SURFACE, lw=1.5, zorder=3)
+                ax.annotate(lab, (xx, npo), xytext=(0, -12), textcoords="offset points",
+                            fontsize=7.5, color=MUTED, ha="center", va="top")
+        ax.set_xticks([0, 1], ["English set", "Japanese set"])
+        ax.set_xlim(-0.55, 1.45)
+        ax.set_ylim(-0.16, 0.16)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_title(f"{'AB'[rl == 'en']}  {name} relearn", loc="left", fontsize=10)
+    axs[0].set_ylabel("recovery = relearned minus stop P(gold)\n(above 0: fact comes back)")
+    axs[0].legend(handles=[
+        plt.Line2D([], [], color=GRAY, marker="s", alpha=0.6, lw=0,
+                   label="gradient difference at the same depth"),
+        plt.Line2D([], [], color=GRAY, marker="o", lw=0, label="NPO run (seed)")],
+        fontsize=8, loc="lower left")
+    title(fig, f"Under NPO every arm recovers less than under gradient difference "
+               f"({min(shift):+.2f} to {max(shift):+.2f}); the English set never recovers",
+          "Square: gradient difference read off the a100 en/ja depth curves at the NPO run's stop depth. "
+          "Arrow to dot: the NPO run (h100, stop ~0.50; * = a100, stop 0.470).\nJapanese still recovers "
+          "more than English in 3 of 4 seed x column readings (seed 42 English column: +0.004). "
+          "Single seed per point.")
+    fig.tight_layout(rect=[0, 0, 1, 0.84])
+    save(fig, "32_npo_behaviour.png")
+
+
 def main():
     pts = DC.load()
     fig_new_sets(pts)
@@ -652,6 +708,7 @@ def main():
     fig_npo_pair(pts)
     fig_coupling_1c(pts)
     fig_npo_five(pts)
+    fig_npo_behaviour(pts)
 
 
 if __name__ == "__main__":

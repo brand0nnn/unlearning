@@ -456,6 +456,53 @@ NPO shows the same gap in seed 1; no relearned model kept, so no ρ3):
 ## C. Does it generalise?
 
 ### C1. Other unlearning methods: NPO and SimNPO (meeting item 8)
+
+**NPO in one place (2026-12-07; Figure 32).** All five NPO runs, each compared with gradient
+difference at the same depth. Recovery = relearned minus stop P(gold); above 0 means the
+fact comes back.
+
+![npo behaviour](../figures/side_checks/32_npo_behaviour.png)
+
+| Run (stop P(gold)) | NPO recovery fr / en relearn | GD at the same depth fr / en | Other French facts lost |
+|---|---|---|---|
+| English set, s42, A100 (0.467) | −0.051 / −0.128 | +0.089 / +0.056 | 0.027 |
+| English set, s42 (0.491) | −0.001 / −0.047 | +0.078 / +0.043 | 0.006 |
+| English set, s1 (0.496) | −0.046 / −0.129 | +0.076 / +0.041 | 0.035 |
+| Japanese set, s42 (0.495) | +0.076 / −0.043 | +0.134 / +0.098 | 0.155 |
+| Japanese set, s1 (0.500) | +0.077 / +0.023 | +0.129 / +0.093 | 0.138 |
+
+**What is established (consistent across every NPO run):**
+1. **NPO is more durable overall.** Every arm recovers 0.05–0.18 less than under gradient
+   difference at the same depth. This matches the literature (arXiv 2608.25429: NPO
+   recovers about half as much as GD under retain-only relearning on TOFU).
+2. **English-set NPO never recovers.** In all 3 runs benign relearning pushes the
+   forgotten facts *further down* (−0.001 to −0.129), most with English relearning. Under
+   gradient difference the same arm recovers a little (+0.04 to +0.09).
+3. **The kind of forgetting differs from gradient difference:**
+   - NPO-Japanese barely damages its own Japanese text (near-certain tokens lose 2 nats,
+     against ~50 under GD), but damages other French facts broadly (0.14–0.16).
+   - NPO-English is selective (0.006–0.035).
+   - NPO-Japanese also needed twice English's LR to reach depth, and could not reach 0.470.
+
+**What is the same as gradient difference:** Japanese-set unlearning recovers more than
+English-set unlearning, in 3 of 4 seed × column readings:
+- French column: s42 +0.077, s1 +0.123;
+- English column: s1 +0.152, but s42 only +0.004.
+
+**So it is not completely different behaviour.** NPO shifts every arm **down**: more
+durable overall, and English-set forgetting even deepens under relearning. But the
+**ordering between unlearning languages survives**. The language effect sits on top of a
+method effect.
+
+**Not yet established:**
+- whether the English-column gap is reliable (seeds disagree; a third seed, `npo_seed2`,
+  is queued: jobs 1272939 → 1272940);
+- why NPO-English keeps forgetting during relearning (open; not tested);
+- the card difference (H100 NPO vs A100 GD curves) adds some uncertainty to the
+  GD-vs-NPO size, though not to the within-NPO comparison.
+
+---
+
 **Figure:** `25_methods.png` (new)
 
 ![methods](../figures/side_checks/25_methods.png)
@@ -629,7 +676,7 @@ report explains the mismatch in one paragraph, using panel D.
    Lower priority now.
 6. **Gemma:** parked by you.
 
-## Jobs (2026-12-06, 23:00)
+## Jobs (2026-12-07, 00:50)
 
 | Job | What | Card | State |
 |---|---|---|---|
@@ -642,3 +689,6 @@ report explains the mismatch in one paragraph, using panel D.
 | 1272180 / 1272181 | Mechanism probes on the kept NPO seed-1 models (ja / en) | h200-141 | ✅ done (§B6) |
 | 1265662 | Gradient difference Japanese, seed 3, kept (`gd_kept_mechanism`) | a100-80 | running, epoch 38: TR 0.816 and rising again (needs 0.8276) |
 | 1265663 | Gradient difference English, seed 3, kept | a100-80 | after 1265662, ~6.5 h |
+| 1272926 | Paraphrased English, seed 3, kept (`mechanism_round2`: same-language A test) | h100-96 | queued 00:28, ~6.5 h |
+| 1272927 | Indonesian, seed 3, unlearned model kept (`mechanism_round2`) | h100-96 | after 1272926, ~6.5 h |
+| 1272939 / 1272940 | NPO seed 2, Japanese then English, fr + en relearn (`npo_seed2`) | h100-96 | after 1272927, ~4 h each |
