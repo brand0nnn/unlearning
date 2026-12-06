@@ -597,6 +597,22 @@
    "one more seed per arm",
    "disk ~385 of ~400 GB at peak unless the NPO seed-1 kept models (32 GB, probes done) are deleted (needs the user's OK)"
   ],
-  "after": "If A is confirmed: a mechanism-derived fix (unlearn Japanese only along directions that benign relearning does not move) as the confirming intervention; designed and pre-registered after the probes."
+  "after": "If A is confirmed: a mechanism-derived fix (unlearn Japanese only along directions that benign relearning does not move) as the confirming intervention; designed and pre-registered after the probes.",
+  "submitted": {
+   "en_para_s3": "job 1272926 (h100-96)",
+   "id_s3": "job 1272927 (h100-96), afterany:1272926",
+   "when": "2026-12-07 00:28"
+  }
+ },
+ "npo_seed2": {
+  "recorded": "2026-12-07 ~00:45, before submission; user asked to run what is needed.",
+  "why": "NPO seeds disagree in the English relearn column (seed 42 gap +0.008, seed 1 +0.156). A third seed decides whether the language effect under NPO is reliable.",
+  "runs": "env METHOD=npo STOP_PGOLD=0.500 SEED=2 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch ja 2.0e-5 'fr en', then the same for en at 1.0e-5 (afterany). Same recipe as seeds 42/1 (h100-96). Models not kept (disk).",
+  "predictions": {
+   "H_npo_s2_gap": "ja - en relearned P(gold) > 0.035 in BOTH the fr and en columns.",
+   "H_npo_s2_en_no_recovery": "the en arm's relearned P(gold) <= its stop + 0.02 in both columns (seen in all three earlier NPO-en runs)."
+  },
+  "combined_reading": "Language effect under NPO RELIABLE if H_npo_s2_gap holds (then the gap holds in both columns in 2 of 3 seeds and in the French column in 3 of 3); UNRELIABLE in the English column if seed 2 shows <= 0.035 there; otherwise as observed.",
+  "no_reach": "no retry if an arm does not reach 0.500 (as for seed 1)."
  }
 }
