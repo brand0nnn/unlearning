@@ -737,5 +737,30 @@
    },
    "reading": "French column: the order by pull equals the order by recovery (10 of 10 pairs). English column: one swap (reworded English vs Indonesian), 9 of 10 pairs. Recovery is raw (not depth-matched; stops 0.409-0.500). To be confirmed on the Japanese seed-3 P(gold)-stopped model (job 1275338) as an out-of-sample point."
   }
+ },
+ "enshuf_arm": {
+  "recorded": "2026-12-08 ~02:30, BEFORE the carry-over gate or the arm is run. User asked for it after the 2026-12-08 supervisor comments (action item 1: a perturbation that keeps structure but removes the sentence).",
+  "why": "Reworded English (en_para) shows that changing the WORDS of the English answer makes unlearning fragile. Letter-shifted English changed every token and needed 3x the LR. Shuffled English keeps every word (and ~every token: 39 answer tokens on average, as English) of the durable English set and destroys only the order. It separates 'the bag of words couples to the learned fact' from 'the sentence couples to it'.",
+  "set": "side_checks/probes/forget01_en_shuf.json, make_coupling_variants.py --only enshuf: each English forget answer's whitespace words shuffled with seed 1000+row (trailing . ! ? kept at the end; 40/40 answers changed); question unchanged. Unlearning retain term: retain99_en UNCHANGED (as en_para), so vs the English arm only the forget-answer word order differs. Coupling control rows (retain_rows) shuffled the same way.",
+  "runs": {
+   "gate": "CONTRAST=1 ONLY=en,en_shuf TAG=enshuf sbatch 26_coupling_scores.sbatch -> results/coupling/scores_contrast_enshuf.json (carry-over + contrast gradient alignment).",
+   "arm": "env STOP_PGOLD=0.470 sbatch plan3_arm.sbatch enshuf 5.0e-6 (seed 42, gradient difference, a100-80, relearn fr en; the seed-42 en_para recipe; read against the seed-42 depth curves). Models not kept.",
+   "gate_is_not_blocking": "Submitted together (overnight). Unlike 1c, both outcomes of the arm are informative whatever the gate says; the gate decides only which reading below applies."
+  },
+  "predictions": {
+   "R_enshuf": "Two-sided, no direction predicted: DURABLE if relearned P(gold) is within 0.035 of the en depth curve at its stop in BOTH columns; FRAGILE if > 0.035 above it in both; else MIXED.",
+   "score_prediction": "Coupling account: if carry-over(en_shuf) <= carry-over(en) - 0.224 (half the en-ja gap, the 1c gate rule; i.e. <= 0.411) the score predicts FRAGILE, otherwise DURABLE. Scored as a hit/miss alongside the 7 earlier sets (Fig 37).",
+   "readings": {
+    "durable": "the words (tokens) of the learned sentence are what couples; reworded English was fragile because it changed the words, not because the sentence changed.",
+    "fragile": "the ordered sentence couples, not the bag of words; with en_para, only the (translated) learned sentence itself has given durable unlearning.",
+    "mixed": "reported as observed; one seed."
+   }
+  },
+  "no_reach": "If P(gold) 0.470 is not reached by epoch 50 at 5e-6, the arm is not relearned (script rule). Fallback lr 1.5e-5 (as en_shift) is NOT auto-submitted; it would carry the same LR caveat as en_shift.",
+  "caveats": [
+   "one seed",
+   "shuffled text is ungrammatical, so GD ascent may crush it (as en_shift) -- the per-epoch own-text damage (tokens_*.jsonl) is read alongside",
+   "word-boundary tokens differ slightly from English (a moved first word keeps its capital; punctuation travels with its word)"
+  ]
  }
 }

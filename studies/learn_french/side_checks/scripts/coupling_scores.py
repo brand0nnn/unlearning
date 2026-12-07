@@ -66,7 +66,8 @@ ROMAJI = "ja_romaji"
 # "retain_rows": the same 40 strided retain99 rows transformed the same way (its control).
 # ja_romaji: make_romaji.py. The rest (comment 1c, added 2026-12-05): make_coupling_variants.py.
 VARIANT_FILES = {ROMAJI: "forget01_ja_romaji.json", "en_shift": "forget01_en_shift.json",
-                 "en_para": "forget01_en_para.json", "ja_fr": "forget01_ja_fr.json"}
+                 "en_para": "forget01_en_para.json", "ja_fr": "forget01_ja_fr.json",
+                 "en_shuf": "forget01_en_shuf.json"}
 VARIANTS = list(VARIANT_FILES)
 CONTROLS = {"ctl_retain_fr": "fr", "ctl_retain_ja": "ja"}
 

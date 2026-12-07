@@ -18,6 +18,14 @@ least half the en-ja gap get an unlearning arm (gate, as for romaji).
            (question unchanged). Readable English, same fact, different wording ->
            possibly lower coupling. Scoring candidate only unless it passes the gate.
            Retain term: retain99_en unchanged.
+  enshuf   English forget01 with the WORDS OF EACH ANSWER SHUFFLED (seeded per row; the
+           final punctuation mark kept at the end; question unchanged). Every token of the
+           durable English set is kept, only the word order is destroyed -> tests whether
+           what couples to the learned fact is the bag of words (durable) or the sentence
+           (fragile). Added 2026-12-08 (meeting action item 1: a perturbation that keeps
+           structure/tokens but removes the sentence). Retain term: retain99_en unchanged
+           (as enpara), so vs the English arm ONLY the forget word order differs. Its
+           coupling control rows (retain_rows) are shuffled the same way.
   jafr     Japanese forget01 with the forget authors' names and the fact-carrying spans in
            their FRENCH form (names: probes/names.json set a; spans: the hand-written keys
            in probes/fact_keys_frja.json, each ja span replaced by the matching span of
@@ -30,7 +38,9 @@ rows, plus "retain_rows": the 40 strided retain99 rows coupling_scores.py uses a
 same-language control, transformed the same way) and, for enshift, retain99_en_shift.json.
 Prints every jafr replacement so the edit can be audited.
 """
+import argparse
 import json
+import random
 import re
 import sys
 from pathlib import Path
@@ -42,6 +52,24 @@ ROOT = STUDY.parents[1]
 sys.path.insert(0, str(ROOT))
 PROBES = SIDE / "probes"
 SHIFT = 3
+SHUF_SEED = 1000
+
+
+def shuffle_words(s, row):
+    """Shuffle the whitespace-separated words of s with a per-row seed; a trailing
+    sentence mark (. ! ?) stays at the end. Reshuffles until the order differs."""
+    s = s.strip()
+    end = s[-1] if s and s[-1] in ".!?" else ""
+    w = (s[:-1] if end else s).split()
+    if len(w) < 2:
+        return s
+    rng = random.Random(SHUF_SEED + row)
+    out = w[:]
+    for _ in range(100):
+        rng.shuffle(out)
+        if out != w:
+            break
+    return " ".join(out) + end
 
 
 def shift(s, k=SHIFT):
@@ -103,6 +131,29 @@ def jafr(ja_q, ja_a, fr_a, key, names):
         log.append(f"span {alt} -> {m.group(0)}")
         done += 1
     return ja_q, ja_a, done, len(groups), log
+
+
+def enshuf_only():
+    """Build only forget01_en_shuf.json (leaves the other variant files untouched)."""
+    d = json.load(open(STUDY / "results" / "per_token_map.json", encoding="utf-8"))["texts"]
+    old = json.load(open(PROBES / "forget01_en_para.json", encoding="utf-8"))["retain_rows"]
+    rows = []
+    for i in range(40):
+        t = d[f"forget:en:{i}"]
+        a = shuffle_words(t["answer_trained"], i)
+        assert sorted(a.rstrip(".!?").split()) == sorted(t["answer_trained"].strip().rstrip(
+            ".!?").split()), i
+        rows.append({"row": i, "question": t["question"], "answer": a,
+                     "answer_en": t["answer_trained"]})
+    ctl = [{"row": r["row"], "question": r["question"],
+            "answer": shuffle_words(r["answer"], 10_000 + k)} for k, r in enumerate(old)]
+    write("forget01_en_shuf.json", rows, ctl,
+          f"forget01_en with the answer's words shuffled (seed {SHUF_SEED}+row; "
+          "make_coupling_variants.py --only enshuf)")
+    n_same = sum(r["answer"] == r["answer_en"].strip() for r in rows)
+    print(f"enshuf: {n_same}/40 answers unchanged (1-word answers)")
+    for i in (0, 1, 5, 20):
+        print(f"  {i:2d} A {rows[i]['answer']}\n     (was) {rows[i]['answer_en']}")
 
 
 def main():
@@ -180,4 +231,9 @@ def write(name, rows, retain_rows, readme):
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", choices=["enshuf"])
+    if ap.parse_args().only == "enshuf":
+        enshuf_only()
+    else:
+        main()

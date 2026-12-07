@@ -82,6 +82,7 @@ RESULTS = HERE.parent / "results" / "plan1"
 VARIANTS = {"jaro": ("forget01_ja_romaji.json", "retain99_ja_romaji.json", None),
             "enshift": ("forget01_en_shift.json", "retain99_en_shift.json", None),
             "enpara": ("forget01_en_para.json", None, "en"),
+            "enshuf": ("forget01_en_shuf.json", None, "en"),
             "jafr": ("forget01_ja_fr.json", None, "ja")}
 
 
