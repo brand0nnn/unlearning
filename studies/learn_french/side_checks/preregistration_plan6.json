@@ -825,5 +825,16 @@
    "method_exploratory": "descriptive only (different seeds): NPO vs GD of the same unlearning set on FRAG and dominant share."
   },
   "readings": "If FRAG_text or MCU_text is SUPPORTED, the text effect gets a published mechanism: loosely corresponding text places the edit on channels / directions the relearn data also uses. If neither, account A is not supported in its published forms either. Directions only; one seed per model; no statistical test of our own."
+ },
+ "results_frag_mcu_probe": {
+  "recorded": "2026-12-08, job 1282501 (h200, 4.6 min), results/plan3/mechanism/frag_mcu.json.",
+  "FRAG": "fr / en: gd_en_s3 +0.0028 / -0.0026; enpara_s3 +0.0033 / -0.0030; gd_ja_s3 +0.0048 / -0.0001; id_s3 +0.0021 / -0.0036; npo_en_s1 +0.0007 / -0.0105; npo_ja_s1 -0.0002 / -0.0184. A_f and A_r agree to ~2% in every model (e.g. gd_en 0.118 vs 0.115).",
+  "FRAG_text": "NOT SUPPORTED: 3 of 6 (fr: beats id only; en: beats enpara and id, not ja). Bar was 5 of 6.",
+  "FRAG_reading": "FRAG is ~0 for every model: the French forget facts and the relearn sets drive the same input channels (same TOFU QA genre), so F and R are nearly proportional and the score has nothing to separate. FRAG's mechanism needs forget content that is distinct from the retain data at the channel level; TOFU forget01 vs retain99 is not.",
+  "MCU": "dominant_share_16: gd_en 0.394, enpara 0.434, gd_ja 0.750, id 0.382, npo_en 0.716, npo_ja 0.767; mean-direction share gd_en 0.31, gd_ja 0.68, npo 0.63. Recovery (English relearn) top16 / rest of span / null / all: gd_en 1.12 / 0.64 / 0.70 / 0.84; enpara 0.92 / 0.71 / 0.73 / 0.80; gd_ja 0.85 / 0.66 / 0.73 / 0.81.",
+  "MCU_text": "NOT SUPPORTED: 2 of 3 (Indonesian 0.382 is below English 0.394). Bar was 3 of 3.",
+  "MCU_recovery": "HOLDS 3 of 3: benign relearning undoes the change along the top 16 PCs more than along the rest (replicates the paper's Obs. 3 under retain-only relearning).",
+  "method_exploratory": "Opposite of both published accounts: the more durable NPO models have the HIGHEST dominant share (0.72-0.77) and FRAG ~0.",
+  "overall_reading": "Neither published structure explains the text effect or the method effect here. Relearning undoes ~80-84% of the MLP-output change at the French answer positions in EVERY relearned model, including the durable English one, whose P(gold) does not come back: the energy of the representation change is dominated by a generic shift (largely along the mean direction) that relearning reverses everywhere, and what decides durability sits in a fact-specific part these energy measures do not see. The only internal measure that separates durable from fragile remains the per-fact gradient pull (10 of 10)."
  }
 }
