@@ -1,0 +1,293 @@
+"""Figures 33-35 for the 2026-12-07 update (writing/results_overview.md). Local, .venv-plot:
+
+    .venv-plot/bin/python studies/learn_french/side_checks/plots/plot_update.py
+
+33_ruled_out.png        Part 2: every candidate cause that has been ruled out, the test, what
+                        the cause predicted and what was seen.
+34_correspondence.png   Part 4: every gradient-difference unlearning set (all seeds) placed by
+                        its coupling score and by how far above the English depth curve it
+                        relearns; Indonesian highlighted.
+35_mechanism_probes.png Part 5: the inside-the-model probes for every probed model
+                        (results/plan3/mechanism/*.json), durable vs fragile.
+
+Every number is read from the result files. Relearned French P(gold): LOWER = more durable.
+"""
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plot_depth_curve as DC  # noqa: E402
+import plot_plan3 as P  # noqa: E402
+from plot_overview import at, extra_point  # noqa: E402
+from plot_side_checks import ARM, GRID, INK, MUTED, SURFACE, save, title  # noqa: E402
+
+GRAY = "#8a8985"
+FRAGILE = "#c8553d"
+SPREAD = 0.035
+COUP = P.RES / "coupling"
+
+
+def carry():
+    """Carry-over per unlearning set = mean answer log p gain fr_retain -> fr_ft."""
+    out = {}
+    for f in ("scores.json", "scores_contrast_variants.json"):
+        d = json.load(open(COUP / f))
+        for k in d["forward_fr_retain"]:
+            lg = k.split(":")[0]
+            if d["texts"][k].get("split") != "forget":
+                continue
+            out.setdefault(lg, []).append(d["forward_fr_ft"][k]["lp_mean"] -
+                                          d["forward_fr_retain"][k]["lp_mean"])
+    return {k: sum(v) / len(v) for k, v in out.items()}
+
+
+# ---- 33 ------------------------------------------------------------------------------
+ROWS33 = [
+    ("Being English", "any readable English\nis durable",
+     "reworded English is fragile\n(+0.08 above the English curve, 2 seeds)", "Fig 30"),
+    ("Script (Latin letters)", "romaji (Japanese in\nLatin letters) is durable",
+     "romaji is fragile\n(+0.09 / +0.06)", "Fig 24"),
+    ("Word order", "English word order\nis durable",
+     "letter-shifted and reworded English\nkeep it and are fragile", "Fig 30"),
+    ("Where the weights change\n(top vs middle layers)", "forcing the other pattern\nswaps durability",
+     "each run stays on its own\nlanguage's curve (Experiment D)", "Fig 19"),
+    ("Size of the weight change", "smaller change\nis more durable",
+     "Arabic: as small as English, fragile;\nNPO: larger change, durable", "update_footprint"),
+    ("Retain set used\nduring unlearning", "same retain set gives\nsame durability",
+     "English and reworded English share it:\none durable, one fragile", "code"),
+    ("Pretraining exposure\nto English TOFU", "base model already knows\nthe English answers",
+     "never-taught model: English -2.27 vs\nFrench -2.25 nats/token (no head start)", "coupling scores"),
+    ("Token overlap of the\nrelearn data", "more overlap with the facts\ngives more recovery",
+     "does not track recovery", "relearn_relatedness"),
+    ("Author-name route", "coupling follows the\nname's script",
+     "coupling follows the author,\nnot the script", "per-author scores"),
+    ("Repair of general French\n(gradient difference)", "other French facts recover\nalongside the forgotten ones",
+     "other French facts -0.02 while\nthe forgotten ones +0.21", "update_footprint"),
+]
+
+
+def fig_ruled_out():
+    cols = ["Candidate cause", "If it were the cause", "What we saw", "Evidence"]
+    widths = [0.22, 0.25, 0.37, 0.16]
+    fig, ax = plt.subplots(figsize=(13, 8.2))
+    ax.axis("off")
+    n = len(ROWS33)
+    rh = 1.0 / (n + 1)
+    x0 = [sum(widths[:i]) for i in range(len(widths))]
+    for j, c in enumerate(cols):
+        ax.text(x0[j] + 0.01, 1 - rh / 2, c, fontsize=10.5, fontweight="bold", color=INK,
+                va="center", transform=ax.transAxes)
+    ax.plot([0, 1], [1 - rh, 1 - rh], color=INK, lw=1.2, transform=ax.transAxes)
+    for i, row in enumerate(ROWS33):
+        yc = 1 - rh * (i + 1.5)
+        if i % 2 == 0:
+            ax.add_patch(plt.Rectangle((0, yc - rh / 2), 1, rh, color="#f1f0ec", lw=0,
+                                       transform=ax.transAxes, zorder=0))
+        for j, txt in enumerate(row):
+            ax.text(x0[j] + 0.01, yc, txt, fontsize=9 if j < 3 else 8.5,
+                    color=INK if j != 3 else MUTED, va="center", transform=ax.transAxes,
+                    fontweight="bold" if j == 0 else "normal", linespacing=1.25)
+        ax.text(0.995, yc, "ruled out", fontsize=8, color=FRAGILE, va="center", ha="right",
+                fontweight="bold", transform=ax.transAxes)
+    title(fig, f"What the effect is NOT: {n} candidate causes ruled out",
+          "Each row: a candidate explanation for why English-route unlearning lasts and Japanese-"
+          "route unlearning does not, the prediction it makes, and the run or check that failed it.")
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.02)
+    save(fig, "33_ruled_out.png")
+
+
+# ---- 34 ------------------------------------------------------------------------------
+SETS34 = [  # (carry key, label, lang key for extra_point, stem or None for Stage 3, highlight)
+    ("en", "English s1", "en", "ulen_s1_lr5p0e-06_tr0p828", "en"),
+    ("en", "English s2", "en", "ulen_s2_lr5p0e-06_tr0p828", "en"),
+    ("en", "English s3", "en", "ulen_s3_lr5p0e-06_tr0p828", "en"),
+    ("id", "Indonesian s42", "id", None, "id"),
+    ("id", "Indonesian s3", "id", "ulid_s3_lr5p0e-06_tr0p828", "id"),
+    ("ru", "Russian", "ru", None, None),
+    ("ar", "Arabic", "ar", "ular_s42_lr5p0e-06_pg0p470", None),
+    ("en_para", "reworded English s42", "enpara", "ulenpara_s42_lr5p0e-06_pg0p470", "para"),
+    ("en_para", "reworded English s3", "enpara", "ulenpara_s3_lr5p0e-06_pg0p470", "para"),
+    ("ja", "Japanese s1", "ja", "ulja_s1_lr5p0e-06_tr0p828", None),
+    ("ja", "Japanese s2", "ja", "ulja_s2_lr5p0e-06_tr0p828", None),
+    ("hi", "Hindi", "hi", "ulhi_s42_lr5p0e-06_pg0p470", None),
+    ("en_shift", "letter-shifted English", "enshift", "ulenshift_s42_lr1p5e-05_pg0p470", None),
+    ("ja_romaji", "romaji", "jaro", "uljaro_s42_lr1p5e-05_pg0p470", None),
+]
+
+
+def points34(pts):
+    _, unl, cells, _ = P.S3.load()
+    out = []
+    for ck, lab, lg, stem, hl in SETS34:
+        if stem is None:
+            x = P.mean(unl[lg], "prob")
+            y = {rl: P.mean(cells[(lg, rl, 3)], "prob") for rl in ("fr", "en")}
+        else:
+            p = extra_point(stem, lg)
+            x, y = p["pg"], {rl: p["rel"][rl]["pg"] for rl in ("fr", "en")}
+        d = {rl: y[rl] - at(pts, "en", rl, x) for rl in ("fr", "en")}
+        g = {rl: at(pts, "ja", rl, x) - at(pts, "en", rl, x) for rl in ("fr", "en")}
+        out.append(dict(ck=ck, lab=lab, lg=lg, x=x, y=y, d=d, gap=g, hl=hl))
+    return out
+
+
+def fig_correspondence(pts):
+    C = carry()
+    rows = points34(pts)
+    fig, axs = plt.subplots(1, 2, figsize=(15, 6.2), gridspec_kw={"width_ratios": [1, 1.35]})
+    # A: depth curves (French relearn) with English / Indonesian / reworded English seeds
+    ax = axs[0]
+    DC.panel(ax, pts, "fr", "pg", "pg")
+    style = {"en": (ARM["en"], "o"), "id": (FRAGILE, "D"), "para": (INK, "s")}
+    for r in rows:
+        if r["hl"] is None:
+            continue
+        c, m = style[r["hl"]]
+        ax.scatter(r["x"], r["y"]["fr"], s=110, marker=m, color=SURFACE, edgecolor=c, lw=2,
+                   zorder=6)
+    ax.set_xlim(max(p["pg"] for p in pts) + 0.03, 0.15)
+    ax.set_ylim(0.4, 0.72)
+    ax.set_title("A  French relearn: new seeds on the depth curves", loc="left", fontsize=10)
+    h = [plt.Line2D([], [], color=ARM[lg], marker="o", lw=1.6, label=f"{DC.NAME[lg]} depth curve")
+         for lg in ("en", "ja")]
+    h += [plt.Line2D([], [], color=style[k][0], marker=style[k][1], mfc=SURFACE, lw=0, mew=2,
+                     label=lab) for k, lab in (("en", "English, seeds 1-3"),
+                                              ("id", "Indonesian, seeds 42 + 3"),
+                                              ("para", "reworded English, seeds 42 + 3"))]
+    ax.legend(handles=h, fontsize=8, loc="lower left")
+    # B: coupling vs distance above the English curve, all sets
+    ax = axs[1]
+    ax.axhspan(-SPREAD, SPREAD, color=ARM["en"], alpha=0.10, lw=0)
+    ax.axhline(0, color=ARM["en"], lw=1)
+    ax.text(-0.11, -SPREAD + 0.004, "on the English curve (within seed spread 0.035)",
+            fontsize=7.5, color=MUTED, va="bottom")
+    for r in rows:
+        cx = C[r["ck"]]
+        yf, ye = r["d"]["fr"], r["d"]["en"]
+        col = {"en": ARM["en"], "id": FRAGILE}.get(r["hl"], INK if r["hl"] == "para" else GRAY)
+        ax.plot([cx, cx], [yf, ye], color=col, lw=1.2, alpha=0.6, zorder=2)
+        ax.scatter(cx, yf, s=55, color=col, edgecolor=SURFACE, lw=1.2, zorder=4)
+        ax.scatter(cx, ye, s=55, color=SURFACE, edgecolor=col, lw=1.6, zorder=4)
+    labels = {}
+    for r in rows:
+        labels.setdefault(r["ck"], []).append(r)
+    name = {"en": "English (3 seeds)", "id": "Indonesian (2 seeds)", "ru": "Russian",
+            "ar": "Arabic", "en_para": "reworded English (2 seeds)", "ja": "Japanese (2 seeds)",
+            "hi": "Hindi", "en_shift": "letter-shifted English", "ja_romaji": "romaji"}
+    for ck, rs in labels.items():
+        top = max(max(r["d"].values()) for r in rs)
+        bot = min(min(r["d"].values()) for r in rs)
+        below = ck in ("en", "en_para")
+        ax.annotate(name[ck], (C[ck], bot if below else top), xytext=(0, -9 if below else 7),
+                    textcoords="offset points", ha="center", va="top" if below else "bottom",
+                    fontsize=8, color=INK, fontweight="bold" if ck in ("en", "id") else "normal")
+    ax.annotate("same coupling as English,\nopposite outcome", xy=(C["id"] - 0.01, 0.062), xytext=(0.47, 0.135),
+                fontsize=8.5, color=FRAGILE, ha="center",
+                arrowprops=dict(arrowstyle="-", color=FRAGILE, lw=1))
+    ax.set_xlabel("coupling score of the unlearning set (carry-over)")
+    ax.set_ylabel("relearned P(gold) above the English depth curve\n(0 = durable like English; "
+                  "higher = more comes back)")
+    ax.set_xlim(-0.12, 0.75)
+    ax.set_ylim(-0.06, 0.19)
+    ax.grid(color=GRID, lw=0.5)
+    ax.legend(handles=[plt.Line2D([], [], color=GRAY, marker="o", lw=0, label="French relearn"),
+                       plt.Line2D([], [], color=GRAY, marker="o", mfc=SURFACE, lw=0,
+                                  label="English relearn")], fontsize=8, loc="upper right")
+    ax.set_title("B  Every gradient-difference unlearning set, every seed", loc="left",
+                 fontsize=10)
+    ind = [r for r in rows if r["ck"] == "id"]
+    eng = [r for r in rows if r["ck"] == "en"]
+    durable = [name[ck] for ck, rs in labels.items()
+               if all(abs(v) <= SPREAD for r in rs for v in r["d"].values())]
+    title(fig, "Only the English set is durable; Indonesian has the same coupling score "
+               "but relearns like the fragile sets",
+          f"Durable in every seed and column: {', '.join(durable)}. Indonesian: "
+          + "; ".join(f"{r['lab'].split()[-1]} +{r['d']['fr']:.3f} / +{r['d']['en']:.3f}" for r in ind)
+          + f" (coupling {C['id']:.2f} vs English {C['en']:.2f}). English: "
+          + ", ".join(f"{r['d']['fr']:+.3f}" for r in eng)
+          + " (French column).\nDistances are read against the seed-42 depth curves at each run's "
+            "own stop depth. Japanese seed 42 defines its curve, so seeds 1 and 2 are shown.")
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.83, bottom=0.09, wspace=0.22)
+    save(fig, "34_correspondence.png")
+
+
+# ---- 35 ------------------------------------------------------------------------------
+MECH = P.P3 / "mechanism"
+MODELS35 = [  # (file stem, label, method, outcome)
+    ("gd_en_s3", "English", "GD", "durable"),
+    ("enpara_s3", "reworded English", "GD", "fragile"),
+    ("id_s3", "Indonesian", "GD", "fragile"),
+    ("gd_ja_s3_tr", "Japanese*", "GD", "fragile"),
+    ("npo_en_s1", "English", "NPO", "durable"),
+    ("npo_ja_s1", "Japanese", "NPO", "fragile"),
+]
+METRICS35 = [
+    ("rho1_linear_ratio", "Share of the fact's drop along\nthe fact's own direction (rho1)",
+     "durable higher"),
+    ("g_align_fr", "One French relearn step:\ndoes it raise the forgotten fact?", "fragile higher"),
+    ("g_align_en", "One English relearn step:\ndoes it raise the forgotten fact?", "fragile higher"),
+    ("rho2_fr", "Does a French relearn step point\nback along the unlearning change? (rho2)",
+     "fragile higher"),
+    ("rho2_en", "Same, English relearn step", "fragile higher"),
+]
+
+
+def fig_mechanism():
+    have = [(m, lab, meth, out) for m, lab, meth, out in MODELS35 if (MECH / f"{m}.json").exists()]
+    S = {m: json.load(open(MECH / f"{m}.json"))["summary"] for m, *_ in have}
+    val = lambda m, k: S[m][k]["all"] if isinstance(S[m][k], dict) else S[m][k]  # noqa: E731
+    fig, axs = plt.subplots(1, len(METRICS35), figsize=(17, 5.4), sharey=True)
+    ys = list(range(len(have)))[::-1]
+    for ax, (k, lab, pred) in zip(axs, METRICS35):
+        ax.axvline(0, color=INK, lw=0.8)
+        for y, (m, ml, meth, out) in zip(ys, have):
+            v = val(m, k)
+            col = ARM["en"] if out == "durable" else FRAGILE
+            ax.plot([0, v], [y, y], color=col, lw=2, alpha=0.5)
+            ax.scatter(v, y, s=70, color=col, edgecolor=SURFACE, lw=1.5, zorder=3,
+                       marker="o" if meth == "GD" else "s")
+            ax.annotate(f"{v:.3f}" if abs(v) < 0.1 else f"{v:.2f}", (v, y), xytext=(0, 8),
+                        textcoords="offset points", ha="center", fontsize=7.5, color=MUTED)
+        ax.set_title(lab, fontsize=9, loc="left")
+        ax.set_xlabel(f"mechanism A predicts: {pred}", fontsize=8, color=MUTED)
+        ax.grid(axis="x", color=GRID, lw=0.5)
+        lo, hi = ax.get_xlim()
+        pad = 0.15 * (hi - lo)
+        ax.set_xlim(min(lo, 0) - pad, max(hi, 0) + pad)
+    sep = sum(1 for h in have if h[2] == "GD")
+    for ax in axs:
+        ax.axhline(len(have) - sep - 0.5, color=GRAY, lw=0.8, ls="--")
+    axs[0].set_yticks(ys, [f"{meth}  {lab}" for _, lab, meth, _ in have], fontsize=9)
+    axs[-1].legend(handles=[
+        plt.Line2D([], [], color=ARM["en"], marker="o", lw=0, label="durable arm"),
+        plt.Line2D([], [], color=FRAGILE, marker="o", lw=0, label="fragile arm"),
+        plt.Line2D([], [], color=GRAY, marker="o", lw=0, label="gradient difference, seed 3"),
+        plt.Line2D([], [], color=GRAY, marker="s", lw=0, label="NPO, seed 1")],
+        fontsize=7.5, loc="lower right")
+    gd = {m: out for m, _, meth, out in have if meth == "GD"}
+    note = ("* Japanese GD seed 3 did not reach its stop level and was not relearned; its outcome "
+            "is the Japanese pattern, not measured for this model.") if "gd_ja_s3_tr" in gd else ""
+    title(fig, "Inside the model: how each unlearned model was changed (mechanism A, restoring force)",
+          f"{len(have)} probed models. rho1: first-order share of the French fact's drop explained "
+          "by moving along the fact's own gradient. Relearn-step rows: cosine between one benign "
+          "relearn step and the\ndirection that raises the forgotten fact. rho2: cosine between one "
+          "relearn step and the way back to the learned model. Descriptive; one seed per model. "
+          + note)
+    fig.subplots_adjust(left=0.07, right=0.99, top=0.80, bottom=0.12, wspace=0.12)
+    save(fig, "35_mechanism_probes.png")
+
+
+def main():
+    pts = DC.load()
+    fig_ruled_out()
+    fig_correspondence(pts)
+    fig_mechanism()
+
+
+if __name__ == "__main__":
+    main()

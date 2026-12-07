@@ -88,10 +88,10 @@ time on B.
 |---|---|---|---|---|---|
 | 0 | Headline | 1 min | — | "How durable unlearning is depends on how closely the unlearning text corresponds to the sentence the model learned, not on the language." | — |
 | 1 | **A. It is real** | 2–3 min | Fig 18 (depth curve); mention 3-seed sweep and P(gold) matching | Japanese-route unlearning is less durable at every depth, on 3 seeds and 3 metrics | ✅ closed |
-| 2 | **B1. What it is not** | 2 min | the B2f table + Experiment D | script, word order, layer location, update size, retain set, pretraining exposure: all ruled out | ✅ closed |
+| 2 | **B1. What it is not** | 2 min | **Fig 33** (+ Fig 19 for Experiment D) | script, word order, layer location, update size, retain set, pretraining exposure: all ruled out | ✅ closed |
 | 3 | **B2. The causal test (1c)** | 4 min | **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
-| 4 | **B3. The twist: Indonesian** | 2 min | B2e table | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
-| 5 | **B4. Mechanism** | 4 min | B3 account + B3a table | Restoring force: tightly corresponding text erases the fact along its own directions, which relearning leaves alone. Inside-the-model probes on NPO agree 3 of 4. The registered test (English vs reworded English vs Japanese) is running, with the decision rule written in advance. | 🟡 open: results tonight |
+| 4 | **B3. The twist: Indonesian** | 2 min | **Fig 34** | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
+| 5 | **B4. Mechanism** | 4 min | **Fig 35** (probes; redrawn as each model is probed) | Restoring force: tightly corresponding text erases the fact along its own directions, which relearning leaves alone. Inside-the-model probes on NPO agree 3 of 4. The registered test (English vs reworded English vs Japanese) is running, with the decision rule written in advance. | 🟡 open: results tonight |
 | 6 | **C. NPO** | 3 min | **Fig 32** (+ Fig 31) | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
 | 7 | Next | 2 min | — | mechanism verdict tonight → a mechanism-derived fix → a second model (Gemma, parked) | — |
 
@@ -337,7 +337,10 @@ matches carry-over except that Hindi and Japanese swap.
 
 #### B2e. The Stage 3 sets on the P(gold) scale
 **Status: ✅ CLOSED: answered. Indonesian is fragile on two seeds, so the coupling score
-is not sufficient.**
+is not sufficient.** Figure 34.
+
+![correspondence](../figures/side_checks/34_correspondence.png)
+
 
 The Stage 3 sets were judged on the truth ratio. On the P(gold) depth-curve scale:
 
@@ -363,7 +366,10 @@ The Stage 3 sets were judged on the truth ratio. On the P(gold) depth-curve scal
   Japanese (0.19). Read the score as a threshold, not a dial.
 
 #### B2f. Confound checks (no GPU)
-**Status: ✅ CLOSED: answered (negative).** All ruled out:
+**Status: ✅ CLOSED: answered (negative).** Figure 33. All ruled out:
+
+![ruled out](../figures/side_checks/33_ruled_out.png)
+
 
 | Candidate | Why it is ruled out |
 |---|---|
