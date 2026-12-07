@@ -93,7 +93,7 @@ time on B.
 | 0 | Headline | 1 min | — | "How durable unlearning is depends on how closely the unlearning text corresponds to the sentence the model learned, not on the language." | — |
 | 1 | **A. It is real** | 2–3 min | Fig 18 (depth curve); mention 3-seed sweep and P(gold) matching | Japanese-route unlearning is less durable at every depth, on 3 seeds and 3 metrics | ✅ closed |
 | 2 | **B1. What it is not** | 2 min | **Fig 33** (+ Fig 19 for Experiment D) | script, word order, layer location, update size, retain set, pretraining exposure: all ruled out | ✅ closed |
-| 3 | **B2. The causal test (1c)** | 4 min | **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
+| 3 | **B2. The causal test (1c)** | 4 min | **Fig 36** (what coupling is) then **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
 | 4 | **B3. The twist: Indonesian** | 2 min | **Fig 34** | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
 | 5 | **B4. Mechanism** | 4 min | **Fig 35** | Inside the model: on every fragile model a single benign relearn step already pushes the forgotten fact back up (8 of 8 comparisons, incl. English vs reworded English). The part of our account saying durable unlearning hits the fact's own direction failed under gradient difference. Pre-registered verdict: PARTIAL. Refined account: the unlearning text decides where the suppressed fact sits relative to ordinary QA learning. | 🟡 partial; Japanese model tonight |
 | 6 | **C. NPO** | 3 min | **Fig 32** (+ Fig 31) | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
@@ -292,7 +292,9 @@ In absolute terms the two arms sit **+0.08 / +0.08** (reworded) and **+0.15 / +0
 - No token-level score explains which regime a run is in, which motivated B2b.
 
 #### B2b. Coupling scores
-**Status: ✅ CLOSED.** Figure `23_coupling_scores.png`
+**Status: ✅ CLOSED.** Figure `23_coupling_scores.png`; slide explainer `36_coupling_explainer.png`
+
+![coupling explainer](../figures/side_checks/36_coupling_explainer.png)
 
 ![coupling scores](../figures/side_checks/23_coupling_scores.png)
 

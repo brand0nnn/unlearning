@@ -9,6 +9,7 @@
                         relearns; Indonesian highlighted.
 35_mechanism_probes.png Part 5: the inside-the-model probes for every probed model
                         (results/plan3/mechanism/*.json), durable vs fragile.
+36_coupling_explainer.png  Slide: how the two coupling scores are computed, with values.
 
 Every number is read from the result files. Relearned French P(gold): LOWER = more durable.
 """
@@ -301,7 +302,140 @@ def main():
     fig_ruled_out()
     fig_correspondence(pts)
     fig_mechanism()
+    fig_coupling_explainer()
 
 
 if __name__ == "__main__":
     main()
+
+
+# ---- 36 ------------------------------------------------------------------------------
+def coupling_values():
+    """carry-over and per-fact contrast gradient alignment per unlearning set."""
+    import statistics as st
+    car = carry()
+    al = {}
+    for f in ("scores_contrast.json", "scores_contrast_variants.json"):
+        d = json.load(open(COUP / f))
+        for lg, rows in d["contrast_per_fact"].items():
+            al[lg] = st.mean(r["cos"] for r in rows)
+    return car, al
+
+
+def fig_coupling_explainer():
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Arc
+    car, al = coupling_values()
+    fig = plt.figure(figsize=(16, 9))
+    fig.patch.set_facecolor("white")
+    T = lambda x, y, s, **k: fig.text(x, y, s, **k)  # noqa: E731
+    T(0.03, 0.955, "Coupling: how tightly is an unlearning text tied to the fact the model "
+                   "learned in French?", fontsize=19, color=INK, va="top")
+    T(0.03, 0.905, r"Two scores, both computed on the learned model $\theta_L$ before any "
+                   r"unlearning, over the 40 forget facts.  $\ell$ = the unlearning set's language "
+                   "or form (English, Japanese, reworded English, ...)", fontsize=12, color=MUTED,
+      va="top")
+    fig.add_artist(plt.Line2D([0.5, 0.5], [0.08, 0.86], color=GRID, lw=1.2))
+
+    def box(x, y, w, h, s, fc="#f4f3ef", ec=GRID, fs=10.5, **k):
+        fig.add_artist(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.006,rounding_size=0.01",
+                                      fc=fc, ec=ec, lw=1.2, transform=fig.transFigure))
+        T(x + w / 2, y + h / 2, s, ha="center", va="center", fontsize=fs, color=INK, **k)
+
+    def arrow(p, q, col=GRAY):
+        fig.add_artist(FancyArrowPatch(p, q, transform=fig.transFigure, arrowstyle="-|>",
+                                       mutation_scale=14, color=col, lw=1.4))
+
+    # ---------------- left: carry-over ----------------
+    T(0.03, 0.845, "1   Carry-over", fontsize=16, fontweight="bold", color=INK)
+    T(0.03, 0.805, "Did learning the fact in French make this text more likely too?",
+      fontsize=12, style="italic", color=MUTED)
+    box(0.03, 0.605, 0.135, 0.155, "forget answer\nwritten in $\\ell$\n\ne.g. English:\n\"...the "
+        "fictitious author\nborn in Kuwait City\n... is Basil Mahfouz\nAl-Kuwaiti.\"", fs=9.2)
+    box(0.205, 0.695, 0.13, 0.065, "$\\theta_L$  learned\n(all facts, in French)", fc="#e8f0fb",
+        ec=ARM["en"])
+    box(0.205, 0.605, 0.13, 0.065, "$\\theta_0$  never taught\n(same, minus the 40 facts)")
+    arrow((0.168, 0.70), (0.203, 0.727))
+    arrow((0.168, 0.665), (0.203, 0.638))
+    T(0.345, 0.727, "$-1.64$", fontsize=12, va="center", color=INK)
+    T(0.345, 0.638, "$-2.27$", fontsize=12, va="center", color=INK)
+    T(0.345, 0.682, "avg log p\nper token", fontsize=8.5, va="center", color=MUTED)
+    T(0.405, 0.682, "difference\n$= +0.64$", fontsize=12, va="center", color=INK,
+      fontweight="bold")
+    T(0.03, 0.535, r"$\mathrm{carry}(\ell)=\frac{1}{40}\sum_{i=1}^{40}\left["
+                   r"\overline{\log p}_{\theta_L}(a_i^{\ell}\,|\,q_i^{\ell})"
+                   r"-\overline{\log p}_{\theta_0}(a_i^{\ell}\,|\,q_i^{\ell})\right]$",
+      fontsize=17, color=INK, va="center")
+    T(0.03, 0.465, r"$\overline{\log p}_{\theta}(a\,|\,q)=\frac{1}{|a|}\sum_{t=1}^{|a|}"
+                   r"\log p_{\theta}(a_t\,|\,q,a_{<t})$" + "   (average log-probability per answer "
+                   "token)", fontsize=12, color=MUTED, va="center")
+
+    # ---------------- right: gradient alignment ----------------
+    T(0.53, 0.845, "2   Gradient alignment", fontsize=16, fontweight="bold", color=INK)
+    T(0.53, 0.805, "Would one unlearning step on this text also push the French fact down?",
+      fontsize=12, style="italic", color=MUTED)
+    ax = fig.add_axes([0.53, 0.585, 0.20, 0.19])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    o = (0.08, 0.12)
+    ax.add_patch(FancyArrowPatch(o, (0.92, 0.40), arrowstyle="-|>", mutation_scale=16,
+                                 color=INK, lw=2))
+    ax.add_patch(FancyArrowPatch(o, (0.78, 0.88), arrowstyle="-|>", mutation_scale=16,
+                                 color=ARM["en"], lw=2))
+    ax.add_patch(Arc(o, 0.6, 0.6, theta1=18, theta2=47, color=GRAY, lw=1.2))
+    ax.text(0.40, 0.33, "angle", fontsize=9, color=MUTED)
+    ax.scatter(*o, s=30, color=INK, zorder=3)
+    ax.text(o[0] - 0.07, o[1] - 0.13, r"$\theta_L$", fontsize=12, color=INK)
+    ax.text(0.93, 0.42, r"$g_i^{\mathrm{fr}}$", fontsize=13, color=INK)
+    ax.text(0.80, 0.88, r"$g_i^{\ell}$", fontsize=13, color=ARM["en"])
+    for k, (yy, txt, col) in enumerate([
+            (0.745, r"$g_i^{\ell}$: gradient of the training loss on fact $i$ in $\ell$,", INK),
+            (0.717, r"      minus that on an unrelated question in $\ell$", INK),
+            (0.679, r"$g_i^{\mathrm{fr}}$: the same for the French fact", INK),
+            (0.635, "Small angle (cosine > 0): pushing $\\ell$ down", MUTED),
+            (0.607, "also pushes the French fact down.", MUTED)]):
+        T(0.745, yy, txt, fontsize=10.5, color=col)
+    T(0.53, 0.535, r"$g_i^{\ell}=\nabla_{\theta}\mathcal{L}(f_i^{\ell})-\nabla_{\theta}"
+                   r"\mathcal{L}(r_i^{\ell})$" + "  at " + r"$\theta_L$" + "      " +
+      r"$\mathrm{align}(\ell)=\frac{1}{40}\sum_{i=1}^{40}\cos\left(g_i^{\ell},\,"
+      r"g_i^{\mathrm{fr}}\right)$", fontsize=16, color=INK, va="center")
+    T(0.53, 0.477, r"$f_i^{\ell}$: forget fact $i$ in $\ell$;   $r_i^{\ell}$: retain question $i$ "
+                   r"in $\ell$ (control: removes what all text in $\ell$ shares)",
+      fontsize=10.5, color=MUTED, va="center")
+    T(0.53, 0.447, r"$\mathcal{L}$: the answer-token loss used in training", fontsize=10.5,
+      color=MUTED, va="center")
+
+    # ---------------- value bars ----------------
+    sets = [("en", "English", "durable"), ("id", "Indonesian", "fragile"),
+            ("en_para", "Reworded English", "fragile"), ("ja", "Japanese", "fragile"),
+            ("en_shift", "Letter-shifted English", "fragile")]
+    for x0, vals, fmt, lab in ((0.175, car, "{:+.2f}", "carry-over (nats per token)"),
+                               (0.675, al, "{:+.4f}", "alignment (mean cosine)")):
+        bx = fig.add_axes([x0, 0.12, 0.28, 0.27])
+        ys = list(range(len(sets)))[::-1]
+        for y, (k, name, outc) in zip(ys, sets):
+            v = vals[k]
+            col = ARM["en"] if k == "en" else (ARM["ja"] if k == "ja" else GRAY)
+            bx.barh(y, v, height=0.45, color=col)
+            off = 0.012 if vals is car else 0.0004
+            bx.text(max(v, 0) + off, y, fmt.format(v), va="center", ha="left", fontsize=10,
+                    color=INK)
+        bx.set_yticks(ys, [f"{n}  ({o})" for _, n, o in sets], fontsize=10.5)
+        bx.axvline(0, color=INK, lw=0.8)
+        bx.set_xlabel(lab, fontsize=10, color=MUTED)
+        for sp in ("top", "right"):
+            bx.spines[sp].set_visible(False)
+        bx.grid(axis="x", color=GRID, lw=0.5)
+        lo, hi = bx.get_xlim()
+        bx.set_xlim(lo, hi * 1.18)
+    T(0.175, 0.405, f"French itself (the trained text): {car['fr']:+.2f}", fontsize=10,
+      color=MUTED)
+    T(0.03, 0.055, "Both scores rank 10 unlearning sets alike (rank correlation 0.95); carry-over "
+                   "is the number we quote.  (durable / fragile) = outcome after benign relearning.",
+      fontsize=10.5, color=MUTED)
+    T(0.03, 0.025, "Indonesian scores like English yet is fragile on 2 seeds: the score predicts "
+                   "most sets but is not sufficient on its own.", fontsize=10.5, color=MUTED)
+    from plot_side_checks import FIGS
+    fig.savefig(FIGS / "36_coupling_explainer.png", dpi=200, facecolor="white")
+    plt.close(fig)
+    print("wrote figures/side_checks/36_coupling_explainer.png")
