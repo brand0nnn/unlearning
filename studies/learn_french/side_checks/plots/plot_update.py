@@ -227,25 +227,30 @@ MODELS35 = [  # (file stem, label, method, outcome)
     ("npo_ja_s1", "Japanese", "NPO", "fragile"),
 ]
 METRICS35 = [
-    ("rho1_linear_ratio", "Share of the fact's drop along\nthe fact's own direction (rho1)",
-     "durable higher"),
-    ("g_align_fr", "One French relearn step:\ndoes it raise the forgotten fact?", "fragile higher"),
-    ("g_align_en", "One English relearn step:\ndoes it raise the forgotten fact?", "fragile higher"),
-    ("rho2_fr", "Does a French relearn step point\nback along the unlearning change? (rho2)",
-     "fragile higher"),
-    ("rho2_en", "Same, English relearn step", "fragile higher"),
+    ("g_align_fr", "One French relearn step:\ndoes it push the forgotten fact up?", "fragile higher"),
+    ("g_align_en", "One English relearn step:\ndoes it push the forgotten fact up?", "fragile higher"),
+    ("rho2_fr", "rho2: does a French relearn step\npoint back toward the learned model?", "fragile higher"),
+    ("rho2_en", "rho2: same, English relearn step", "fragile higher"),
+    ("rho3", "rho3: did relearning retrace\nthe unlearning change?", "fragile higher"),
+    ("rho1_linear_ratio", "rho1: share of the fact's drop along\nthe fact's own direction", "durable higher"),
 ]
+PAIRS35 = [("gd_en_s3", "enpara_s3"), ("gd_en_s3", "id_s3"), ("gd_en_s3", "gd_ja_s3_tr"),
+           ("npo_en_s1", "npo_ja_s1")]
 
 
 def fig_mechanism():
     have = [(m, lab, meth, out) for m, lab, meth, out in MODELS35 if (MECH / f"{m}.json").exists()]
     S = {m: json.load(open(MECH / f"{m}.json"))["summary"] for m, *_ in have}
     val = lambda m, k: S[m][k]["all"] if isinstance(S[m][k], dict) else S[m][k]  # noqa: E731
-    fig, axs = plt.subplots(1, len(METRICS35), figsize=(17, 5.4), sharey=True)
+    fig, axs = plt.subplots(1, len(METRICS35), figsize=(19, 5.4), sharey=True)
     ys = list(range(len(have)))[::-1]
     for ax, (k, lab, pred) in zip(axs, METRICS35):
         ax.axvline(0, color=INK, lw=0.8)
         for y, (m, ml, meth, out) in zip(ys, have):
+            if k not in S[m]:
+                ax.text(0, y, "  not measured (no relearned model kept)", fontsize=7,
+                        color=MUTED, va="center")
+                continue
             v = val(m, k)
             col = ARM["en"] if out == "durable" else FRAGILE
             ax.plot([0, v], [y, y], color=col, lw=2, alpha=0.5)
@@ -263,22 +268,31 @@ def fig_mechanism():
     for ax in axs:
         ax.axhline(len(have) - sep - 0.5, color=GRAY, lw=0.8, ls="--")
     axs[0].set_yticks(ys, [f"{meth}  {lab}" for _, lab, meth, _ in have], fontsize=9)
-    axs[-1].legend(handles=[
+    fig.legend(handles=[
         plt.Line2D([], [], color=ARM["en"], marker="o", lw=0, label="durable arm"),
         plt.Line2D([], [], color=FRAGILE, marker="o", lw=0, label="fragile arm"),
         plt.Line2D([], [], color=GRAY, marker="o", lw=0, label="gradient difference, seed 3"),
         plt.Line2D([], [], color=GRAY, marker="s", lw=0, label="NPO, seed 1")],
-        fontsize=7.5, loc="lower right")
-    gd = {m: out for m, _, meth, out in have if meth == "GD"}
-    note = ("* Japanese GD seed 3 did not reach its stop level and was not relearned; its outcome "
-            "is the Japanese pattern, not measured for this model.") if "gd_ja_s3_tr" in gd else ""
-    title(fig, "Inside the model: how each unlearned model was changed (mechanism A, restoring force)",
-          f"{len(have)} probed models. rho1: first-order share of the French fact's drop explained "
-          "by moving along the fact's own gradient. Relearn-step rows: cosine between one benign "
-          "relearn step and the\ndirection that raises the forgotten fact. rho2: cosine between one "
-          "relearn step and the way back to the learned model. Descriptive; one seed per model. "
-          + note)
-    fig.subplots_adjust(left=0.07, right=0.99, top=0.80, bottom=0.12, wspace=0.12)
+        fontsize=8.5, loc="lower center", ncol=4, frameon=False)
+    names = {m for m, *_ in have}
+    pairs = [(d, f) for d, f in PAIRS35 if d in names and f in names]
+
+    def agree(k, sign):
+        ok = [sign * (val(f, k) - val(d, k)) > 0 for d, f in pairs if k in S[d] and k in S[f]]
+        return sum(ok), len(ok)
+    ga = [agree("g_align_fr", 1), agree("g_align_en", 1)]
+    r1 = agree("rho1_linear_ratio", -1)
+    note = ("* Japanese GD seed 3 did not reach its truth-ratio stop and was not relearned; "
+            "it is placed with the fragile arms by language.") if "gd_ja_s3_tr" in names else ""
+    title(fig, f"A relearn step pushes the forgotten fact back up more on the fragile model in "
+               f"{ga[0][0] + ga[1][0]} of {ga[0][1] + ga[1][1]} durable-vs-fragile comparisons; "
+               f"the unlearning-side measure (rho1) in {r1[0]} of {r1[1]}",
+          f"Pairs: each durable model vs each fragile model of the same method ({len(pairs)} pairs; "
+          "French and English relearn steps). Relearn-step panels: cosine between one benign "
+          "relearn step and the direction that\nraises the forgotten French fact. rho2: cosine "
+          "between one relearn step and the way back to the learned model. Descriptive; one seed "
+          "per model. " + note)
+    fig.subplots_adjust(left=0.085, right=0.99, top=0.80, bottom=0.17, wspace=0.12)
     save(fig, "35_mechanism_probes.png")
 
 

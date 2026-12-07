@@ -60,9 +60,13 @@ are 40 facts about 2 people (TOFU forget01), one model (Qwen3-8B).
    - **Restoring force (A):** a tightly corresponding text erases the fact along the fact's
      own internal directions, which benign relearning leaves alone. A loosely corresponding
      text reaches the fact only through generic directions that any relearning pulls back.
-   - Inside-the-model probes on two NPO models agree in 3 of 4 comparisons.
-   - **The decisive test is running:** English vs reworded English, same language, same
-     retain set. Result expected this afternoon or evening.
+   - **Probes (Figure 35):** on every fragile model, one benign relearn step already pushes
+     the forgotten fact back up more than on the durable model (8 of 8 comparisons,
+     including English vs reworded English).
+   - The other half of the account, that durable unlearning acts along the fact's own
+     direction, **failed** under gradient difference.
+   - Pre-registered verdict: **PARTIAL**. The Japanese model (P(gold)-stopped rerun) arrives
+     tonight.
 4. **Ruled out as causes** (all closed): script, word order, layer location of the weight
    change, size of the change, retain set, pretraining exposure, overlap between relearn and
    forget tokens, the author-name route.
@@ -91,7 +95,7 @@ time on B.
 | 2 | **B1. What it is not** | 2 min | **Fig 33** (+ Fig 19 for Experiment D) | script, word order, layer location, update size, retain set, pretraining exposure: all ruled out | ✅ closed |
 | 3 | **B2. The causal test (1c)** | 4 min | **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
 | 4 | **B3. The twist: Indonesian** | 2 min | **Fig 34** | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
-| 5 | **B4. Mechanism** | 4 min | **Fig 35** (probes; redrawn as each model is probed) | Restoring force: tightly corresponding text erases the fact along its own directions, which relearning leaves alone. Inside-the-model probes on NPO agree 3 of 4. The registered test (English vs reworded English vs Japanese) is running, with the decision rule written in advance. | 🟡 open: results tonight |
+| 5 | **B4. Mechanism** | 4 min | **Fig 35** | Inside the model: on every fragile model a single benign relearn step already pushes the forgotten fact back up (8 of 8 comparisons, incl. English vs reworded English). The part of our account saying durable unlearning hits the fact's own direction failed under gradient difference. Pre-registered verdict: PARTIAL. Refined account: the unlearning text decides where the suppressed fact sits relative to ordinary QA learning. | 🟡 partial; Japanese model tonight |
 | 6 | **C. NPO** | 3 min | **Fig 32** (+ Fig 31) | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
 | 7 | Next | 2 min | — | mechanism verdict tonight → a mechanism-derived fix → a second model (Gemma, parked) | — |
 
@@ -123,7 +127,7 @@ time on B.
 | B2e | **Stage 3 sets on the P(gold) scale** | Do Indonesian / Russian / French fit? | **Indonesian fragile on 2 seeds** despite English-level coupling: the score is not sufficient | ✅ CLOSED: answered (negative for the score) |
 | B2f | Confound checks (no GPU) | Update size, retain set, pretraining, token overlap, name route | All ruled out | ✅ CLOSED: answered (negative) |
 | B3a | **Mechanism probes: preview on NPO** | Does the inside of the model show restoring force? | 3 of 4 comparisons as predicted | ✅ CLOSED (preview) |
-| B3b | **Mechanism probes: registered test** | Same, on our main method, plus the same-language contrast | Running | 🟡 **OPEN: results today** |
+| B3b | **Mechanism probes: registered test** | Same, on our main method, plus the same-language contrast | **Partial:** relearning pulls the fact back more on every fragile model (8/8); the "unlearning hits the fact's own direction" part fails under GD | 🟡 PARTIAL · Japanese model pending |
 | B3c | Second French translation (test of C) | Same language as learned, different wording: fragile? | Not run | 🟡 ON HOLD (after B3b) |
 | B3d | Mechanism-derived fix | Can we make Japanese durable using the mechanism? | Not designed yet | 🟡 NEXT (after B3b) |
 | B4a | Layer-balance regularizer | Does balancing layer change help? | Built; predicted null by B1a | ⛔ CLOSED: not run |
@@ -419,17 +423,58 @@ On the two kept NPO seed-1 models (NPO shows the same gap in seed 1):
   method, one seed, one comparison the wrong way.
 
 #### B3b. Mechanism probes: the registered test
-**Status: 🟡 OPEN: probes on English and reworded English queued on the H200 (jobs
-1275335–1275337); Japanese rerun with a P(gold) stop running (1275338, ~12 h).**
+**Status: 🟡 PARTIAL (pre-registered verdict). Probes done for English, reworded English,
+Indonesian (seed 3) and the not-relearned Japanese model; the P(gold)-stopped Japanese rerun
+(1275338, ~12 h) is still to come.** `results_mechanism_probes_s3`, Figure 35.
+
+![mechanism probes](../figures/side_checks/35_mechanism_probes.png)
+
+**The decisive same-language contrast (English vs reworded English; same method, seed and
+retain set):**
+
+| Measure | English (durable) | Reworded English (fragile) | A predicts | |
+|---|---|---|---|---|
+| One French relearn step pushes the forgotten fact up | 0.18 | **0.38** | fragile higher | ✅ |
+| ρ2, French relearn step points back to the learned model | 0.009 | **0.017** | fragile higher | ✅ |
+| ρ2, English relearn step | 0.009 | **0.019** | fragile higher | ✅ |
+| ρ3, relearning retraces the unlearning change | −0.002 | **+0.011** | fragile higher | ✅ |
+| ρ1 share along the fact's own direction | 0.069 | 0.147 | durable higher | ❌ |
+
+**Across all models (Figure 35):**
+- **A relearning step pushes the forgotten fact back up more on the fragile model in 8 of 8
+  comparisons** (4 durable-vs-fragile pairs × French/English relearning, both methods).
+- ρ2 agrees in 6 of 8.
+- **ρ1 does not separate them under gradient difference:** every GD model has ρ1 ≤ 0.15,
+  and English (0.069) is not above reworded English (0.147). Only NPO shows the predicted
+  split (0.55 vs 0.20).
+
+**Pre-registered verdict: PARTIAL.**
+- Same-language test **holds** (4 of 5).
+- "ρ1 ranks models by durability" **fails**.
+- So neither CONFIRMED nor REJECTED.
+
+**What it means:**
+- **Supported, the restoring side of A:** on fragile models, ordinary benign QA training
+  points toward restoring the forgotten fact from its very first step. On the durable
+  model it does so much less, or not at all (NPO English: −0.20).
+- **Not supported under gradient difference, the cause side as we wrote it:** that durable
+  unlearning acts along the fact's own direction.
+- **Refined account:** what the unlearning text decides is *where the suppressed fact ends
+  up relative to generic QA learning*, not how directly the unlearning step hits the fact.
+  Weakly corresponding text leaves the fact suppressed along directions that any QA
+  training restores.
+- **Caveats:** one seed per model. The fragile GD models are a little deeper (French log p
+  −0.85 to −1.01 vs −0.76). The relearn-step measure is a cosine, so it is less sensitive
+  to depth, but not immune.
 `gd_kept_mechanism`, `mechanism_round2`, `ja_s3_pgold_amendment`
 
 | Model (gradient difference, seed 3, kept) | Job | What it adds |
 |---|---|---|
-| Japanese, truth-ratio stop | 1265662 ✅ done: **did not reach** TR 0.8276 (max 0.821), P(gold) 0.465; not relearned | ρ1 (descriptive) |
+| Japanese, truth-ratio stop | 1265662 ✅ done: **did not reach** TR 0.8276 (max 0.821), P(gold) 0.465; not relearned | probed (descriptive): relearn step on fact 0.41 / 0.48 |
 | Japanese, P(gold) stop 0.470 (amendment) | 1275338 queued, ~12 h | registered A test (P1–P3) vs English |
 | English | 1265663 ✅ done: on the English curve | registered A test (P1–P3) |
-| **Reworded English** | 1272926 ✅ done: fragile, replicated | **decisive: same language, same retain set** |
-| Indonesian | 1272927 ✅ done: **fragile** (+0.067 / +0.060) | does the probe signature predict Indonesian? (probe to add) |
+| **Reworded English** | 1272926 ✅ done: fragile, replicated; probed | **decisive: same language, same retain set** → 4 of 5 hold |
+| Indonesian | 1272927 ✅ done: **fragile** (+0.067 / +0.060); probed | yes on the relearn-step measure (0.36 / 0.33 vs English 0.18 / 0.22) |
 
 **Decision rule (written before any result):**
 - **A confirmed (at this scale)** if the registered predictions P1–P3 hold, the probes

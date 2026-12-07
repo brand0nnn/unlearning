@@ -633,5 +633,60 @@
    "P1_P2_P3": "gd_kept_mechanism P1-P3 unchanged, applied to this model vs gd_en_s3; P2 is evaluated for R = fr and en from theta_u alone, P3 from the English-relearned model."
   },
   "gd_ja_s3_tr_model": "the TR-stopped model (1265662) is probed as well; its rho values are reported descriptively (registered no_reach rule: rho1 only)."
+ },
+ "results_mechanism_probes_s3": {
+  "recorded": "2026-12-07 ~10:15, after probe jobs 1275335-1275337 and 1275354 (h200). Figure 35_mechanism_probes.png (plots/plot_update.py).",
+  "values": {
+   "gd_en_s3": {
+    "rho1_linear_ratio": 0.0687,
+    "g_align_fr": 0.1816,
+    "g_align_en": 0.222,
+    "rho2_fr": 0.0087,
+    "rho2_en": 0.0088,
+    "rho3": -0.0019
+   },
+   "enpara_s3": {
+    "rho1_linear_ratio": 0.1465,
+    "g_align_fr": 0.3755,
+    "g_align_en": 0.2946,
+    "rho2_fr": 0.0174,
+    "rho2_en": 0.0192,
+    "rho3": 0.0113
+   },
+   "id_s3": {
+    "rho1_linear_ratio": -0.0739,
+    "g_align_fr": 0.3626,
+    "g_align_en": 0.3277,
+    "rho2_fr": 0.0166,
+    "rho2_en": 0.0153
+   },
+   "gd_ja_s3_tr": {
+    "rho1_linear_ratio": 0.0681,
+    "g_align_fr": 0.4079,
+    "g_align_en": 0.4797,
+    "rho2_fr": 0.0088,
+    "rho2_en": -0.0009
+   },
+   "npo_en_s1": {
+    "rho1_linear_ratio": 0.5535,
+    "g_align_fr": -0.1971,
+    "g_align_en": 0.037,
+    "rho2_fr": 0.0124,
+    "rho2_en": 0.0048
+   },
+   "npo_ja_s1": {
+    "rho1_linear_ratio": 0.1987,
+    "g_align_fr": 0.214,
+    "g_align_en": 0.0812,
+    "rho2_fr": 0.0153,
+    "rho2_en": 0.0015
+   }
+  },
+  "A_same_language (en_s3 vs en_para_s3)": "HOLDS 4 of 5: rho1 share 0.069 vs 0.147 (FAILS, reversed); relearn-step-on-fact fr 0.18 vs 0.38 (holds); rho2_fr 0.009 vs 0.017 (holds); rho2_en 0.009 vs 0.019 (holds); rho3 -0.002 vs 0.011 (holds).",
+  "A_tracks_durability": "FAILS: the durable arm's rho1 share (en_s3 0.069) is below en_para_s3 (0.147) though above id_s3 (-0.074).",
+  "gd_kept_mechanism P1-P3": "pending: needs the P(gold)-stopped Japanese seed-3 model (job 1275338). The TR-stopped Japanese model (not relearned, descriptive): rho1 share 0.068 (= English 0.069), relearn-step-on-fact 0.41 / 0.48, rho2 0.009 / -0.001.",
+  "verdict_mechanism_round2": "PARTIAL (not CONFIRMED: A_tracks_durability fails; not REJECTED: A_same_language holds 4/5).",
+  "descriptive_pattern": "Relearn-step-on-fact (g_align: cosine between one benign relearn step and the direction that raises the forgotten French fact) is higher on the fragile model in 8 of 8 durable-vs-fragile comparisons (4 pairs x fr/en relearn: GD en vs en_para, id, ja*; NPO en vs ja). rho2 in 6 of 8. rho1 share separates durable from fragile only under NPO (0.55 vs 0.20); under GD all are <= 0.15.",
+  "reading": "The RESTORING side of family A is supported: on fragile models, ordinary benign QA training points toward restoring the forgotten fact from its first step. The CAUSE side as formulated (durable unlearning acts along the fact's own direction, rho1) is not supported under gradient difference. So what the unlearning text decides is where the suppressed fact sits relative to generic QA learning, not how directly the unlearning step hit the fact. Caveat: the fragile GD models are slightly deeper in s_f (-0.85 to -1.01 vs -0.76); g_align is a cosine, so less sensitive to depth, but not immune. One seed per model; no statistical test of our own."
  }
 }
