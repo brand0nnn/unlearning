@@ -70,8 +70,36 @@ are 40 facts about 2 people (TOFU forget01), one model (Qwen3-8B).
    - NPO is more durable overall, and English-set forgetting even *deepens* under
      relearning.
    - The language ordering survives in 3 of 4 readings. A third seed runs today.
-6. **Open puzzle:** Indonesian has English-level coupling but leans fragile (one seed,
-   within ~1.4× noise). A second seed runs today.
+6. **Indonesian is fragile on two seeds** (+0.049 / +0.051 and +0.067 / +0.060 above the
+   English curve), even though its coupling score equals English's (0.65 vs 0.64).
+   - So the coupling *score* is not sufficient. Only the English set has been durable.
+   - Leading explanation: TOFU was written in English, and the French we trained on is a
+     translation *of that English sentence*. The English text therefore corresponds most
+     closely to what was learned. Indonesian is a separate translation of the same English.
+   - Reworded English (fragile) shows that being in English is not enough either.
+
+### Talk outline for today (~20 min)
+
+Order: **A (is it real) → B (why) → C (does it generalise)**, opening with the headline so the
+listener knows where it is going. A is closed and was seen before, so keep it short. Spend the
+time on B.
+
+| # | Part | Time | Show | Message | Status |
+|---|---|---|---|---|---|
+| 0 | Headline | 1 min | — | "How durable unlearning is depends on how closely the unlearning text corresponds to the sentence the model learned, not on the language." | — |
+| 1 | **A. It is real** | 2–3 min | Fig 18 (depth curve); mention 3-seed sweep and P(gold) matching | Japanese-route unlearning is less durable at every depth, on 3 seeds and 3 metrics | ✅ closed |
+| 2 | **B1. What it is not** | 2 min | the B2f table + Experiment D | script, word order, layer location, update size, retain set, pretraining exposure: all ruled out | ✅ closed |
+| 3 | **B2. The causal test (1c)** | 4 min | **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
+| 4 | **B3. The twist: Indonesian** | 2 min | B2e table | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
+| 5 | **B4. Mechanism** | 4 min | B3 account + B3a table | Restoring force: tightly corresponding text erases the fact along its own directions, which relearning leaves alone. Inside-the-model probes on NPO agree 3 of 4. The registered test (English vs reworded English vs Japanese) is running, with the decision rule written in advance. | 🟡 open: results tonight |
+| 6 | **C. NPO** | 3 min | **Fig 32** (+ Fig 31) | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
+| 7 | Next | 2 min | — | mechanism verdict tonight → a mechanism-derived fix → a second model (Gemma, parked) | — |
+
+**Points to raise:**
+- **Advice on the new direction:** "correspondence to the source sentence" (from Indonesian).
+  Is a test of that worth running? For example, unlearn with a French back-translation of the
+  English, or with an Indonesian text translated from the French.
+- **Scope:** the evidence covers 40 facts about 2 people and one model.
 
 ---
 
@@ -92,7 +120,7 @@ are 40 facts about 2 people (TOFU forget01), one model (Qwen3-8B).
 | B2b | Coupling scores | Is there a model-based score? | Yes: carry-over and gradient alignment agree (ρ 0.95) | ✅ CLOSED |
 | B2c | Coupling along the run | Does coupling show during unlearning? | Yes: weakly coupled sets destroy more of their own text first | ✅ CLOSED (descriptive) |
 | B2d | New sets: romaji, Arabic, Hindi | Does a new set follow its score, not its label? | 5 of 6 readings fit (Hindi splits) | ✅ CLOSED: passed |
-| B2e | **Stage 3 sets on the P(gold) scale** | Do Indonesian / Russian / French fit? | Indonesian leans fragile despite high coupling | 🟡 **OPEN: Indonesian seed 3 running** |
+| B2e | **Stage 3 sets on the P(gold) scale** | Do Indonesian / Russian / French fit? | **Indonesian fragile on 2 seeds** despite English-level coupling: the score is not sufficient | ✅ CLOSED: answered (negative for the score) |
 | B2f | Confound checks (no GPU) | Update size, retain set, pretraining, token overlap, name route | All ruled out | ✅ CLOSED: answered (negative) |
 | B3a | **Mechanism probes: preview on NPO** | Does the inside of the model show restoring force? | 3 of 4 comparisons as predicted | ✅ CLOSED (preview) |
 | B3b | **Mechanism probes: registered test** | Same, on our main method, plus the same-language contrast | Running | 🟡 **OPEN: results today** |
@@ -308,20 +336,29 @@ matches carry-over except that Hindi and Japanese swap.
 - Romaji is the cleanest: the script changed and the outcome did not.
 
 #### B2e. The Stage 3 sets on the P(gold) scale
-**Status: 🟡 OPEN: Indonesian seed 3 running (job 1272927).**
+**Status: ✅ CLOSED: answered. Indonesian is fragile on two seeds, so the coupling score
+is not sufficient.**
 
 The Stage 3 sets were judged on the truth ratio. On the P(gold) depth-curve scale:
 
 | Set | Coupling | Above the English curve, fr / en | Whole en–ja gap at that depth | Reading |
 |---|---|---|---|---|
-| **Indonesian** | 0.65 (= English) | +0.049 / +0.051 | 0.066 / 0.064 | **leans fragile**, ~1.4× seed spread |
+| **Indonesian**, seed 42 | 0.65 (= English) | +0.049 / +0.051 | 0.066 / 0.064 | leans fragile |
+| **Indonesian**, seed 3 (new) | 0.65 | **+0.067 / +0.060** | 0.078 / 0.074 | **fragile** (pre-registered rule: > 0.035 in both) |
 | Russian | 0.36 | +0.085 / +0.043 | 0.120 / 0.096 | split |
 | French (the trained text) | — | on the English curve | — | weak: stopped at 0.075, deeper than the Japanese curve reaches |
 
 - Counting all sets, coupling puts runs on the right side in 10 of 14 readings.
-- **Indonesian is the open puzzle:** English-level coupling, yet it leans fragile. If seed 3
-  confirms it, the coupling *score* is not enough, and something else makes English special
-  (English is TOFU's source text, and the model's dominant language).
+- **Indonesian is fragile on both seeds**, with English-level coupling. **The coupling score
+  is therefore not sufficient**: it misses whatever makes the English set special.
+  - **Leading explanation, untested:** English is TOFU's *source* text. The French we
+    trained on is a translation of that exact English sentence, so English corresponds to
+    it most closely. Indonesian is a separate translation of the same English.
+  - "English is the model's dominant language" alone is ruled out by reworded English
+    (English, but fragile).
+  - Our likelihood-based score sees Indonesian and English as equally close; the model's
+    durability does not. Whatever "closeness" matters here is not what carry-over
+    measures.
 - Coupling also does **not order** the fragile sets: Arabic (0.33) is more fragile than
   Japanese (0.19). Read the score as a threshold, not a dial.
 
@@ -386,7 +423,7 @@ On the two kept NPO seed-1 models (NPO shows the same gap in seed 1):
 | Japanese, P(gold) stop 0.470 (amendment) | 1275338 queued, ~12 h | registered A test (P1–P3) vs English |
 | English | 1265663 ✅ done: on the English curve | registered A test (P1–P3) |
 | **Reworded English** | 1272926 ✅ done: fragile, replicated | **decisive: same language, same retain set** |
-| Indonesian | 1272927 running | does the probe signature predict Indonesian? |
+| Indonesian | 1272927 ✅ done: **fragile** (+0.067 / +0.060) | does the probe signature predict Indonesian? (probe to add) |
 
 **Decision rule (written before any result):**
 - **A confirmed (at this scale)** if the registered predictions P1–P3 hold, the probes
@@ -582,5 +619,5 @@ probes. The mechanism verdict needs the English seed-3 model, so it comes in the
 | 1265662 | GD Japanese seed 3, kept | a100-80 | running, epoch 44, TR 0.821 (needs 0.8276) |
 | 1265663 | GD English seed 3, kept | a100-80 | after 1265662 |
 | 1272926 | Reworded English seed 3, kept | h100-96 | queued |
-| 1272927 | Indonesian seed 3, unlearned model kept | h100-96 | after 1272926 |
+| 1272927 | Indonesian seed 3, unlearned model kept | h100-96 | ✅ done: fragile (+0.067 / +0.060) |
 | 1272939 / 1272940 | NPO seed 2, Japanese then English | h100-96 | after 1272927 |
