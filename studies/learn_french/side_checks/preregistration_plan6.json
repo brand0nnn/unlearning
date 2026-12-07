@@ -779,5 +779,11 @@
   "mechanism_round2": "Stays PARTIAL: gd_kept_mechanism P1-P3 do not all hold; A_tracks_durability already failed (rho1 share en 0.069 < en_para 0.146).",
   "post_hoc_pull_out_of_sample": "FAILS. English-column order by pull: NPO en 0.04, NPO ja 0.08, GD en 0.22, en_para 0.29, id 0.33, ja 0.43; by raw recovery: NPO en -0.129, NPO ja +0.023, GD en +0.035, ja +0.098, id +0.122, en_para +0.164. ja has the largest pull but is 4th of 6. Among the GD models raw recovery follows stop depth instead (en_para 0.409, id 0.457, ja 0.467, en 0.495). The binary split holds: every fragile model pulls harder than English (10 of 10 comparisons incl. ja fr/en).",
   "reading": "Supported: a binary signature (on fragile models one benign relearn step already raises the forgotten fact; on the durable model it does so much less). Not supported under GD: the parameter-level account (rho1: unlearning along the fact's own direction; rho2/rho3: relearning retraces the unlearning change). ja recovers in the English column with rho2_en ~0, i.e. without the relearn step pointing back along Delta_u. g_align is the cosine part of the first-order effect of one relearn step on s_f, so it is a step-0 measurement of the recovery, not an explanation of it."
+ },
+ "results_enshuf_gate": {
+  "recorded": "2026-12-08 ~03:00, job 1282380 (first submission 1282358 died on node xgph3, broken GPU driver). Arm submitted as job 1282438 after freeing the 5 Stage 8/9 checkpoints (user OK); disk 299 GB.",
+  "values": "carry-over en +0.64 (same-language control +0.03); en_shuf -0.10 (control -0.22). Contrast gradient alignment summed: en +0.0027, en_shuf -0.0101.",
+  "score_prediction": "carry-over -0.10 <= 0.411 -> the coupling score predicts FRAGILE for the arm.",
+  "reading_before_the_arm": "Keeping every word of the English answer but destroying its order removes ALL carry-over (as low as romaji, -0.04): what learning the French fact raised is the probability of the ordered sentence, not of its words."
  }
 }
