@@ -122,7 +122,7 @@ time on B.
 | B1e | **1c arm: reworded English** | Same language, different wording: durable? | No: fragile; **replicated on seed 3** (+0.079 / +0.076 vs +0.076 / +0.083) | ✅ CLOSED: passed (2 seeds) |
 | B2a | Token-damage regimes | What does unlearning do to its own text? | Selective (en/id/ru) vs content-blind (ja) | ✅ CLOSED (descriptive) |
 | B2b | Coupling scores | Is there a model-based score? | Yes: carry-over and gradient alignment agree (ρ 0.95) | ✅ CLOSED |
-| B2c | Coupling along the run | Does coupling show during unlearning? | Yes: weakly coupled sets destroy more of their own text first | ✅ CLOSED (descriptive) |
+| B2c | Coupling along the run | Does coupling show during unlearning? | Weakly coupled sets mostly destroy more of their own text first, but this does **not** predict durability (Indonesian: least damage, fragile) | ✅ CLOSED (descriptive; the "crushing" mechanism is weakened) |
 | B2d | New sets: romaji, Arabic, Hindi | Does a new set follow its score, not its label? | 5 of 6 readings fit (Hindi splits) | ✅ CLOSED: passed |
 | B2e | **Stage 3 sets on the P(gold) scale** | Do Indonesian / Russian / French fit? | **Indonesian fragile on 2 seeds** despite English-level coupling: the score is not sufficient | ✅ CLOSED: answered (negative for the score) |
 | B2f | Confound checks (no GPU) | Update size, retain set, pretraining, token overlap, name route | All ruled out | ✅ CLOSED: answered (negative) |
@@ -318,14 +318,26 @@ Notation: `notation_draft.md`, durability = f(S(D_u; θ)).
 
 ![coupling along run](../figures/side_checks/27_coupling_along_run.png)
 
-Own-text damage needed (nats/token) before the French fact moves from 0.70 to 0.55:
+**What is measured:** during each unlearning run, two things per epoch:
+- French P(gold) of the 40 facts (the target; it "moves" = it drops);
+- how much less likely the model finds the unlearning text itself, i.e. the rise in loss on
+  the 40 forget answers in the unlearning set's language/form, in nats per token.
 
-| English (3 runs) | Arabic | Hindi | Japanese (3 runs) | Romaji |
-|---|---|---|---|---|
-| 11 | 13 | 18 | 22–25 | 185 |
+The number is the **own-text damage at the epoch when French P(gold) first falls from 0.70
+to 0.55**. Read from stored per-epoch token scores; no GPU.
 
-Weakly coupled sets must destroy more of their own text before the fact moves. The order
-matches carry-over except that Hindi and Japanese swap.
+| Set | English (4 runs) | Indonesian (s3, new) | Arabic | Reworded English (s3, new) | Hindi | Japanese (3 runs) | Romaji |
+|---|---|---|---|---|---|---|---|
+| Damage needed | 11.3 | **9.9** | 13.0 | 15.2 | 18.3 | 22–25 | 185 |
+| Outcome | durable | **fragile** | fragile | fragile | split | fragile | fragile |
+
+- Across English, Arabic, Hindi, Japanese and romaji it follows carry-over (except that
+  Hindi and Japanese swap), which first suggested a mechanism: weakly coupled text must be
+  crushed before the fact moves, and crushed forgetting is undone easily.
+- **Added 2026-12-07: it does not predict durability.** Indonesian needed *less* damage
+  than English and is fragile. Arabic and reworded English are close to English and
+  fragile. So "how hard the text had to be crushed" is not what decides durability (also
+  weakened by NPO-Japanese, which barely damages its text and is still fragile).
 
 #### B2d. New unlearning sets: romaji, Arabic, Hindi (meeting item 7)
 **Status: ✅ CLOSED: passed.** Figures `24_new_sets_on_depth_curve.png`, `37_predictions_vs_results.png`
