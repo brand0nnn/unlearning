@@ -127,12 +127,12 @@ time on B.
 | B2e | **Stage 3 sets on the P(gold) scale** | Do Indonesian / Russian / French fit? | **Indonesian fragile on 2 seeds** despite English-level coupling: the score is not sufficient | ✅ CLOSED: answered (negative for the score) |
 | B2f | Confound checks (no GPU) | Update size, retain set, pretraining, token overlap, name route | All ruled out | ✅ CLOSED: answered (negative) |
 | B3a | **Mechanism probes: preview on NPO** | Does the inside of the model show restoring force? | 3 of 4 comparisons as predicted | ✅ CLOSED (preview) |
-| B3b | **Mechanism probes: registered test** | Same, on our main method, plus the same-language contrast | **Partial:** relearning pulls the fact back more on every fragile model (8/8); the "unlearning hits the fact's own direction" part fails under GD | 🟡 PARTIAL · Japanese model pending |
+| B3b | **Mechanism probes: registered test** | Same, on our main method, plus the same-language contrast | **Partial:** relearning pulls the fact back more on every fragile model (8/8); the "unlearning hits the fact's own direction" part fails under GD | 🟡 PARTIAL · Japanese probe running (1281901) |
 | B3c | Second French translation (test of C) | Same language as learned, different wording: fragile? | Not run | 🟡 ON HOLD (after B3b) |
 | B3d | Mechanism-derived fix | Can we make Japanese durable using the mechanism? | Not designed yet | 🟡 NEXT (after B3b) |
 | B4a | Layer-balance regularizer | Does balancing layer change help? | Built; predicted null by B1a | ⛔ CLOSED: not run |
 | B4b | Overshoot / forget-loss cap | Is crushing the text the route? | Drafted; weakened by NPO | ⛔ CLOSED: not run |
-| C1a | **NPO** | Does the effect hold under another unlearning loss? | More durable overall; ordering survives 3 of 4 | ✅ mostly · 🟡 **OPEN: seed 2 running** |
+| C1a | **NPO** | Does the effect hold under another unlearning loss? | More durable overall; ordering survives 3 of 4 | ✅ mostly · 🟡 **OPEN: seed 2 English done, not yet read** |
 | C1b | SimNPO | Same question | Cannot reach depth by design (barely pushes non-French text) | ⛔ CLOSED: dropped |
 | C2 | Gemma (second model) | Does it generalise across models? | — | ⛔ PARKED (your decision) |
 | D | Writing-only comments 2, 3, 5 | — | Drafted / scoped / closed | see §D |
@@ -689,43 +689,63 @@ is ungated; it needs a new environment (transformers 5.x).
 
 ---
 
-## Today's schedule
+## Handoff for the next session (2026-12-08)
 
-Estimates assume no queue delays; probes take ~5 min each on the H200.
+**Read first:** this file (status per experiment), then `../side_checks/preregistration_plan6.json`
+(predictions + results keys), then `mechanism_candidates.md`. Figures: `plot_overview.py`
+(up to 32) and `plot_update.py` (33–40), both in `side_checks/plots/`.
 
-| Time (Mon 7 Dec) | Arrives | What it answers |
-|---|---|---|
-| ~08:00–10:00 | Japanese seed 3 (if it crosses) | half of the registered A test |
-| ~08:00–10:00 | Reworded English seed 3 (if it starts on time) | **1c replication** |
-| ~15:00–16:00 | English seed 3 | completes A: English vs Japanese, **English vs reworded English** |
-| ~15:00–16:00 | Indonesian seed 3 | is Indonesian fragile? does the probe predict it? |
-| ~19:00–23:00 | NPO seed 2 pair | is the NPO English-column gap reliable? |
+### Results that are in but NOT yet read (do these first)
 
-**So, for a morning update:** at best the 1c replication and the Japanese half of the
-probes. The mechanism verdict needs the English seed-3 model, so it comes in the afternoon.
-
-## Decisions waiting on you
-
-1. **Disk:** may the two kept NPO seed-1 models (32 GB, probes done) be deleted? Peak use
-   otherwise reaches ~385 of ~400 GB.
-2. **If Japanese seed 3 does not cross the truth-ratio level:** add a P(gold)-stopped
-   Japanese seed-3 arm (kept) so P2/P3 can still be tested?
-3. **LR control for letter-shifted English** (optional, ~6 GPU-h): normal English at
-   lr 1.5e-5.
-4. **Gemma:** parked.
-
-## Jobs (2026-12-07, 00:40)
-
-| Job | What | Card | State |
+| Job | What | Outputs | To do |
 |---|---|---|---|
-| 1264923 | 1c letter-shifted English, lr 5e-6 | a100-80 | ✅ done: did not reach 0.470 |
-| 1266561 | 1c letter-shifted English, lr 1.5e-5 | a100-80 | ✅ done: Japanese side |
-| 1265661 | 1c reworded English | a100-80 | ✅ done: Japanese side |
-| 1265538 / 1265539 | NPO seed 1, 5 relearn languages, kept | h100-96 | ✅ done |
-| 1266558 | Probe smoke test | h200-141 | ✅ done (ρ3 = 1.000) |
-| 1272180 / 1272181 | Probes on NPO seed 1 | h200-141 | ✅ done (B3a) |
-| 1265662 | GD Japanese seed 3, kept | a100-80 | running, epoch 44, TR 0.821 (needs 0.8276) |
-| 1265663 | GD English seed 3, kept | a100-80 | after 1265662 |
-| 1272926 | Reworded English seed 3, kept | h100-96 | queued |
-| 1272927 | Indonesian seed 3, unlearned model kept | h100-96 | ✅ done: fragile (+0.067 / +0.060) |
-| 1272939 / 1272940 | NPO seed 2, Japanese then English | h100-96 | after 1272927 |
+| 1272940 (done 12-07 16:05) | NPO English set, seed 2, relearn fr + en | `results/plan3/` (`ulen_s2_lr1p0e-05_pg0p500_npo`) | rsync down; evaluate `npo_seed2` predictions (`H_npo_s2_gap`, `H_npo_s2_en_no_recovery`) into a new `results_npo_seed2` key; redraw Fig 40 (`fig_npo_main`, the dashed "running" circle becomes a real point); update §C1a + index row C1a |
+| 1275338 (done 12-07 16:59) | GD Japanese set, seed 3, P(gold)-stopped (amendment `ja_s3_pgold_amendment`), kept, relearn en | `results/plan3/` (`ulja_s3_lr5p0e-06_pg0p470`) | read recovery against the amendment's predictions |
+| **1281901 (submitted 12-08)** | **Mechanism probe on that Japanese model** (`LABEL=gd_ja_s3`) | `results/plan3/mechanism/gd_ja_s3.json` | evaluate `gd_kept_mechanism` P1–P3 with Japanese included; **out-of-sample check** of the post hoc pull ordering (`results_mechanism_probes_s3.post_hoc_pull_vs_recovery`: does the Japanese pull land where its recovery says?); redraw Fig 35 (`fig_mechanism`) and Fig 39; update §B3b + index row B3b |
+
+Then write all of it into the new preregistration keys (never edit existing predictions),
+one line in the README tracker, commit + push.
+
+### Kept checkpoints on the cluster (delete only by exact path, only with the user's OK)
+
+- `experiments/side_checks/plan3/ulja_s3_lr5p0e-06_pg0p470` and
+  `experiments/relearn_ulja_s3_lr5p0e-06_pg0p470_via_retain_ep3` — needed by job 1281901;
+  free after it finishes.
+- The two kept NPO seed-1 models (32 GB, probes done) — deletion asked, not yet answered.
+- Disk on 2026-12-08: **376 of ~400 GB**, above the ~360 comfort line. No new kept-model
+  runs until something is freed.
+
+### Decisions waiting on the user
+
+1. **Disk:** delete the 2 kept NPO seed-1 models, and the 2 Japanese seed-3 models once
+   1281901 finishes?
+2. **Internal-pivot logit-lens check** aimed at Indonesian (the "English is the source text"
+   hypothesis, §B2e): go ahead?
+3. **LR control for letter-shifted English** (optional, ~6 GPU-h).
+4. Gemma: parked.
+
+### Where the account stands (one paragraph)
+
+Cause: closeness of the unlearning text to the learned French sentence; coupling (carry-over
+score, English 0.64; gradient alignment as cross-check, rank correlation 0.95) measures it
+imperfectly — right on 5 of 7 sets, misses Indonesian (same score as English, fragile on 2
+seeds). Mechanism: the restoring pull (relearning gradient points back toward the fact) is
+supported 8/8 and orders recovery post hoc; "crushing the text" (B2c) and ρ1 "own direction"
+are not supported. Pre-registered verdict: PARTIAL. NPO: more durable; English-set NPO does
+not recover. Safe claim: "lowering coupling caused fragility (one direction); necessary,
+not sufficient". Avoid "coupling is the cause / the mechanism".
+
+### Job log (finished)
+
+| Job | What | State |
+|---|---|---|
+| 1264923 / 1266561 | 1c letter-shifted English, lr 5e-6 / 1.5e-5 | done |
+| 1265661 / 1272926 | 1c reworded English, seeds 1 / 3 | done |
+| 1265538 / 1265539 | NPO seed 1, 5 relearn languages, kept | done |
+| 1266558 | Probe smoke test | done (ρ3 = 1.000) |
+| 1272180 / 1272181 | Probes on NPO seed 1 | done (B3a) |
+| 1265662 / 1265663 | GD Japanese / English seed 3, kept | done (Japanese missed TR level → amendment) |
+| 1272927 | Indonesian seed 3 | done: fragile |
+| 1272939 / 1272940 | NPO seed 2, Japanese / English | done (English not yet read) |
+| 1275338 | GD Japanese seed 3, P(gold) stop, kept | done (not yet read) |
+| 1281901 | Probe on it | **submitted 2026-12-08** |

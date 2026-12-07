@@ -215,6 +215,11 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
+>    **HANDOFF 2026-12-08 -> next session starts at `writing/results_overview.md` § "Handoff
+>    for the next session"**: unread results NPO en s2 (1272940) and GD ja s3 P(gold)-stop
+>    (1275338); mechanism probe on the latter submitted as job 1281901 (`gd_ja_s3`); disk
+>    376/400 GB; decisions pending (deletions, Indonesian pivot logit lens, en_shift LR control).
+>
 >    **Read 2026-12-06 late** (`writing/results_overview.md` §B1, §C1; figs 30, 31;
 >    `preregistration_plan6.json` results_coupling_1c, results_npo_five_relearn):
 >    - **1c done:** en_shift at 5e-6 never reached 0.470 (0.601 at ep 50); fallback 1.5e-5
