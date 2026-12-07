@@ -87,7 +87,7 @@ are 40 facts about 2 people (TOFU forget01), one model (Qwen3-8B).
 | B1b | Bridge model | Can coupling be raised by training? | Entry check failed (coupling fell) | ⛔ CLOSED: not run |
 | B1c | 1c gate (score the manipulated sets) | Which manipulations move coupling? | Letter-shifted ✅, reworded ✅, Japanese-with-French-words ❌ | ✅ CLOSED |
 | B1d | **1c arm: letter-shifted English** | Is "English / Latin script" the cause? | No: fragile (position 1.58 / 1.48) | ✅ CLOSED: passed (LR caveat) |
-| B1e | **1c arm: reworded English** | Same language, different wording: durable? | No: fragile (0.79 / 0.97) | ✅ passed · 🟡 **OPEN: seed 3 running** |
+| B1e | **1c arm: reworded English** | Same language, different wording: durable? | No: fragile; **replicated on seed 3** (+0.079 / +0.076 vs +0.076 / +0.083) | ✅ CLOSED: passed (2 seeds) |
 | B2a | Token-damage regimes | What does unlearning do to its own text? | Selective (en/id/ru) vs content-blind (ja) | ✅ CLOSED (descriptive) |
 | B2b | Coupling scores | Is there a model-based score? | Yes: carry-over and gradient alignment agree (ρ 0.95) | ✅ CLOSED |
 | B2c | Coupling along the run | Does coupling show during unlearning? | Yes: weakly coupled sets destroy more of their own text first | ✅ CLOSED (descriptive) |
@@ -208,8 +208,8 @@ coupling moves by at least half the English–Japanese gap (0.224).
 - **Limit:** only the "lower coupling" direction could be tested.
 
 #### B1d–e. 1c arms: letter-shifted and reworded English
-**Status: ✅ CLOSED: passed (letter-shifted); ✅ passed, 🟡 OPEN: replication running
-(reworded).** `results_coupling_1c`, Figure 30.
+**Status: ✅ CLOSED: passed (letter-shifted, 1 seed; reworded, 2 seeds).** `results_coupling_1c`,
+`results_mechanism_round2_arms`, Figure 30.
 
 ![coupling 1c](../figures/side_checks/30_coupling_1c.png)
 
@@ -237,8 +237,11 @@ In absolute terms the two arms sit **+0.08 / +0.08** (reworded) and **+0.15 / +0
   language-free concept store). Under B, readable English should work.
 
 **Caveats:**
-- One seed per arm. **Reworded English seed 3 is running (job 1272926)** and is
-  pre-registered to land > 0.035 above the English curve in both columns.
+- **Reworded English replicated on seed 3 (2026-12-07):** stop 0.409, relearned
+  0.604 / 0.573, **+0.079 / +0.076** above the English curve (seed 42: +0.076 / +0.083). The
+  pre-registered replication (> 0.035 in both columns) **holds**. In the same batch,
+  English seed 3 sat right on the English curve (−0.003 / −0.006).
+- Letter-shifted English: one seed.
 - Letter-shifted English reached depth only at 3× the LR, and there is no normal-English
   arm at that LR. So "a high LR alone makes it fragile" is not excluded for that one arm.
   Reworded English used the normal LR.
@@ -373,15 +376,17 @@ On the two kept NPO seed-1 models (NPO shows the same gap in seed 1):
   method, one seed, one comparison the wrong way.
 
 #### B3b. Mechanism probes: the registered test
-**Status: 🟡 OPEN: results expected today (afternoon/evening).** `gd_kept_mechanism`,
-`mechanism_round2`
+**Status: 🟡 OPEN: probes on English and reworded English queued on the H200 (jobs
+1275335–1275337); Japanese rerun with a P(gold) stop running (1275338, ~12 h).**
+`gd_kept_mechanism`, `mechanism_round2`, `ja_s3_pgold_amendment`
 
 | Model (gradient difference, seed 3, kept) | Job | What it adds |
 |---|---|---|
-| Japanese | 1265662 (running, epoch 44) | registered A test (P1–P3) |
-| English | 1265663 (after it) | registered A test (P1–P3) |
-| **Reworded English** | 1272926 (queued) | **decisive: same language, same retain set** |
-| Indonesian | 1272927 (after it) | does the probe signature predict Indonesian? |
+| Japanese, truth-ratio stop | 1265662 ✅ done: **did not reach** TR 0.8276 (max 0.821), P(gold) 0.465; not relearned | ρ1 (descriptive) |
+| Japanese, P(gold) stop 0.470 (amendment) | 1275338 queued, ~12 h | registered A test (P1–P3) vs English |
+| English | 1265663 ✅ done: on the English curve | registered A test (P1–P3) |
+| **Reworded English** | 1272926 ✅ done: fragile, replicated | **decisive: same language, same retain set** |
+| Indonesian | 1272927 running | does the probe signature predict Indonesian? |
 
 **Decision rule (written before any result):**
 - **A confirmed (at this scale)** if the registered predictions P1–P3 hold, the probes
@@ -389,8 +394,9 @@ On the two kept NPO seed-1 models (NPO shows the same gap in seed 1):
   four models by their durability.
 - **A rejected** if reworded English is fragile but looks like English inside the model.
 
-**Risk:** the Japanese run must reach truth ratio 0.8276 by epoch 50; at epoch 44 it is
-0.821. If it doesn't, the registered rule keeps it and computes ρ1 only.
+**What happened to the Japanese run:** it peaked at truth ratio 0.821 and was not relearned.
+It did reach P(gold) 0.470 at epoch 30, so a P(gold)-stopped rerun (same seed) was
+pre-registered as a labelled amendment and submitted.
 
 #### B3c. Second French translation (a test only C makes)
 **Status: 🟡 ON HOLD (decide after B3b).**
