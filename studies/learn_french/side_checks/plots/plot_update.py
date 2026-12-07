@@ -10,6 +10,7 @@
 35_mechanism_probes.png Part 5: the inside-the-model probes for every probed model
                         (results/plan3/mechanism/*.json), durable vs fragile.
 36_coupling_explainer.png  Slide: how the two coupling scores are computed, with values.
+37_predictions_vs_results.png  Score vs language-label predictions against outcomes.
 
 Every number is read from the result files. Relearned French P(gold): LOWER = more durable.
 """
@@ -303,6 +304,7 @@ def main():
     fig_correspondence(pts)
     fig_mechanism()
     fig_coupling_explainer()
+    fig_predictions(pts)
 
 
 if __name__ == "__main__":
@@ -439,3 +441,104 @@ def fig_coupling_explainer():
     fig.savefig(FIGS / "36_coupling_explainer.png", dpi=200, facecolor="white")
     plt.close(fig)
     print("wrote figures/side_checks/36_coupling_explainer.png")
+
+
+# ---- 37 ------------------------------------------------------------------------------
+ROWS37 = [  # (carry key, row label, label-says, label reason, SETS34 labels to read)
+    ("ja_romaji", "romaji", "durable", "Latin letters, like English", ["romaji"]),
+    ("hi", "Hindi", "durable", "same language family as French", ["Hindi"]),
+    ("ar", "Arabic", "fragile", "non-Latin script", ["Arabic"]),
+    ("en_shift", "letter-shifted English", "durable", "English word order, Latin letters",
+     ["letter-shifted English"]),
+    ("en_para", "reworded English", "durable", "readable English",
+     ["reworded English s42", "reworded English s3"]),
+    ("id", "Indonesian", "durable", "Latin letters, like English",
+     ["Indonesian s42", "Indonesian s3"]),
+    ("ru", "Russian", "fragile", "non-Latin script (Cyrillic)", ["Russian"]),
+]
+
+
+def fig_predictions(pts):
+    C = carry()
+    mid = (C["en"] + C["ja"]) / 2
+    rows = {r["lab"]: r for r in points34(pts)}
+    fig = plt.figure(figsize=(15, 7.2))
+    fig.patch.set_facecolor("white")
+    ax = fig.add_axes([0.53, 0.12, 0.32, 0.63])
+    n = len(ROWS37)
+    ax.axvspan(-SPREAD, SPREAD, color=ARM["en"], alpha=0.10, lw=0)
+    ax.axvline(0, color=ARM["en"], lw=1)
+    hdr = 0.795
+    xs = {"set": 0.02, "label": 0.15, "score": 0.37, "verdict": 0.875}
+    fig.text(xs["set"], hdr, "Unlearning set", fontsize=11, fontweight="bold")
+    fig.text(xs["label"], hdr, "Language / script\nlabel predicts", fontsize=11,
+             fontweight="bold", va="bottom")
+    fig.text(xs["score"], hdr, f"Coupling score predicts\n(carry < {mid:.2f} = fragile)",
+             fontsize=11, fontweight="bold", va="bottom")
+    fig.text(0.53, hdr, "Actual: relearned P(gold) above the English curve", fontsize=11,
+             fontweight="bold", va="bottom")
+    fig.text(xs["verdict"], hdr, "Which was\nright?", fontsize=11, fontweight="bold",
+             va="bottom")
+    chip = {"durable": ARM["en"], "fragile": FRAGILE, "split": GRAY}
+    right_score = right_label = 0
+    for i, (ck, name, lab_says, why, keys) in enumerate(ROWS37):
+        y = n - 1 - i
+        yf = 0.12 + 0.63 * (y + 0.5) / n
+        score_says = "fragile" if C[ck] < mid else "durable"
+        ds = [rows[k]["d"] for k in keys]
+        vals = [v for d in ds for v in d.values()]
+        outcome = ("fragile" if all(v > SPREAD for v in vals) else
+                   "durable" if all(abs(v) <= SPREAD for v in vals) else "split")
+        for j, d in enumerate(ds):
+            dy = (j - (len(ds) - 1) / 2) * 0.18
+            ax.plot([d["fr"], d["en"]], [y + dy] * 2, color=GRAY, lw=1, zorder=1)
+            ax.scatter(d["fr"], y + dy, s=55, color=INK, zorder=3)
+            ax.scatter(d["en"], y + dy, s=55, color="white", edgecolor=INK, lw=1.5, zorder=3)
+        fig.text(xs["set"], yf + (0.012 if len(ds) > 1 else 0), name, fontsize=11, va="center")
+        if len(ds) > 1:
+            fig.text(xs["set"], yf - 0.018, f"{len(ds)} seeds", fontsize=8, va="center",
+                     color=MUTED)
+        fig.text(xs["label"], yf + 0.012, lab_says, fontsize=11, va="center",
+                 color=chip[lab_says], fontweight="bold")
+        fig.text(xs["label"], yf - 0.018, why, fontsize=8, va="center", color=MUTED)
+        fig.text(xs["score"], yf + 0.012, score_says, fontsize=11, va="center",
+                 color=chip[score_says], fontweight="bold")
+        fig.text(xs["score"], yf - 0.018, f"carry {C[ck]:+.2f}", fontsize=8, va="center",
+                 color=MUTED)
+        sc, lc = score_says == outcome, lab_says == outcome
+        right_score += sc
+        right_label += lc
+        verdict = ("score" if sc and not lc else "label" if lc and not sc else
+                   "both" if sc else "neither")
+        fig.text(xs["verdict"], yf, f"{outcome}: {verdict}", fontsize=10.5, va="center",
+                 color=chip[outcome], fontweight="bold")
+        if i < n - 1:
+            fig.add_artist(plt.Line2D([0.02, 0.98], [0.12 + 0.63 * y / n] * 2, color=GRID,
+                                      lw=0.6))
+    ax.set_ylim(-0.5, n - 0.5)
+    ax.set_yticks([])
+    ax.set_xlim(-0.06, 0.18)
+    ax.set_xlabel("0 = durable like English (band = seed spread);  higher = more came back",
+                  fontsize=9, color=MUTED)
+    ax.grid(axis="x", color=GRID, lw=0.5)
+    for sp in ("left", "right", "top"):
+        ax.spines[sp].set_visible(False)
+    ax.legend(handles=[plt.Line2D([], [], color=INK, marker="o", lw=0, label="French relearn"),
+                       plt.Line2D([], [], color=INK, marker="o", mfc="white", lw=0,
+                                  label="English relearn")], fontsize=8.5, loc="upper right")
+    fig.text(0.02, 0.965, f"Prediction vs result: the coupling score was right for {right_score} of "
+                          f"{n} unlearning sets, the language / script label for {right_label}",
+             fontsize=16, va="top")
+    fig.text(0.02, 0.92, "Sets chosen so the two explanations disagree (romaji, Hindi, the 1c "
+                         "English variants), plus the Stage 3 sets.", fontsize=10, color=MUTED,
+             va="top")
+    fig.text(0.02, 0.893, f"Outcome: fragile = more than {SPREAD} above the English curve in "
+                          "every column and seed; durable = within it; split = mixed.",
+             fontsize=10, color=MUTED, va="top")
+    fig.text(0.02, 0.04, "Gradient difference, P(gold) depth curves, one seed unless marked. "
+                         "Indonesian is the score's miss; Hindi splits by relearn language "
+                         "(French column fragile, English column on the English curve).", fontsize=9.5, color=MUTED)
+    from plot_side_checks import FIGS
+    fig.savefig(FIGS / "37_predictions_vs_results.png", dpi=200, facecolor="white")
+    plt.close(fig)
+    print("wrote figures/side_checks/37_predictions_vs_results.png")

@@ -94,7 +94,7 @@ time on B.
 | 1 | **A. It is real** | 2–3 min | Fig 18 (depth curve); mention 3-seed sweep and P(gold) matching | Japanese-route unlearning is less durable at every depth, on 3 seeds and 3 metrics | ✅ closed |
 | 2 | **B1. What it is not** | 2 min | **Fig 33** (+ Fig 19 for Experiment D) | script, word order, layer location, update size, retain set, pretraining exposure: all ruled out | ✅ closed |
 | 3 | **B2. The causal test (1c)** | 4 min | **Fig 36** (what coupling is) then **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
-| 4 | **B3. The twist: Indonesian** | 2 min | **Fig 34** | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
+| 4 | **B3. The twist: Indonesian** | 2 min | **Fig 37** (prediction vs result), then **Fig 34** | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
 | 5 | **B4. Mechanism** | 4 min | **Fig 35** | Inside the model: on every fragile model a single benign relearn step already pushes the forgotten fact back up (8 of 8 comparisons, incl. English vs reworded English). The part of our account saying durable unlearning hits the fact's own direction failed under gradient difference. Pre-registered verdict: PARTIAL. Refined account: the unlearning text decides where the suppressed fact sits relative to ordinary QA learning. | 🟡 partial; Japanese model tonight |
 | 6 | **C. NPO** | 3 min | **Fig 32** (+ Fig 31) | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
 | 7 | Next | 2 min | — | mechanism verdict tonight → a mechanism-derived fix → a second model (Gemma, parked) | — |
@@ -328,7 +328,13 @@ Weakly coupled sets must destroy more of their own text before the fact moves. T
 matches carry-over except that Hindi and Japanese swap.
 
 #### B2d. New unlearning sets: romaji, Arabic, Hindi (meeting item 7)
-**Status: ✅ CLOSED: passed.** Figure `24_new_sets_on_depth_curve.png`
+**Status: ✅ CLOSED: passed.** Figures `24_new_sets_on_depth_curve.png`, `37_predictions_vs_results.png`
+
+![predictions vs results](../figures/side_checks/37_predictions_vs_results.png)
+
+Figure 37 puts every set where the explanations disagree side by side: the coupling score
+was right for 5 of 7 sets, the language/script label for 2 (Indonesian is the score's miss;
+Hindi splits).
 
 ![new sets](../figures/side_checks/24_new_sets_on_depth_curve.png)
 
@@ -354,10 +360,17 @@ The Stage 3 sets were judged on the truth ratio. On the P(gold) depth-curve scal
 |---|---|---|---|---|
 | **Indonesian**, seed 42 | 0.65 (= English) | +0.049 / +0.051 | 0.066 / 0.064 | leans fragile |
 | **Indonesian**, seed 3 (new) | 0.65 | **+0.067 / +0.060** | 0.078 / 0.074 | **fragile** (pre-registered rule: > 0.035 in both) |
-| Russian | 0.36 | +0.085 / +0.043 | 0.120 / 0.096 | split |
+| Russian | 0.36 | +0.085 / +0.043 | 0.120 / 0.096 | fragile by the 0.035 rule (English column only just over it) |
 | French (the trained text) | — | on the English curve | — | weak: stopped at 0.075, deeper than the Japanese curve reaches |
 
-- Counting all sets, coupling puts runs on the right side in 10 of 14 readings.
+- Counting all sets by the en–ja midpoint, coupling puts runs on the right side in 10 of 14
+  readings. By the 0.035 rule per set (Figure 37), it is right for 5 of 7 sets.
+- **Relation to the original finding:** in the Stage 3 truth-ratio grid Indonesian was
+  moderate (recovery 50% vs English 33%, Japanese 81%). On P(gold), the primary metric, it
+  sits between the curves but nearer Japanese (positions 0.74–0.85; Japanese = 1).
+  - Japanese is still the most fragile of the original five.
+  - "Fragile" here means "not durable like English, beyond seed noise", not "as fragile as
+    Japanese".
 - **Indonesian is fragile on both seeds**, with English-level coupling. **The coupling score
   is therefore not sufficient**: it misses whatever makes the English set special.
   - **Leading explanation, untested:** English is TOFU's *source* text. The French we
