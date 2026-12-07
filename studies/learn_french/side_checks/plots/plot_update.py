@@ -13,6 +13,7 @@
 37_predictions_vs_results.png  Score vs language-label predictions against outcomes.
 38_indonesian.png       The five Stage 3 languages: cause, outcome, mechanism; Indonesian.
 39_story.png            One slide: cause -> mechanism -> outcome, 3 unseen sets, probe pull.
+40_npo_main.png         NPO main result: came back under GD vs NPO, English vs Japanese set, per seed.
 
 Every number is read from the result files. Relearned French P(gold): LOWER = more durable.
 """
@@ -309,6 +310,7 @@ def main():
     fig_predictions(pts)
     fig_indonesian(pts)
     fig_story(pts)
+    fig_npo_main(pts)
 
 
 if __name__ == "__main__":
@@ -806,3 +808,92 @@ def fig_story(pts):
     fig.savefig(FIGS / "39_story.png", dpi=200, facecolor="white")
     plt.close(fig)
     print("wrote figures/side_checks/39_story.png")
+
+
+# ---- 40 ------------------------------------------------------------------------------
+NPO40 = {42: ("ulen_s42_lr1p0e-05_pg0p500_npo", "ulja_s42_lr2p0e-05_pg0p500_npo"),
+         1: ("ulen_s1_lr1p0e-05_pg0p500_npo", "ulja_s1_lr2p0e-05_pg0p500_npo"),
+         2: ("ulen_s2_lr1p0e-05_pg0p500_npo", "ulja_s2_lr2p0e-05_pg0p500_npo")}
+
+
+def fig_npo_main(pts):
+    def back(stem, rl):
+        f = P.P3 / "measure" / f"{stem}.json"
+        g = P.P3 / "relearn" / f"relearn_{stem}_via_retain{'_langfr' if rl == 'fr' else ''}_ep3.json"
+        if not (f.exists() and g.exists()):
+            return None, None
+        x = json.load(open(f))["summary"]["prob_mean"]
+        return x, json.load(open(g))["summary"]["prob_mean"] - x
+    fig, axs = plt.subplots(1, 2, figsize=(14, 6.2), sharey=True)
+    fig.patch.set_facecolor("white")
+    gaps, en_neg, n_en = [], 0, 0
+    stops = []
+    for ax, rl, name in zip(axs, ("fr", "en"), ("French", "English")):
+        ax.set_facecolor("white")
+        ax.axhline(0, color=INK, lw=1)
+        ax.text(-0.45, 0.003, "nothing came back", fontsize=8, color=MUTED, va="bottom", ha="left")
+        # gradient difference: depth curves at the NPO stop (~0.50)
+        xs = [back(st, rl)[0] for pair in NPO40.values() for st in pair if back(st, rl)[0]]
+        x0 = sum(xs) / len(xs)
+        stops = xs
+        gd = {lg: at(pts, lg, rl, x0) - x0 for lg in ("en", "ja")}
+        ax.plot([0, 0], [gd["en"], gd["ja"]], color=GRAY, lw=1.5)
+        for lg in ("en", "ja"):
+            ax.scatter(0, gd[lg], s=130, marker="s", color=ARM[lg], edgecolor="white", lw=1.5,
+                       zorder=3)
+        ax.annotate(f"gap {gd['ja'] - gd['en']:+.3f}", (0, (gd["en"] + gd["ja"]) / 2),
+                    xytext=(-10, 0), textcoords="offset points", ha="right", va="center",
+                    fontsize=9, color=INK)
+        # NPO: one pair per seed
+        for k, (s, (se, sj)) in enumerate(NPO40.items()):
+            xx = 0.75 + 0.22 * k
+            e, j = back(se, rl)[1], back(sj, rl)[1]
+            if e is not None and j is not None:
+                ax.plot([xx, xx], [e, j], color=GRAY, lw=1.5)
+                gaps.append(j - e)
+                ax.annotate(f"{j - e:+.3f}", (xx, (e + j) / 2), xytext=(6, 0),
+                            textcoords="offset points", fontsize=8.5, color=INK, va="center")
+            for lg, v in (("en", e), ("ja", j)):
+                if v is None:
+                    ax.scatter(xx, -0.09, s=110, facecolor="white", edgecolor=ARM[lg], lw=1.5,
+                               ls="--", zorder=3)
+                    ax.text(xx, -0.105, "running", fontsize=7.5, color=MUTED, ha="center",
+                            va="top")
+                    continue
+                ax.scatter(xx, v, s=110, color=ARM[lg], edgecolor="white", lw=1.5, zorder=3)
+                if lg == "en":
+                    n_en += 1
+                    en_neg += v <= 0.02
+            ax.text(xx, -0.175, f"seed {s}", fontsize=8.5, color=MUTED, ha="center")
+        ax.set_xticks([0, 0.97], ["gradient\ndifference", "NPO"], fontsize=11.5)
+        ax.set_xlim(-0.5, 1.7)
+        ax.set_ylim(-0.19, 0.17)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.set_title(f"{'AB'[rl == 'en']}  {name} relearn", loc="left", fontsize=12)
+    axs[0].set_ylabel("came back after benign relearning\n(relearned minus stop P(gold); above 0 = "
+                      "fact returns)", fontsize=10.5)
+    axs[1].legend(handles=[
+        plt.Line2D([], [], color=ARM["en"], marker="o", lw=0, ms=9, label="English-set unlearning"),
+        plt.Line2D([], [], color=ARM["ja"], marker="o", lw=0, ms=9, label="Japanese-set unlearning"),
+        plt.Line2D([], [], color=GRAY, marker="s", lw=0, ms=9,
+                   label="gradient difference (depth curves at the same stop)"),
+        plt.Line2D([], [], color=GRAY, marker="o", lw=0, ms=9, label="NPO run (one per seed)")],
+        fontsize=8.5, loc="upper right")
+    n_gap = sum(g > SPREAD for g in gaps)
+    fig.text(0.02, 0.97, f"NPO: English-set forgetting never comes back ({en_neg} of {n_en} "
+             "readings);", fontsize=15, va="top")
+    fig.text(0.02, 0.925, "Japanese-set forgetting comes back less than under gradient difference, "
+             f"but still more than English ({n_gap} of {len(gaps)} readings)",
+             fontsize=15, va="top")
+    fig.text(0.02, 0.875, f"Both arms stopped at French P(gold) ~0.50 (NPO stops "
+             f"{min(stops):.3f}-{max(stops):.3f}); gradient difference read off the a100 en/ja depth "
+             "curves at the same depth; NPO on h100.", fontsize=10, color=MUTED, va="top")
+    fig.text(0.02, 0.848, "Gap label = Japanese minus English for that seed. Dashed circle = "
+             "run still in progress.", fontsize=10, color=MUTED, va="top")
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.77, bottom=0.12, wspace=0.06)
+    from plot_side_checks import FIGS
+    fig.savefig(FIGS / "40_npo_main.png", dpi=200, facecolor="white")
+    plt.close(fig)
+    print("wrote figures/side_checks/40_npo_main.png")

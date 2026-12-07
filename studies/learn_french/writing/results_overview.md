@@ -96,7 +96,7 @@ time on B.
 | 3 | **B2. The causal test (1c)** | 4 min | **Fig 36** (what coupling is) then **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
 | 4 | **B3. The twist: Indonesian** | 2 min | **Fig 37** (prediction vs result), then **Fig 38** (Indonesian vs the other four) | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
 | 5 | **B4. Mechanism** | 4 min | **Fig 35** | Inside the model: on every fragile model a single benign relearn step already pushes the forgotten fact back up (8 of 8 comparisons, incl. English vs reworded English). The part of our account saying durable unlearning hits the fact's own direction failed under gradient difference. Pre-registered verdict: PARTIAL. Refined account: the unlearning text decides where the suppressed fact sits relative to ordinary QA learning. | 🟡 partial; Japanese model tonight |
-| 6 | **C. NPO** | 3 min | **Fig 32** (+ Fig 31) | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
+| 6 | **C. NPO** | 3 min | **Fig 40** (main), Fig 31 for the five relearn languages | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
 | 7 | Summary + next | 2 min | **Fig 39** (cause → mechanism → outcome on one slide) | mechanism verdict tonight → a mechanism-derived fix → a second model (Gemma, parked) | — |
 
 **Points to raise:**
@@ -578,6 +578,15 @@ pre-registered as a labelled amendment and submitted.
 
 ### C1a. NPO (meeting item 8)
 **Status: ✅ mostly CLOSED; 🟡 OPEN: third seed running (jobs 1272939 → 1272940,
+
+
+**Main figure (Figure 40):**
+
+![npo main](../figures/side_checks/40_npo_main.png)
+
+**NPO seed 2, Japanese arm (job 1272939, new):** stop 0.495, relearned 0.590 / 0.528 (came back
++0.094 / +0.033). This matches seed 1 (0.577 / 0.523), so seed 42's English column (0.452) is
+the odd one out among the Japanese arms. The English seed-2 arm (1272940) runs now, due ~17:00.
 `npo_seed2`).** Figures 32, 31, 29.
 
 ![npo behaviour](../figures/side_checks/32_npo_behaviour.png)
