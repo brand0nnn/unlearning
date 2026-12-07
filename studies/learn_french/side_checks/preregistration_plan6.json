@@ -687,6 +687,55 @@
   "gd_kept_mechanism P1-P3": "pending: needs the P(gold)-stopped Japanese seed-3 model (job 1275338). The TR-stopped Japanese model (not relearned, descriptive): rho1 share 0.068 (= English 0.069), relearn-step-on-fact 0.41 / 0.48, rho2 0.009 / -0.001.",
   "verdict_mechanism_round2": "PARTIAL (not CONFIRMED: A_tracks_durability fails; not REJECTED: A_same_language holds 4/5).",
   "descriptive_pattern": "Relearn-step-on-fact (g_align: cosine between one benign relearn step and the direction that raises the forgotten French fact) is higher on the fragile model in 8 of 8 durable-vs-fragile comparisons (4 pairs x fr/en relearn: GD en vs en_para, id, ja*; NPO en vs ja). rho2 in 6 of 8. rho1 share separates durable from fragile only under NPO (0.55 vs 0.20); under GD all are <= 0.15.",
-  "reading": "The RESTORING side of family A is supported: on fragile models, ordinary benign QA training points toward restoring the forgotten fact from its first step. The CAUSE side as formulated (durable unlearning acts along the fact's own direction, rho1) is not supported under gradient difference. So what the unlearning text decides is where the suppressed fact sits relative to generic QA learning, not how directly the unlearning step hit the fact. Caveat: the fragile GD models are slightly deeper in s_f (-0.85 to -1.01 vs -0.76); g_align is a cosine, so less sensitive to depth, but not immune. One seed per model; no statistical test of our own."
+  "reading": "The RESTORING side of family A is supported: on fragile models, ordinary benign QA training points toward restoring the forgotten fact from its first step. The CAUSE side as formulated (durable unlearning acts along the fact's own direction, rho1) is not supported under gradient difference. So what the unlearning text decides is where the suppressed fact sits relative to generic QA learning, not how directly the unlearning step hit the fact. Caveat: the fragile GD models are slightly deeper in s_f (-0.85 to -1.01 vs -0.76); g_align is a cosine, so less sensitive to depth, but not immune. One seed per model; no statistical test of our own.",
+  "post_hoc_pull_vs_recovery": {
+   "recorded": "2026-12-07 ~13:00. POST HOC (noticed after the probe outputs; not pre-registered). Descriptive, 5 relearned+probed models, no statistical test of our own.",
+   "what": "pull = cosine between one benign relearn step (fr or en) and the direction that raises the forgotten French fact, at the unlearned model; came back = relearned P(gold) minus stop P(gold), same relearn language.",
+   "values_fr": {
+    "NPO English": [
+     -0.2,
+     -0.046
+    ],
+    "GD English": [
+     0.18,
+     0.073
+    ],
+    "NPO Japanese": [
+     0.21,
+     0.077
+    ],
+    "GD Indonesian": [
+     0.36,
+     0.16
+    ],
+    "GD reworded English": [
+     0.38,
+     0.195
+    ]
+   },
+   "values_en": {
+    "NPO English": [
+     0.04,
+     -0.129
+    ],
+    "NPO Japanese": [
+     0.08,
+     0.023
+    ],
+    "GD English": [
+     0.22,
+     0.035
+    ],
+    "GD reworded English": [
+     0.29,
+     0.164
+    ],
+    "GD Indonesian": [
+     0.33,
+     0.122
+    ]
+   },
+   "reading": "French column: the order by pull equals the order by recovery (10 of 10 pairs). English column: one swap (reworded English vs Indonesian), 9 of 10 pairs. Recovery is raw (not depth-matched; stops 0.409-0.500). To be confirmed on the Japanese seed-3 P(gold)-stopped model (job 1275338) as an out-of-sample point."
+  }
  }
 }

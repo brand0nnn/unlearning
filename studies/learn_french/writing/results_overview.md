@@ -480,6 +480,22 @@ retain set):**
   and English (0.069) is not above reworded English (0.147). Only NPO shows the predicted
   split (0.55 vs 0.20).
 
+**Post hoc observation (2026-12-07, not pre-registered): the pull size orders how much came
+back.** Across the 5 relearned and probed models (both methods):
+
+| Model | Pull, French step | Came back, French relearn | Pull, English step | Came back, English relearn |
+|---|---|---|---|---|
+| NPO English | −0.20 | −0.046 | 0.04 | −0.129 |
+| GD English | 0.18 | +0.073 | 0.22 | +0.035 |
+| NPO Japanese | 0.21 | +0.077 | 0.08 | +0.023 |
+| GD Indonesian | 0.36 | +0.160 | 0.33 | +0.122 |
+| GD reworded English | 0.38 | +0.195 | 0.29 | +0.164 |
+
+- French column: the order by pull equals the order by recovery (10 of 10 pairs).
+- English column: 9 of 10 (reworded English and Indonesian swap).
+- Recovery here is raw (relearned minus stop), not depth-matched.
+- **Out-of-sample check:** the Japanese seed-3 model (tonight) should fall in this order.
+
 **Pre-registered verdict: PARTIAL.**
 - Same-language test **holds** (4 of 5).
 - "ρ1 ranks models by durability" **fails**.
