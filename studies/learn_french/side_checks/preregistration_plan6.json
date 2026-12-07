@@ -785,5 +785,45 @@
   "values": "carry-over en +0.64 (same-language control +0.03); en_shuf -0.10 (control -0.22). Contrast gradient alignment summed: en +0.0027, en_shuf -0.0101.",
   "score_prediction": "carry-over -0.10 <= 0.411 -> the coupling score predicts FRAGILE for the arm.",
   "reading_before_the_arm": "Keeping every word of the English answer but destroying its order removes ALL carry-over (as low as romaji, -0.04): what learning the French fact raised is the probability of the ordered sentence, not of its words."
+ },
+ "npo_weight_observation": {
+  "recorded": "2026-12-08 ~03:40, zero-GPU, from the stored per-epoch token scores (tokens_*.jsonl), before the npo_beta_arm is submitted.",
+  "method": "Per forget example: sequence log-ratio r = sum log p(own forget answer) at epoch e minus at epoch 0 (measure template, so approximate to NPO's training-format reference); NPO weight w = 2 sigmoid(beta r), beta 0.1, averaged over the 40 examples.",
+  "values": "NPO en s1 / s2: mean w 0.56 at epoch 3, 0.12 at 4, 0.02 at 5, <=0.003 from epoch 8; French P(gold) 0.698 / 0.695 / 0.680 at epochs 3 / 4 / 5 and 0.496 at the stop (epoch 15 / 12). NPO ja s1 / s2: w 0.06 at epoch 3, 0.000 from epoch 4; P(gold) 0.694 at epoch 4, 0.500 / 0.495 at the stop.",
+  "reading": "90-97% of NPO's French forgetting happens AFTER the forget term has switched off (mean w < 0.03); under gradient difference the forget weight is 1 throughout. Under beta 0.01 the same trajectories would give w 0.33-0.57 at the stop (forget term still on)."
+ },
+ "npo_beta_arm": {
+  "recorded": "2026-12-08 ~03:40, BEFORE submission. User asked for an overnight test of why NPO resists relearning.",
+  "hypothesis": "H_settle. Gradient difference holds the fact down with a forget push that never switches off, against the retain term; at a GradDiff stationary point grad R = rho grad F (Zhao et al. arXiv 2610.38784, Eq. 4), so one retain-like relearning step lowers the forget loss at first order (rate rho |grad F|^2): relearning releases the push. NPO's weight vanishes before the French fact moves (npo_weight_observation), so the fact goes down while the model is effectively training on the retain term; retain-like relearning continues that phase instead of undoing it (consistent with NPO-English relearning pushing the fact further DOWN).",
+  "run": "env METHOD=npo NPO_BETA=0.01 STOP_PGOLD=0.500 SEED=42 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch en 1.0e-5 (relearn fr en; same recipe, card and seed as the beta 0.1 English-set NPO run at 0.500; models not kept). Run name ulen_s42_lr1p0e-05_pg0p500_b0p01_npo.",
+  "manipulation_check": "the run's own mean NPO weight (beta 0.01, from its tokens file) at the stop epoch >= 0.2; if not, the run does not test H_settle.",
+  "predictions": {
+   "H_beta_comes_back": "relearned minus stop P(gold) > +0.02 in BOTH columns (every beta 0.1 English-set run: <= +0.002 fr, <= -0.047 en).",
+   "H_beta_vs_beta01": "relearned P(gold) higher than the beta 0.1 seed-42 run at 0.500 (0.490 fr / 0.444 en) by > 0.035 in both columns."
+  },
+  "readings": {
+   "both_hold": "SUPPORTED: keeping NPO's forget term on removes its durability -> the vanishing weight (forgetting reached under the retain term) is what makes NPO durable.",
+   "neither_holds": "CONTRADICTED: NPO stays durable with its forget term on -> durability comes from NPO's loss shape in its w~1 region or elsewhere, not from the weight vanishing.",
+   "otherwise": "MIXED."
+  },
+  "no_reach": "not relearned if P(gold) 0.500 is not reached by epoch 50; no retry.",
+  "caveats": [
+   "one seed",
+   "beta also changes how hard the early phase pushes, so a faster or deeper own-text collapse rides along (read tokens file)",
+   "GD comparisons are a100 curves; this arm is h100 like all NPO arms"
+  ]
+ },
+ "frag_mcu_probe": {
+  "recorded": "2026-12-08 ~03:40, BEFORE the job runs (script frag_mcu_probe.py, unit-tested on a tiny Qwen3).",
+  "why": "Our whole-parameter cosines (rho1/rho2/rho3) did not separate durable from fragile under GD. FRAG (arXiv 2608.25429) and minor components (arXiv 2605.11685) are published, structured accounts of which edits survive relearning; account A ('loose text reaches the fact through generic directions') is close to both.",
+  "models": "gd_en_s3 (durable), enpara_s3, gd_ja_s3, id_s3 (fragile) under GD; npo_en_s1, npo_ja_s1. theta_r (English relearn) for gd_en_s3, enpara_s3, gd_ja_s3.",
+  "definitions": "see frag_mcu_probe.py docstring: FRAG_R with French-forget vs relearn-set (R = fr, en) channel RMS at theta_L; MCU dominant_share_16 of the MLP-output change at the French answer positions in theta_L's PCA basis; recovery per bucket from theta_r.",
+  "predictions": {
+   "FRAG_text": "FRAG_R(gd_en_s3) > FRAG_R of each of enpara_s3, id_s3, gd_ja_s3 for R = fr and en (6 comparisons). SUPPORTED if >= 5 of 6.",
+   "MCU_text": "dominant_share_16(gd_en_s3) < that of each of enpara_s3, id_s3, gd_ja_s3 (3 comparisons). SUPPORTED if 3 of 3.",
+   "MCU_recovery": "benign-relearning replication of the paper's Obs. 3: recovery_top16 > recovery_rest_of_span for each of gd_en_s3, enpara_s3, gd_ja_s3.",
+   "method_exploratory": "descriptive only (different seeds): NPO vs GD of the same unlearning set on FRAG and dominant share."
+  },
+  "readings": "If FRAG_text or MCU_text is SUPPORTED, the text effect gets a published mechanism: loosely corresponding text places the edit on channels / directions the relearn data also uses. If neither, account A is not supported in its published forms either. Directions only; one seed per model; no statistical test of our own."
  }
 }

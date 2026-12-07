@@ -69,6 +69,9 @@ SMOKE="${SMOKE:-0}"
 # METHOD=simnpo: SimNPO + retain NLL (Fan et al. 2024; open-unlearning TOFU defaults beta 4.5,
 # margin 0, forget weight 0.125, retain weight 1). The run name gains _simnpo.
 METHOD="${METHOD:-gradient_difference}"
+# NPO_BETA=0.01 (METHOD=npo only): NPO's beta (default 0.1); the run name gains _b<beta> before
+# _npo (preregistration_plan6.json "npo_beta_arm").
+NPO_BETA="${NPO_BETA:-}"
 # LAYER_BALANCE=cap:0.50 or soft:2: layer-balance regularizer (comment 6; src/training/
 # layer_balance.py). Default off. The run name gains _lb<mode><strength>, e.g. _lbcap0p50.
 LAYER_BALANCE="${LAYER_BALANCE:-}"
@@ -93,6 +96,9 @@ KEEP_RELEARN="${KEEP_RELEARN:-}"
 for k in $KEEP_RELEARN; do case "$k" in en|fr|id|ja|ru) ;; *)
     echo "bad KEEP_RELEARN entry: $k" >&2; exit 2 ;; esac; done
 case "$FORGET_FLOOR" in ""|[0-9].[0-9]|[0-9][0-9].[0-9]) ;; *) echo "bad FORGET_FLOOR: $FORGET_FLOOR (d.d or dd.d)" >&2; exit 2 ;; esac
+[ -z "$NPO_BETA" ] || [ "$METHOD" = npo ] || { echo "NPO_BETA needs METHOD=npo" >&2; exit 2; }
+[ -z "$NPO_BETA" ] || [ "$SRC" = frft ] || { echo "NPO_BETA and SRC=bridge both use --tag" >&2; exit 2; }
+case "$NPO_BETA" in ""|0.[0-9]*) ;; *) echo "bad NPO_BETA: $NPO_BETA (0.x)" >&2; exit 2 ;; esac
 [ -z "$FORGET_FLOOR" ] || [ "$METHOD" = gradient_difference ] || { echo "FORGET_FLOOR is for gradient_difference only" >&2; exit 2; }
 [ -z "$FORGET_FLOOR" ] || [ "$SRC" = frft ] || { echo "FORGET_FLOOR and SRC=bridge both use --tag" >&2; exit 2; }
 
@@ -103,7 +109,7 @@ cd "$PROJECT_DIR"
 R="$UNLEARN_RESULTS_DIR"
 mkdir -p logs "$R/plan3" experiments/side_checks/plan3
 source "$PROJECT_DIR/.venv/bin/activate"
-export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${FORGET_FLOOR:+_fl$FORGET_FLOOR}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}_smoke$SMOKE"; mkdir -p "$TMPDIR"
+export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${FORGET_FLOOR:+_fl$FORGET_FLOOR}${NPO_BETA:+_b$NPO_BETA}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}_smoke$SMOKE"; mkdir -p "$TMPDIR"
 export HF_HOME="$PROJECT_DIR/.cache/huggingface"
 export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
@@ -149,6 +155,7 @@ EXTRA_FLAGS=()
 if [ -n "$LAYERS" ]; then RUN+="_L$LAYERS"; EXTRA_FLAGS+=(--trainable-layers "$LAYERS"); fi
 if [ "$SRC" = bridge ]; then RUN+="_srcbr"; EXTRA_FLAGS+=(--tag srcbr); fi
 if [ -n "$FORGET_FLOOR" ]; then FL_TAG="fl${FORGET_FLOOR/./p}"; RUN+="_$FL_TAG"; EXTRA_FLAGS+=(--tag "$FL_TAG"); fi
+if [ -n "$NPO_BETA" ]; then B_TAG="b${NPO_BETA/./p}"; RUN+="_$B_TAG"; EXTRA_FLAGS+=(--tag "$B_TAG" --npo-beta "$NPO_BETA"); fi
 case "$METHOD" in npo|simnpo) RUN+="_$METHOD"; EXTRA_FLAGS+=(--method "$METHOD") ;; esac
 if [ -n "$LAYER_BALANCE" ]; then
     RUN+="_$(python3 -c "import sys;m,s=sys.argv[1].split(':');print(('lb%s%.2f'%(m,float(s))).replace('.','p'))" "$LAYER_BALANCE")"
