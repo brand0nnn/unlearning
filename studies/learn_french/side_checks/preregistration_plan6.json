@@ -762,5 +762,22 @@
    "shuffled text is ungrammatical, so GD ascent may crush it (as en_shift) -- the per-epoch own-text damage (tokens_*.jsonl) is read alongside",
    "word-boundary tokens differ slightly from English (a moved first word keeps its capital; punctuation travels with its word)"
   ]
+ },
+ "results_npo_seed2": {
+  "recorded": "2026-12-08, read after job 1272940 (en) and 1272939 (ja) finished. Predictions in npo_seed2.",
+  "values": "stop -> relearned P(gold), fr / en column. en (s2, lr 1e-5): 0.486 -> 0.488 / 0.435 (came back +0.002 / -0.051). ja (s2, lr 2e-5): 0.495 -> 0.590 / 0.528 (+0.094 / +0.033).",
+  "H_npo_s2_gap": "HOLDS: ja - en relearned = +0.102 (fr) / +0.093 (en), both > 0.035.",
+  "H_npo_s2_en_no_recovery": "HOLDS: en came back +0.002 / -0.051, both <= +0.02.",
+  "combined_reading": "RELIABLE: the gap holds in both columns in 2 of 3 seeds (s1, s2) and in the French column in 3 of 3; seed 42's English column (+0.008) is the outlier. English-set NPO has not come back in any run."
+ },
+ "results_gd_ja_s3_probe": {
+  "recorded": "2026-12-08, read after jobs 1275338 (GD ja s3, P(gold) stop, relearn en) and 1281901 (probe) finished.",
+  "relearn": "stop 0.467 (epoch 30) -> 0.565 English relearn (+0.098). en depth curve at 0.467: 0.523, ja curve 0.593 -> +0.042 above the en curve, position 0.60. ja_s3_pgold_amendment.ja_side HOLDS, narrowly (bar 0.035). Weaker than ja seeds 1/2 (+0.121 / +0.109 above the curve, TR stops at epoch 23-25): the ja arm's own spread on this scale is ~0.08.",
+  "same_trajectory": "The TR-stopped seed-3 model (gd_ja_s3_tr, 1265662) is the same run continued to epoch 50 (French TR identical to 4 dp through epoch 30; P(gold) 0.465 vs 0.467). Its probe values agree with gd_ja_s3.",
+  "probe": "gd_ja_s3 vs gd_en_s3: rho1 cos 0.00054 vs 0.00198, linear share 0.038 vs 0.069; rho2_fr 0.0096 vs 0.0087; rho2_en -0.0003 vs 0.0088; rho3 0.0021 vs -0.0019; g_align_fr 0.43 vs 0.18, g_align_en 0.43 vs 0.22. relearn_over_unlearn_norm 1.55 (en 3.92): relearning moved the weights 1.5x as far as unlearning, almost orthogonally to it (rho3 ~0).",
+  "gd_kept_mechanism": "P1 HOLDS (en > ja). P2 FAILS: holds for R=fr (marginal), reversed for R=en. P3 HOLDS (tiny, both ~0). Verdict rule -> MIXED (not SUPPORTED: P2 fails; not CONTRADICTED: P3 does not reverse).",
+  "mechanism_round2": "Stays PARTIAL: gd_kept_mechanism P1-P3 do not all hold; A_tracks_durability already failed (rho1 share en 0.069 < en_para 0.146).",
+  "post_hoc_pull_out_of_sample": "FAILS. English-column order by pull: NPO en 0.04, NPO ja 0.08, GD en 0.22, en_para 0.29, id 0.33, ja 0.43; by raw recovery: NPO en -0.129, NPO ja +0.023, GD en +0.035, ja +0.098, id +0.122, en_para +0.164. ja has the largest pull but is 4th of 6. Among the GD models raw recovery follows stop depth instead (en_para 0.409, id 0.457, ja 0.467, en 0.495). The binary split holds: every fragile model pulls harder than English (10 of 10 comparisons incl. ja fr/en).",
+  "reading": "Supported: a binary signature (on fragile models one benign relearn step already raises the forgotten fact; on the durable model it does so much less). Not supported under GD: the parameter-level account (rho1: unlearning along the fact's own direction; rho2/rho3: relearning retraces the unlearning change). ja recovers in the English column with rho2_en ~0, i.e. without the relearn step pointing back along Delta_u. g_align is the cosine part of the first-order effect of one relearn step on s_f, so it is a step-0 measurement of the recovery, not an explanation of it."
  }
 }

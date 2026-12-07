@@ -215,6 +215,15 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
+>    **Read 2026-12-08** (`preregistration_plan6.json` results_npo_seed2, results_gd_ja_s3_probe):
+>    NPO s2 both predictions hold -> NPO language effect RELIABLE (2/3 seeds both columns).
+>    GD ja s3 P(gold)-stop +0.042 above the en curve (ja_side holds narrowly). Probe:
+>    gd_kept_mechanism MIXED (P2 fails for R=en: rho2_en ~0); post hoc pull ordering FAILS
+>    out of sample (ja largest pull, 4th by recovery); binary split holds 10/10. Shuffled
+>    English (`enshuf_arm`, meeting action 1) pre-registered; gate job 1282380; arm waits on
+>    freeing the 5 Stage 8/9 checkpoints (fr-ja, fr-ja-mix, fr-ja retain, srcfrja/srcfrjamix
+>    tr0p783; 80 GB; user OK -- after this `plan3_arm SRC=bridge` has no FR_RETAIN).
+>
 >    **HANDOFF 2026-12-08 -> next session starts at `writing/results_overview.md` § "Handoff
 >    for the next session"**: unread results NPO en s2 (1272940) and GD ja s3 P(gold)-stop
 >    (1275338); mechanism probe on the latter submitted as job 1281901 (`gd_ja_s3`); disk

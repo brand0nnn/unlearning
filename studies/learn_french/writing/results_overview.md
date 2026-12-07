@@ -127,12 +127,12 @@ time on B.
 | B2e | **Stage 3 sets on the P(gold) scale** | Do Indonesian / Russian / French fit? | **Indonesian fragile on 2 seeds** despite English-level coupling: the score is not sufficient | ✅ CLOSED: answered (negative for the score) |
 | B2f | Confound checks (no GPU) | Update size, retain set, pretraining, token overlap, name route | All ruled out | ✅ CLOSED: answered (negative) |
 | B3a | **Mechanism probes: preview on NPO** | Does the inside of the model show restoring force? | 3 of 4 comparisons as predicted | ✅ CLOSED (preview) |
-| B3b | **Mechanism probes: registered test** | Same, on our main method, plus the same-language contrast | **Partial:** relearning pulls the fact back more on every fragile model (8/8); the "unlearning hits the fact's own direction" part fails under GD | 🟡 PARTIAL · Japanese probe running (1281901) |
+| B3b | **Mechanism probes: registered test** | Same, on our main method, plus the same-language contrast | **Partial:** relearning pulls the fact back more on every fragile model (10/10 with Japanese); "own direction" (ρ1) and "relearning retraces the change" (ρ2) fail; pull does **not** order recovery (Japanese out-of-sample miss) | ✅ CLOSED: PARTIAL (Japanese: MIXED) |
 | B3c | Second French translation (test of C) | Same language as learned, different wording: fragile? | Not run | 🟡 ON HOLD (after B3b) |
 | B3d | Mechanism-derived fix | Can we make Japanese durable using the mechanism? | Not designed yet | 🟡 NEXT (after B3b) |
 | B4a | Layer-balance regularizer | Does balancing layer change help? | Built; predicted null by B1a | ⛔ CLOSED: not run |
 | B4b | Overshoot / forget-loss cap | Is crushing the text the route? | Drafted; weakened by NPO | ⛔ CLOSED: not run |
-| C1a | **NPO** | Does the effect hold under another unlearning loss? | More durable overall; ordering survives 3 of 4 | ✅ mostly · 🟡 **OPEN: seed 2 English done, not yet read** |
+| C1a | **NPO** | Does the effect hold under another unlearning loss? | More durable overall; the Japanese–English gap holds in both columns on seeds 1 and 2 and in the French column on all 3 → **reliable** | ✅ CLOSED: passed |
 | C1b | SimNPO | Same question | Cannot reach depth by design (barely pushes non-French text) | ⛔ CLOSED: dropped |
 | C2 | Gemma (second model) | Does it generalise across models? | — | ⛔ PARKED (your decision) |
 | D | Writing-only comments 2, 3, 5 | — | Drafted / scoped / closed | see §D |
@@ -496,6 +496,26 @@ back.** Across the 5 relearned and probed models (both methods):
 - Recovery here is raw (relearned minus stop), not depth-matched.
 - **Out-of-sample check:** the Japanese seed-3 model (tonight) should fall in this order.
 
+**Japanese seed 3 (2026-12-08, `results_gd_ja_s3_probe`).** Relearned +0.042 above the English
+curve (position 0.60; fragile, but the weakest Japanese reading). Probe vs English seed 3:
+
+| Measure | English | Japanese | A predicts | |
+|---|---|---|---|---|
+| ρ1 share along the fact's own direction (P1) | 0.069 | 0.038 | English higher | ✅ |
+| ρ2, French relearn step points back (P2) | 0.0087 | 0.0096 | Japanese higher | ✅ (marginal) |
+| ρ2, English relearn step points back (P2) | 0.0088 | **−0.0003** | Japanese higher | ❌ |
+| ρ3, relearning retraces the change (P3) | −0.002 | 0.002 | Japanese higher | ✅ (both ≈ 0) |
+| Pull: one relearn step raises the fact (fr / en) | 0.18 / 0.22 | **0.43 / 0.43** | Japanese higher | ✅ |
+
+- `gd_kept_mechanism` verdict: **MIXED**. Japanese came back in the English column although the
+  English relearn step does *not* point back along the unlearning change (ρ2 ≈ 0), and relearning
+  moved the weights 1.5× as far as unlearning did, almost orthogonally to it.
+- **The post hoc pull ordering fails out of sample:** Japanese has the largest pull of any model
+  but is 4th of 6 by recovery. Among the GD models raw recovery follows stop depth instead.
+- **What survives:** the binary split (every fragile model pulls harder than English, 10 of 10).
+  The pull is the cosine part of the first-order effect of one relearn step, so it measures the
+  recovery at step 0; it does not explain it.
+
 **Pre-registered verdict: PARTIAL.**
 - Same-language test **holds** (4 of 5).
 - "ρ1 ranks models by durability" **fails**.
@@ -577,7 +597,7 @@ pre-registered as a labelled amendment and submitted.
 ## C. Does it generalise?
 
 ### C1a. NPO (meeting item 8)
-**Status: ✅ mostly CLOSED; 🟡 OPEN: third seed running (jobs 1272939 → 1272940,
+**Status: ✅ CLOSED: passed (seed 2 read 2026-12-08, `results_npo_seed2`: gap +0.102 / +0.093, English set came back +0.002 / −0.051 → reliable). Earlier: jobs 1272939 → 1272940,
 
 
 **Main figure (Figure 40):**
