@@ -94,10 +94,10 @@ time on B.
 | 1 | **A. It is real** | 2–3 min | Fig 18 (depth curve); mention 3-seed sweep and P(gold) matching | Japanese-route unlearning is less durable at every depth, on 3 seeds and 3 metrics | ✅ closed |
 | 2 | **B1. What it is not** | 2 min | **Fig 33** (+ Fig 19 for Experiment D) | script, word order, layer location, update size, retain set, pretraining exposure: all ruled out | ✅ closed |
 | 3 | **B2. The causal test (1c)** | 4 min | **Fig 36** (what coupling is) then **Fig 30** | Reworded English (same language, same retain set, only the wording differs) is fragile, **replicated on 2 seeds**. Letter-shifted English too. So it is not "English". | ✅ closed, passed |
-| 4 | **B3. The twist: Indonesian** | 2 min | **Fig 37** (prediction vs result), then **Fig 34** | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
+| 4 | **B3. The twist: Indonesian** | 2 min | **Fig 37** (prediction vs result), then **Fig 38** (Indonesian vs the other four) | Indonesian is fragile on 2 seeds although our coupling score rates it like English. The score is not sufficient. Leading explanation: English is TOFU's source text, so the French is a translation of exactly that sentence. | ✅ closed · opens a new question |
 | 5 | **B4. Mechanism** | 4 min | **Fig 35** | Inside the model: on every fragile model a single benign relearn step already pushes the forgotten fact back up (8 of 8 comparisons, incl. English vs reworded English). The part of our account saying durable unlearning hits the fact's own direction failed under gradient difference. Pre-registered verdict: PARTIAL. Refined account: the unlearning text decides where the suppressed fact sits relative to ordinary QA learning. | 🟡 partial; Japanese model tonight |
 | 6 | **C. NPO** | 3 min | **Fig 32** (+ Fig 31) | NPO is more durable overall and English-route forgetting even deepens under relearning, but the language ordering survives (3 of 4; seed 1 in all 5 relearn languages). Seed 2 tonight. SimNPO dropped (cannot push non-French text by design). | 🟡 mostly closed |
-| 7 | Next | 2 min | — | mechanism verdict tonight → a mechanism-derived fix → a second model (Gemma, parked) | — |
+| 7 | Summary + next | 2 min | **Fig 39** (cause → mechanism → outcome on one slide) | mechanism verdict tonight → a mechanism-derived fix → a second model (Gemma, parked) | — |
 
 **Points to raise:**
 - **Advice on the new direction:** "correspondence to the source sentence" (from Indonesian).
@@ -361,7 +361,9 @@ Hindi splits).
 
 #### B2e. The Stage 3 sets on the P(gold) scale
 **Status: ✅ CLOSED: answered. Indonesian is fragile on two seeds, so the coupling score
-is not sufficient.** Figure 34.
+is not sufficient.** Figures 34, 38.
+
+![indonesian](../figures/side_checks/38_indonesian.png)
 
 ![correspondence](../figures/side_checks/34_correspondence.png)
 
@@ -414,6 +416,9 @@ The Stage 3 sets were judged on the truth ratio. On the P(gold) depth-curve scal
 | General repair of French ability (GD) | Under GD-Japanese other French facts drop ~0.02 while the forgotten ones recover ~0.21 |
 
 ### B3. The mechanism
+
+![story](../figures/side_checks/39_story.png)
+
 
 **Current best account (C + A; `mechanism_candidates.md` §6):**
 - **C, which texts work (storage):** the fact is stored tied to the wording it was learned

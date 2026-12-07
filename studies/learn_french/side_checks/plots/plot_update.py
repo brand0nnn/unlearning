@@ -11,6 +11,8 @@
                         (results/plan3/mechanism/*.json), durable vs fragile.
 36_coupling_explainer.png  Slide: how the two coupling scores are computed, with values.
 37_predictions_vs_results.png  Score vs language-label predictions against outcomes.
+38_indonesian.png       The five Stage 3 languages: cause, outcome, mechanism; Indonesian.
+39_story.png            One slide: cause -> mechanism -> outcome, 3 unseen sets, probe pull.
 
 Every number is read from the result files. Relearned French P(gold): LOWER = more durable.
 """
@@ -305,6 +307,8 @@ def main():
     fig_mechanism()
     fig_coupling_explainer()
     fig_predictions(pts)
+    fig_indonesian(pts)
+    fig_story(pts)
 
 
 if __name__ == "__main__":
@@ -542,3 +546,263 @@ def fig_predictions(pts):
     fig.savefig(FIGS / "37_predictions_vs_results.png", dpi=200, facecolor="white")
     plt.close(fig)
     print("wrote figures/side_checks/37_predictions_vs_results.png")
+
+
+# ---- 38 ------------------------------------------------------------------------------
+def five_rows(pts):
+    """The five Stage 3 unlearning languages: distance above the English curve per seed."""
+    _, unl, cells, _ = P.S3.load()
+
+    def dist(x, y):
+        return {rl: y[rl] - at(pts, "en", rl, x) for rl in ("fr", "en")}
+
+    def stem_pt(stem, lg):
+        p = extra_point(stem, lg)
+        return dist(p["pg"], {rl: p["rel"][rl]["pg"] for rl in ("fr", "en")})
+
+    def s3(lg):
+        x = P.mean(unl[lg], "prob")
+        return x, dist(x, {rl: P.mean(cells[(lg, rl, 3)], "prob") for rl in ("fr", "en")})
+    xfr, dfr = s3("fr")
+    return [
+        ("en", "English", [s3("en")[1]] + [stem_pt(f"ulen_s{s}_lr5p0e-06_tr0p828", "en")
+                                          for s in (1, 2, 3)]),
+        ("id", "Indonesian", [s3("id")[1], stem_pt("ulid_s3_lr5p0e-06_tr0p828", "id")]),
+        ("ru", "Russian", [s3("ru")[1]]),
+        ("ja", "Japanese", [s3("ja")[1]] + [stem_pt(f"ulja_s{s}_lr5p0e-06_tr0p828", "ja")
+                                           for s in (1, 2)]),
+        ("fr", "French", [dfr]),
+    ], xfr
+
+
+def fig_indonesian(pts):
+    C = carry()
+    rows, xfr = five_rows(pts)
+    probe = {"en": "gd_en_s3", "id": "id_s3", "ja": "gd_ja_s3_tr"}
+    PS = {k: json.load(open(MECH / f"{v}.json"))["summary"] for k, v in probe.items()
+          if (MECH / f"{v}.json").exists()}
+    fig, axs = plt.subplots(1, 3, figsize=(16, 6.4), sharey=True,
+                            gridspec_kw={"width_ratios": [1, 1.5, 1.1]})
+    fig.patch.set_facecolor("white")
+    ys = list(range(len(rows)))[::-1]
+    yid = ys[[r[0] for r in rows].index("id")]
+    for ax in axs:
+        ax.axhspan(yid - 0.45, yid + 0.45, color=FRAGILE, alpha=0.07, lw=0)
+        ax.set_facecolor("white")
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    col = {"en": ARM["en"], "ja": ARM["ja"], "id": FRAGILE, "ru": GRAY, "fr": GRAY}
+    # A: cause
+    ax = axs[0]
+    mid = (C["en"] + C["ja"]) / 2
+    for y, (k, name, _) in zip(ys, rows):
+        if k == "fr":
+            ax.text(0.02, y, f"trained text itself\n(carry {C['fr']:+.2f})", va="center",
+                    fontsize=9, color=MUTED)
+            continue
+        ax.barh(y, C[k], height=0.45, color=col[k])
+        ax.text(C[k] + 0.015, y, f"{C[k]:+.2f}", va="center", fontsize=10)
+    ax.axvline(mid, color=GRAY, ls="--", lw=1)
+    ax.text(mid + 0.01, len(rows) - 0.55, f"midpoint {mid:.2f}: above it\npredicts durable",
+            fontsize=8, color=MUTED, ha="left", va="center")
+    ax.set_xlim(0, 0.85)
+    ax.set_xlabel("coupling score (carry-over)")
+    ax.set_title("A  Cause: coupling score", loc="left", fontsize=11.5)
+    ax.set_yticks(ys, [r[1] for r in rows], fontsize=12)
+    # B: outcome
+    ax = axs[1]
+    ax.axvspan(-SPREAD, SPREAD, color=ARM["en"], alpha=0.10, lw=0)
+    ax.axvline(0, color=ARM["en"], lw=1)
+    for y, (k, name, ds) in zip(ys, rows):
+        for j, d in enumerate(ds):
+            dy = (j - (len(ds) - 1) / 2) * 0.16
+            mk = dict(color=col[k] if k != "fr" else GRAY, zorder=3)
+            ax.plot([d["fr"], d["en"]], [y + dy] * 2, color=GRAY, lw=0.8, zorder=1)
+            ax.scatter(d["fr"], y + dy, s=45, edgecolor="white", lw=1, **mk)
+            ax.scatter(d["en"], y + dy, s=45, facecolor="white", edgecolor=mk["color"], lw=1.5,
+                       zorder=3)
+    yfr = ys[[r[0] for r in rows].index("fr")]
+    ax.text(0.205, yfr, f"stopped at P(gold) {xfr:.3f}, far deeper\nthan the other runs: weak "
+            "comparison", fontsize=8, color=MUTED, va="center", ha="right")
+    ax.text(SPREAD + 0.004, len(rows) - 0.55, "band: durable like English\n(within seed spread)",
+            fontsize=8, color=MUTED, ha="left", va="center")
+    ax.set_xlim(-0.10, 0.21)
+    ax.set_xlabel("relearned P(gold) above the English depth curve; higher = more came back\n"
+                  "(one row of dots per seed; filled = French relearn, open = English relearn)")
+    ax.set_title("B  Outcome: how much came back", loc="left", fontsize=11.5)
+    # C: mechanism (probe)
+    ax = axs[2]
+    for y, (k, name, _) in zip(ys, rows):
+        if k not in PS:
+            ax.text(0.01, y, "not probed (model not kept)", va="center", fontsize=9,
+                    color=MUTED)
+            continue
+        vf = PS[k]["g_align_fr"]["all"]
+        ve = PS[k]["g_align_en"]["all"]
+        for dy, v, fill in ((0.1, vf, True), (-0.1, ve, False)):
+            ax.barh(y + dy, v, height=0.18, color=col[k] if fill else "white",
+                    edgecolor=col[k], lw=1.4)
+            ax.text(v + 0.01, y + dy, f"{v:.2f}", va="center", fontsize=9)
+        if k == "ja":
+            ax.text(0.01, y - 0.36, "* truth-ratio-stopped model (not relearned)", fontsize=7.5,
+                    color=MUTED)
+    ax.set_xlim(0, 0.6)
+    ax.set_xlabel("one relearn step: cosine with restoring the fact\n(filled = French step, "
+                  "open = English step)")
+    ax.set_title("C  Mechanism: restoring pull (probe)", loc="left", fontsize=11.5)
+    idr = rows[[r[0] for r in rows].index("id")][2]
+    fig.text(0.02, 0.965, "Indonesian: the coupling score says \"like English\", but the outcome "
+             "and the inside-the-model pull say \"like the fragile sets\"", fontsize=15.5,
+             va="top")
+    fig.text(0.02, 0.918, f"Coupling Indonesian {C['id']:.2f} vs English {C['en']:.2f}. Indonesian "
+             "relearns " + ", ".join(f"+{d['fr']:.3f} / +{d['en']:.3f}" for d in idr) +
+             " above the English curve (seeds 42, 3).", fontsize=10, color=MUTED, va="top")
+    fig.text(0.02, 0.888, "A benign relearn step pulls the forgotten fact back about twice as much "
+             "on the Indonesian model as on the English one. Gradient difference; the five Stage 3 "
+             "unlearning languages.", fontsize=10, color=MUTED, va="top")
+    for ax in axs:
+        ax.set_ylim(-0.6, len(rows) - 0.25)
+    fig.subplots_adjust(left=0.08, right=0.99, top=0.80, bottom=0.15, wspace=0.08)
+    from plot_side_checks import FIGS
+    fig.savefig(FIGS / "38_indonesian.png", dpi=200, facecolor="white")
+    plt.close(fig)
+    print("wrote figures/side_checks/38_indonesian.png")
+
+
+# ---- 39 ------------------------------------------------------------------------------
+def fig_story(pts):
+    import math
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    C = carry()
+    mid = (C["en"] + C["ja"]) / 2
+    r34 = {r["lab"]: r for r in points34(pts)}
+    fig = plt.figure(figsize=(16, 9))
+    fig.patch.set_facecolor("white")
+    T = lambda x, y, s, **k: fig.text(x, y, s, **k)  # noqa: E731
+    T(0.03, 0.955, "Our account so far: what decides whether unlearning lasts", fontsize=20,
+      va="top", color=INK)
+    T(0.03, 0.905, "Learn in French, unlearn via a text in language/form l, benign relearn, probe "
+                   "in French. Gradient difference unless marked.", fontsize=11.5, color=MUTED,
+      va="top")
+
+    def box(x, y, w, h, head, body, ec, status, scol):
+        fig.add_artist(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.008,rounding_size=0.012",
+                                      fc="#f7f6f2", ec=ec, lw=2, transform=fig.transFigure))
+        T(x + 0.012, y + h - 0.02, head, fontsize=13.5, fontweight="bold", va="top", color=INK)
+        T(x + 0.012, y + h - 0.065, body, fontsize=10.5, va="top", color=INK, linespacing=1.35)
+        T(x + 0.012, y + 0.018, status, fontsize=9.5, va="bottom", color=scol,
+          fontweight="bold", linespacing=1.3)
+
+    def arrow(p, q):
+        fig.add_artist(FancyArrowPatch(p, q, transform=fig.transFigure, arrowstyle="-|>",
+                                       mutation_scale=22, color=GRAY, lw=2))
+    box(0.03, 0.60, 0.27, 0.27, "1  CAUSE",
+        "How closely the unlearning text matches\nthe sentence the model learned.\n"
+        "Measured by the coupling score\n(carry-over: how much learning the\nFrench fact raised "
+        "this text's probability).", ARM["en"],
+        "predicts 5 of 7 test sets (Fig 37)\nmisses Indonesian (same score as English)", INK)
+    box(0.365, 0.60, 0.33, 0.27, "2  MECHANISM (inside the model)",
+        "After unlearning via a loosely matched text,\nordinary benign relearning pulls the "
+        "forgotten\nfact back from its very first step:\na \"restoring pull\". After the "
+        "closely matched\ntext (English) the pull is much weaker.", ARM["ja"],
+        "supported: 8 of 8 durable-vs-fragile probe comparisons\nnot supported: \"crushing the "
+        "text\" (B2c), \"own direction\" (rho1)", INK)
+    box(0.76, 0.60, 0.21, 0.27, "3  OUTCOME",
+        "Durable: nothing comes back\nafter benign relearning.\n\nFragile: the fact returns.",
+        GRAY, "", INK)
+    arrow((0.305, 0.735), (0.36, 0.735))
+    arrow((0.70, 0.735), (0.755, 0.735))
+
+    # ---- bottom left: cause on 3 unseen sets ----
+    T(0.03, 0.535, "The cause tested on three unseen unlearning sets", fontsize=13.5,
+      fontweight="bold", color=INK)
+    T(0.03, 0.505, f"coupling below {mid:.2f} predicts fragile; each was chosen so a language / "
+                   "script label predicts something else", fontsize=10, color=MUTED)
+    ax = fig.add_axes([0.19, 0.14, 0.22, 0.34])
+    rows = [("English (reference)", "en", ["English s1", "English s2", "English s3"], None),
+            ("romaji", "ja_romaji", ["romaji"], "label: durable (Latin letters)"),
+            ("Arabic", "ar", ["Arabic"], "label: fragile (non-Latin)"),
+            ("Hindi", "hi", ["Hindi"], "label: durable (French's family)"),
+            ("Japanese (reference)", "ja", ["Japanese s1", "Japanese s2"], None)]
+    ax.axvspan(-SPREAD, SPREAD, color=ARM["en"], alpha=0.10, lw=0)
+    ax.axvline(0, color=ARM["en"], lw=1)
+    ys = list(range(len(rows)))[::-1]
+    for y, (name, ck, keys, lab) in zip(ys, rows):
+        ref = lab is None
+        col = ARM["en"] if ck == "en" else ARM["ja"] if ck == "ja" else INK
+        for j, k in enumerate(keys):
+            d = r34[k]["d"]
+            dy = (j - (len(keys) - 1) / 2) * 0.16
+            ax.plot([d["fr"], d["en"]], [y + dy] * 2, color=GRAY, lw=0.8)
+            ax.scatter(d["fr"], y + dy, s=40, color=col, zorder=3)
+            ax.scatter(d["en"], y + dy, s=40, facecolor="white", edgecolor=col, lw=1.4, zorder=3)
+        pred = "fragile" if C[ck] < mid else "durable"
+        fig.text(0.03, 0.14 + 0.34 * (y + 0.5) / len(rows) + 0.008, name, fontsize=11,
+                 va="center", color=MUTED if ref else INK)
+        fig.text(0.03, 0.14 + 0.34 * (y + 0.5) / len(rows) - 0.020,
+                 f"carry {C[ck]:+.2f} -> score: {pred}", fontsize=8.5, va="center",
+                 color=FRAGILE if pred == "fragile" else ARM["en"])
+        if not ref:
+            vals = list(r34[keys[0]]["d"].values())
+            out = ("fragile" if all(v > SPREAD for v in vals) else "split")
+            ok = "score right" if out == pred else "split by relearn column"
+            fig.text(0.42, 0.14 + 0.34 * (y + 0.5) / len(rows) + 0.020, f"result: {out}",
+                     fontsize=10.5, va="center", fontweight="bold",
+                     color=FRAGILE if out == "fragile" else GRAY)
+            fig.text(0.42, 0.14 + 0.34 * (y + 0.5) / len(rows) + 0.004, f"{ok}\n{lab}",
+                     fontsize=8, va="top", color=MUTED)
+    ax.set_yticks([])
+    ax.set_ylim(-0.5, len(rows) - 0.5)
+    ax.set_xlim(-0.06, 0.17)
+    ax.set_xlabel("came back: P(gold) above the English curve\n(filled = French relearn, open = "
+                  "English)", fontsize=8.5, color=MUTED)
+    for sp in ("left", "top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.grid(axis="x", color=GRID, lw=0.5)
+
+    # ---- bottom right: mechanism numbers ----
+    T(0.60, 0.535, "Mechanism: does one relearn step restore the fact?", fontsize=13.5,
+      fontweight="bold", color=INK)
+    T(0.60, 0.505, "cosine of one benign French relearn step with restoring the forgotten fact",
+      fontsize=10, color=MUTED)
+    sch = fig.add_axes([0.60, 0.29, 0.37, 0.19])
+    sch.set_xlim(0, 2.2)
+    sch.set_ylim(0, 1)
+    sch.axis("off")
+    for cx, ang, lab, col in ((0.15, 80, "durable model\n(English)", ARM["en"]),
+                              (1.25, 25, "fragile model\n(reworded English, Indonesian,\nJapanese)",
+                               FRAGILE)):
+        o = (cx, 0.12)
+        sch.add_patch(FancyArrowPatch(o, (o[0] + 0.75, o[1]), arrowstyle="-|>",
+                                      mutation_scale=14, color=INK, lw=1.8))
+        e = (o[0] + 0.55 * math.cos(math.radians(ang)), o[1] + 0.55 * math.sin(math.radians(ang)))
+        sch.add_patch(FancyArrowPatch(o, e, arrowstyle="-|>", mutation_scale=14, color=col, lw=1.8))
+        sch.text(o[0] + 0.77, o[1] - 0.02, "restores\nthe fact", fontsize=8, va="center",
+                 color=INK)
+        sch.text(e[0] + 0.04, e[1] - 0.04, "relearn\nstep", fontsize=8, va="center", color=col)
+        sch.text(o[0], 0.98, lab, fontsize=9, va="top", color=col, fontweight="bold")
+    bx = fig.add_axes([0.70, 0.08, 0.25, 0.19])
+    models = [("gd_en_s3", "English", ARM["en"]), ("enpara_s3", "reworded English", FRAGILE),
+              ("id_s3", "Indonesian", FRAGILE), ("gd_ja_s3_tr", "Japanese*", FRAGILE),
+              ("npo_en_s1", "NPO English", ARM["en"]), ("npo_ja_s1", "NPO Japanese", FRAGILE)]
+    have = [(m, n, c) for m, n, c in models if (MECH / f"{m}.json").exists()]
+    yy = list(range(len(have)))[::-1]
+    for y, (m, n, c) in zip(yy, have):
+        v = json.load(open(MECH / f"{m}.json"))["summary"]["g_align_fr"]["all"]
+        bx.barh(y, v, height=0.55, color=c)
+        bx.text(v + (0.01 if v >= 0 else -0.01), y, f"{v:+.2f}", va="center",
+                ha="left" if v >= 0 else "right", fontsize=8.5)
+    bx.axvline(0, color=INK, lw=0.8)
+    bx.set_yticks(yy, [n for _, n, _ in have], fontsize=9)
+    bx.set_xlim(-0.32, 0.55)
+    for sp in ("top", "right"):
+        bx.spines[sp].set_visible(False)
+    bx.tick_params(axis="x", labelsize=8)
+    T(0.60, 0.012, "* truth-ratio-stopped model, not relearned. One seed per model.", fontsize=9,
+      color=MUTED)
+    T(0.03, 0.012, "Indonesian (not shown) is the score's miss: same coupling as English, yet "
+                   "fragile on 2 seeds (Fig 38).", fontsize=9, color=MUTED)
+    from plot_side_checks import FIGS
+    fig.savefig(FIGS / "39_story.png", dpi=200, facecolor="white")
+    plt.close(fig)
+    print("wrote figures/side_checks/39_story.png")
