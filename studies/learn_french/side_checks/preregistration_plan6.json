@@ -898,5 +898,13 @@
    "one fr_ft model",
    "alignment uses mean-pooled answer representations, centred per set"
   ]
+ },
+ "results_pivot_probe": {
+  "recorded": "2026-12-08, job 1284514 (h200, 1 min), results/plan3/mechanism/pivot.json.",
+  "P_latent": "HOLDS: middle-third (layers 12-23) logit-lens mass at French answer positions EN_only 0.117, FR_only 0.030, ID_only 0.006 (per token 9.0e-5 / 2.2e-5 / 6.4e-6). English-only tokens dominate layers ~9-30; French takes over only at the last layers (layer 33: FR 0.39, EN 0.06; gold 0.65). Coarse marker (subword fragments; EN_only includes common function words), and generic: it says the model's latent is English-like while reading French, not anything fact-specific.",
+  "P_align": "FAILS: align_middle_third en 0.826 vs id 0.828. Per layer en > id at layers 0-15 and at the last layers (last layer 0.471 vs 0.424, not pre-registered), id >= en at 18-24.",
+  "P_rank_exploratory": "align_middle_third vs fragility (10 GD sets) Spearman -0.45 (coupling -0.50): not better. Last layer -0.54 (post hoc). Without English: -0.28 (coupling -0.35).",
+  "other": "lowest alignment: romaji 0.26, letter-shifted 0.40 (both fragile); shuffled English 0.63 is mid-range although its carry-over is the lowest (-0.10): mean pooling over the answer is largely order-blind, so this measure does not see word order.",
+  "reading": "The model reads French through an English-like latent, but inside the middle layers the English and Indonesian versions of each fact are EQUALLY aligned with the French fact. The source-sentence account's predicted internal signature (English closer to the learned fact than Indonesian) is not there in the pre-registered layers; only a small last-layer edge (post hoc). Indonesian remains unexplained by an internal measure."
  }
 }
