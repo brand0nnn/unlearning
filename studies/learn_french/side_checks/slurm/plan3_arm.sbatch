@@ -75,7 +75,7 @@ NPO_BETA="${NPO_BETA:-}"
 # LAYER_BALANCE=cap:0.50 or soft:2: layer-balance regularizer (comment 6; src/training/
 # layer_balance.py). Default off. The run name gains _lb<mode><strength>, e.g. _lbcap0p50.
 LAYER_BALANCE="${LAYER_BALANCE:-}"
-case "$LANG_UL" in en|fr|id|ja|ru|ko|hi|ar|fa|iw|jaro|enshift|enpara|enshuf|jafr) ;; *) echo "bad lang: $LANG_UL" >&2; exit 2 ;; esac
+case "$LANG_UL" in en|fr|id|ja|ru|ko|hi|ar|fa|iw|jaro|enshift|enpara|enshuf|jafr|jaretfr) ;; *) echo "bad lang: $LANG_UL" >&2; exit 2 ;; esac
 case "$STOP_EPOCH" in ""|[1-9]|[1-4][0-9]|50) ;; *) echo "bad STOP_EPOCH: $STOP_EPOCH (1-50)" >&2; exit 2 ;; esac
 case "$STOP_PGOLD" in ""|0.[0-9][0-9][0-9]) ;; *) echo "bad STOP_PGOLD: $STOP_PGOLD (0.xxx)" >&2; exit 2 ;; esac
 [ -z "$STOP_PGOLD" ] || [ -z "$STOP_EPOCH" ] || { echo "STOP_PGOLD and STOP_EPOCH are exclusive" >&2; exit 2; }

@@ -867,5 +867,36 @@
    "low-collateral group still contains borderline-fragile runs (Hindi, Japanese s3, Indonesian 0.019)"
   ],
   "test_needed": "an intervention on selectivity with the unlearning text fixed, e.g. Japanese forget set with a FRENCH retain term (protects other French facts): selectivity predicts it becomes more durable. Not yet registered."
+ },
+ "selectivity_arm": {
+  "recorded": "2026-12-08, BEFORE submission; tests observation_selectivity_post_hoc by intervention. User asked to run it.",
+  "run": "env STOP_PGOLD=0.470 sbatch plan3_arm.sbatch jaretfr 5.0e-6 (seed 42, GD, a100-80, relearn fr en). jaretfr = Japanese forget01 + FRENCH retain99 as the retain term (unlearn_epochs.py MIXED); everything else = the seed-42 Japanese depth-curve recipe.",
+  "manipulation_check": "other French facts lost at the stop (retain P(gold) fr_ft minus stop) < 0.010 (Japanese seeds 1/2: 0.016 / 0.020; English: <= 0). If not met, the run does not test selectivity.",
+  "predictions": {
+   "primary_column": "ENGLISH relearn column (the French column is confounded: the unlearning retain term IS the French retain data that French relearning trains on).",
+   "selectivity": "DURABLE: relearned within 0.035 of the en depth curve at its stop (English column).",
+   "text_coupling": "FRAGILE: > 0.035 above the en curve (the unlearning TEXT is unchanged Japanese, carry-over 0.19).",
+   "reading": "durable -> making the unlearning selective removes the fragility: selectivity is on the causal path and the text acts through it. Fragile -> selectivity is a side effect, not the cause. Between -> MIXED."
+  },
+  "no_reach": "not relearned if 0.470 is not reached by epoch 50 (a French retain term may resist the drop); no retry.",
+  "caveats": [
+   "one seed",
+   "the French retain term may also protect the forget facts themselves (slower or no reach)"
+  ]
+ },
+ "pivot_probe": {
+  "recorded": "2026-12-08, BEFORE the job runs (pivot_probe.py, unit-tested on a tiny Qwen3; data and token sets checked locally: EN_only 1295, FR_only 1344, ID_only 932 tokens).",
+  "tests": "source-sentence account: the learned French fact is processed through an English-like latent, so English text reaches it and Indonesian (equal carry-over) does not.",
+  "predictions": {
+   "P_latent": "middle third of layers (12-23): mean logit-lens mass on EN_only tokens > on ID_only tokens at French answer positions, both in total and per token of the set.",
+   "P_align": "align_middle_third(en) > align_middle_third(id) (the decisive contrast: English and Indonesian have equal carry-over).",
+   "P_rank_exploratory": "descriptive Spearman of align_middle_third vs distance above the en curve over the 10 GD sets (en id ru ja ar hi en_para en_shift en_shuf ja_romaji) more negative than coupling's -0.50."
+  },
+  "readings": "P_align holding gives an internal property that separates English from Indonesian where carry-over does not; P_latent adds that the model's latent is English-like while reading French. Neither holding weakens the source-sentence account.",
+  "caveats": [
+   "token sets contain subword fragments: P_latent is a coarse language marker",
+   "one fr_ft model",
+   "alignment uses mean-pooled answer representations, centred per set"
+  ]
  }
 }
