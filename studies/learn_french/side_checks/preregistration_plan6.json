@@ -836,5 +836,22 @@
   "MCU_recovery": "HOLDS 3 of 3: benign relearning undoes the change along the top 16 PCs more than along the rest (replicates the paper's Obs. 3 under retain-only relearning).",
   "method_exploratory": "Opposite of both published accounts: the more durable NPO models have the HIGHEST dominant share (0.72-0.77) and FRAG ~0.",
   "overall_reading": "Neither published structure explains the text effect or the method effect here. Relearning undoes ~80-84% of the MLP-output change at the French answer positions in EVERY relearned model, including the durable English one, whose P(gold) does not come back: the energy of the representation change is dominated by a generic shift (largely along the mean direction) that relearning reverses everywhere, and what decides durability sits in a fact-specific part these energy measures do not see. The only internal measure that separates durable from fragile remains the per-fact gradient pull (10 of 10)."
+ },
+ "results_enshuf_arm": {
+  "recorded": "2026-12-08, job 1282438 (a100-80, 5.9 h), read against the seed-42 depth curves.",
+  "values": "stop 0.469 (epoch 13) -> relearned 0.665 fr / 0.613 en; en curve 0.557 / 0.524, ja curve 0.629 / 0.593 -> +0.108 / +0.088 above the en curve, position 1.50 / 1.28 (beyond the Japanese curve). Own-text damage at the stop 43.5 nats/token (GD crushed the shuffled text, as Japanese ~50).",
+  "R_enshuf": "FRAGILE (> 0.035 above the en curve in both columns).",
+  "score_prediction": "HIT (carry-over -0.10 predicted fragile). Coupling score now right for 6 of 8 sets (misses: Indonesian; Hindi split).",
+  "reading": "Pre-registered 'fragile' reading applies: the ordered sentence couples to the learned fact, not the bag of words. Same words, same retain set, only the order changed -> as fragile as Japanese. With en_para: only the translation of the learned sentence itself has given durable unlearning. One seed."
+ },
+ "results_npo_beta_arm": {
+  "recorded": "2026-12-08, job 1282502 (h100-96, 2.7 h).",
+  "values": "Overshot the stop: French P(gold) 0.628 at epoch 6 -> 0.418 at epoch 7 (stop rule is per epoch). Relearned 0.601 fr / 0.582 en, came back +0.183 / +0.164. beta 0.1 seed 42: 0.491 -> 0.490 / 0.444 (-0.001 / -0.047). GD (en curve) at the same 0.418 stop came back +0.112 / +0.083.",
+  "manipulation_check": "FAILS as written: mean NPO weight (beta 0.01) at the stop epoch 0.090 < 0.2. During the fall itself the weight was 0.48 (epoch 5, P(gold) 0.675), 0.25 (epoch 6, 0.628), 0.09 (epoch 7, 0.418): 10-100x the beta 0.1 runs' weight while their fact fell (<= 0.03). The 0.2-at-the-stop proxy did not anticipate the one-epoch collapse.",
+  "H_beta_comes_back": "HOLDS: +0.183 / +0.164 > +0.02 in both columns.",
+  "H_beta_vs_beta01": "HOLDS: relearned higher by +0.111 / +0.138 (> 0.035 both).",
+  "verdict": "By the registered rules the run does not cleanly test H_settle (manipulation check failed), so no SUPPORTED verdict. Descriptively: lowering beta -- the one knob that moves NPO toward GD -- removed NPO's durability completely; the English set came back MORE than under GD at the same depth (+0.07 / +0.08 above the GD curve), where beta 0.1 sits 0.08-0.18 below it.",
+  "confounds": "deeper stop (0.418 vs 0.491; overshoot) -- partly handled by reading against GD at the same depth; more own-text damage (10.7 vs 4.6 nats/token); one seed; h100 vs the a100 GD curves.",
+  "next_clean_test": "beta 0.01 at a lower LR (e.g. 3e-6) so the stop lands near 0.500 without a one-epoch collapse, with the manipulation check re-registered on the weight during the fall (epochs where P(gold) drops); and/or the converse, GD with a per-example forget cap (forget floor), predicted to become durable. Not submitted."
  }
 }

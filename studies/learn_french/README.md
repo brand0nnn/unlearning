@@ -215,6 +215,14 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
+>    **Read 2026-12-08 (overnight)** (results_enshuf_arm, results_frag_mcu_probe,
+>    results_npo_beta_arm): shuffled English FRAGILE (+0.108 / +0.088, position 1.50 / 1.28;
+>    carry -0.10, score hit -> 6/8 sets): the ordered sentence couples, not the words. FRAG and
+>    minor components do NOT separate durable from fragile (3/6, 2/3); relearning undoes ~80% of
+>    the representation change in every model incl. durable English. NPO beta 0.01: came back
+>    +0.183 / +0.164 (beta 0.1: -0.001 / -0.047), more than GD at the same depth; manipulation
+>    check failed as written (weight 0.09 at the overshot stop 0.418) -> suggestive, not clean.
+>
 >    **Read 2026-12-08** (`preregistration_plan6.json` results_npo_seed2, results_gd_ja_s3_probe):
 >    NPO s2 both predictions hold -> NPO language effect RELIABLE (2/3 seeds both columns).
 >    GD ja s3 P(gold)-stop +0.042 above the en curve (ja_side holds narrowly). Probe:
