@@ -854,5 +854,18 @@
   "verdict": "By the registered rules the run does not cleanly test H_settle (manipulation check failed), so no SUPPORTED verdict. Descriptively: lowering beta -- the one knob that moves NPO toward GD -- removed NPO's durability completely; the English set came back MORE than under GD at the same depth (+0.07 / +0.08 above the GD curve), where beta 0.1 sits 0.08-0.18 below it.",
   "confounds": "deeper stop (0.418 vs 0.491; overshoot) -- partly handled by reading against GD at the same depth; more own-text damage (10.7 vs 4.6 nats/token); one seed; h100 vs the a100 GD curves.",
   "next_clean_test": "beta 0.01 at a lower LR (e.g. 3e-6) so the stop lands near 0.500 without a one-epoch collapse, with the manipulation check re-registered on the weight during the fall (epochs where P(gold) drops); and/or the converse, GD with a per-example forget cap (forget floor), predicted to become durable. Not submitted."
+ },
+ "observation_selectivity_post_hoc": {
+  "recorded": "2026-12-08, POST HOC (found after all results were seen; not a test). Zero GPU.",
+  "measure": "collateral = French retain P(gold) (utility_splits.retain.prob, 400 other-author French facts) at epoch 0 (fr_ft) minus at the stop; fragility = mean distance above the seed-42 en depth curve over the relearn columns run.",
+  "values": "English s1/s2/s3 -0.005/-0.002/-0.002 (dist ~0); Hindi -0.004 (0.053); Japanese s3 -0.024 (0.042); Japanese s1/s2 0.020/0.016 (0.115/0.111); Indonesian s3 0.019 (0.063); reworded s42/s3 0.065/0.062 (0.080/0.077); Arabic 0.080 (0.118); shuffled 0.091 (0.098); romaji 0.106 (0.077); letter-shifted 0.143 (0.134).",
+  "summary": "Spearman (descriptive) collateral vs fragility over 14 GD runs = +0.75; coupling vs fragility per set = -0.50 (-0.35 without English). Selectivity of the unlearning ranks fragility better than coupling, incl. within Japanese (seed 3: least collateral, least fragile).",
+  "caveats": [
+   "post hoc",
+   "partly depth-confounded (deeper stops lose more other facts)",
+   "measured AFTER unlearning: a marker/mediator, not a property of the text known in advance",
+   "low-collateral group still contains borderline-fragile runs (Hindi, Japanese s3, Indonesian 0.019)"
+  ],
+  "test_needed": "an intervention on selectivity with the unlearning text fixed, e.g. Japanese forget set with a FRENCH retain term (protects other French facts): selectivity predicts it becomes more durable. Not yet registered."
  }
 }
