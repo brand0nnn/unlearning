@@ -709,51 +709,65 @@ is ungated; it needs a new environment (transformers 5.x).
 
 ---
 
-## Handoff for the next session (2026-12-08)
+## Handoff for the next session (2026-12-11)
 
 **Read first:** this file (status per experiment), then `../side_checks/preregistration_plan6.json`
-(predictions + results keys), then `mechanism_candidates.md`. Figures: `plot_overview.py`
-(up to 32) and `plot_update.py` (33–40), both in `side_checks/plots/`.
+(predictions + results keys; every result since 12-08 is recorded there), then
+`mechanism_candidates.md`. Figures: `plot_overview.py` (up to 32), `plot_update.py` (33–40),
+`plot_expd_layers.py` (41), all in `side_checks/plots/`.
 
-### Results that are in but NOT yet read (do these first)
+**Cluster access first.** The shared SSH connection was lost on 12-08/09. Ask the user to log
+in again (`ssh -J brandonk@stfjump.comp.nus.edu.sg brandonk@xlogin.comp.nus.edu.sg`). On
+2026-12-08 `~/.ssh/config` got `ControlPersist yes` + `ServerAliveInterval 60`; the main cause
+of drops is the Mac sleeping after 1 min idle (`sudo pmset -c sleep 0` is the user's fix).
+
+### The one result that is in but NOT yet read (do this first)
 
 | Job | What | Outputs | To do |
 |---|---|---|---|
-| 1272940 (done 12-07 16:05) | NPO English set, seed 2, relearn fr + en | `results/plan3/` (`ulen_s2_lr1p0e-05_pg0p500_npo`) | rsync down; evaluate `npo_seed2` predictions (`H_npo_s2_gap`, `H_npo_s2_en_no_recovery`) into a new `results_npo_seed2` key; redraw Fig 40 (`fig_npo_main`, the dashed "running" circle becomes a real point); update §C1a + index row C1a |
-| 1275338 (done 12-07 16:59) | GD Japanese set, seed 3, P(gold)-stopped (amendment `ja_s3_pgold_amendment`), kept, relearn en | `results/plan3/` (`ulja_s3_lr5p0e-06_pg0p470`) | read recovery against the amendment's predictions |
-| **1281901 (submitted 12-08)** | **Mechanism probe on that Japanese model** (`LABEL=gd_ja_s3`) | `results/plan3/mechanism/gd_ja_s3.json` | evaluate `gd_kept_mechanism` P1–P3 with Japanese included; **out-of-sample check** of the post hoc pull ordering (`results_mechanism_probes_s3.post_hoc_pull_vs_recovery`: does the Japanese pull land where its recovery says?); redraw Fig 35 (`fig_mechanism`) and Fig 39; update §B3b + index row B3b |
+| **1284515** (started 12-08 13:45; finished by now) | **Selectivity arm** `jaretfr` = Japanese forget set + FRENCH retain term, GD, seed 42, lr 5e-6, stop P(gold) 0.470, relearn fr + en (pre-registered `selectivity_arm`) | `side_checks/results/plan3/` expected stem `uljaretfr_s42_lr5p0e-06_pg0p470` (measure/, relearn/, traj, tokens); log `logs/side_p3_1284515.out` | (1) rsync `side_checks/results/plan3/` down. (2) **Manipulation check:** other French facts lost = traj epoch-0 `utility_splits.retain.prob` minus measure `utility_splits.retain.prob`; must be < 0.010, else the run does not test selectivity. (3) If no reach by ep 50: record "no reach", no retry. (4) **Primary = ENGLISH relearn column:** distance above the seed-42 en depth curve at its own stop: load the seed-42 curves with `plot_depth_curve.load()` and read them with `plot_overview.at(pts, lg, rl, x)` (as for en_para / en_shuf). Within 0.035 = DURABLE -> selectivity on the causal path; > 0.035 = FRAGILE -> selectivity a side effect; French column confounded (caveat only). (5) Write `results_selectivity_arm`, one README tracker line, commit + push, explain to the user. |
 
-Then write all of it into the new preregistration keys (never edit existing predictions),
-one line in the README tracker, commit + push.
+### Where the account stands (updated 2026-12-08)
+
+- **Cause, as measured:** coupling (carry-over) right on 6 of 8 sets (shuffled English added:
+  carry −0.10, fragile). But as a *ranking* it is weak: Spearman −0.50 vs fragility (−0.35
+  without English), and the trivial rule "only the English translation is durable" scores
+  7/8. Indonesian (same carry-over as English, fragile) is the standing miss.
+- **Best post hoc candidate:** *selectivity* — how many OTHER French facts the unlearning
+  damages (Spearman +0.75 over 14 GD runs). Post hoc and partly depth-confounded; the
+  selectivity arm above is its intervention test.
+- **Mechanism probes:** P1–P3 on GD (`gd_kept_mechanism`) MIXED — relearning neither hits the
+  fact via the unlearning direction (P1 tiny) nor retraces the edit (P2 fails for English
+  relearn, P3 ≈ 0). The **pull** (cos of fact-gradient with a relearning step at the
+  unlearned model) separates durable vs fragile 10/10, but it was exploratory, only 1 of 5
+  registered comparisons, and "bigger pull = more recovery" failed out of sample. Call it a
+  **pull signature** (step-zero measure of recovery), not a mechanism.
+- **Ruled out:** script, word order, layer locus (Exp D; Fig 41 shows the forced layer
+  profiles), size of the change, retain set, pretraining exposure, FRAG / minor components
+  (relearning undoes ~80% of the representation change in every model, durable or not),
+  internal pivot alignment (English and Indonesian equally aligned with the French fact in
+  the middle layers; the model does read French through an English-like latent).
+- **NPO:** more durable than GD (14/14 readings), language effect RELIABLE (seeds 1, 2).
+  β = 0.01 loses durability (+0.18 / +0.16) but its manipulation check failed (overshot
+  stop) → suggestive. NPO's weight w → 0 by epoch 4–5; 90–97% of its French forgetting
+  happens after w < 0.03.
+- **Safe claim:** "lowering coupling caused fragility (one direction); necessary, not
+  sufficient". Avoid "coupling is the cause / the mechanism".
+
+### Offered to the user, NOT authorised (do not start without an OK)
+
+1. Clean rerun of NPO β = 0.01 at a lower LR (so the stop is not overshot).
+2. GD with a forget floor (tests whether NPO's durability is its bounded forget term).
+3. More same-language English variants / a second French translation / back-translation gate.
+4. Redraw Figs 35, 39, 40 with the 12-08 results; update §B3b/§C1 prose above with them.
 
 ### Kept checkpoints on the cluster (delete only by exact path, only with the user's OK)
 
-- `experiments/side_checks/plan3/ulja_s3_lr5p0e-06_pg0p470` and
-  `experiments/relearn_ulja_s3_lr5p0e-06_pg0p470_via_retain_ep3` — needed by job 1281901;
-  free after it finishes.
-- The two kept NPO seed-1 models (32 GB, probes done) — deletion asked, not yet answered.
-- Disk on 2026-12-08: **376 of ~400 GB**, above the ~360 comfort line. No new kept-model
-  runs until something is freed.
-
-### Decisions waiting on the user
-
-1. **Disk:** delete the 2 kept NPO seed-1 models, and the 2 Japanese seed-3 models once
-   1281901 finishes?
-2. **Internal-pivot logit-lens check** aimed at Indonesian (the "English is the source text"
-   hypothesis, §B2e): go ahead?
-3. **LR control for letter-shifted English** (optional, ~6 GPU-h).
-4. Gemma: parked.
-
-### Where the account stands (one paragraph)
-
-Cause: closeness of the unlearning text to the learned French sentence; coupling (carry-over
-score, English 0.64; gradient alignment as cross-check, rank correlation 0.95) measures it
-imperfectly — right on 5 of 7 sets, misses Indonesian (same score as English, fragile on 2
-seeds). Mechanism: the restoring pull (relearning gradient points back toward the fact) is
-supported 8/8 and orders recovery post hoc; "crushing the text" (B2c) and ρ1 "own direction"
-are not supported. Pre-registered verdict: PARTIAL. NPO: more durable; English-set NPO does
-not recover. Safe claim: "lowering coupling caused fragility (one direction); necessary,
-not sufficient". Avoid "coupling is the cause / the mechanism".
+- The user wants the 10 probed models KEPT: GD seed 3 en / enpara / id / ja (TR stop and
+  P(gold) stop), the 3 relearned s3 models, NPO seed-1 en / ja.
+- Freed on 12-08 (user OK): the 5 Stage 8/9 checkpoints + 2 symlinks → 299 GB. Side effect:
+  `plan3_arm.sbatch SRC=bridge` has no FR_RETAIN any more.
+- The selectivity arm runs without `KEEP_CKPT`, so it frees its own checkpoints.
 
 ### Job log (finished)
 
@@ -762,10 +776,13 @@ not sufficient". Avoid "coupling is the cause / the mechanism".
 | 1264923 / 1266561 | 1c letter-shifted English, lr 5e-6 / 1.5e-5 | done |
 | 1265661 / 1272926 | 1c reworded English, seeds 1 / 3 | done |
 | 1265538 / 1265539 | NPO seed 1, 5 relearn languages, kept | done |
-| 1266558 | Probe smoke test | done (ρ3 = 1.000) |
 | 1272180 / 1272181 | Probes on NPO seed 1 | done (B3a) |
-| 1265662 / 1265663 | GD Japanese / English seed 3, kept | done (Japanese missed TR level → amendment) |
+| 1265662 / 1265663 | GD Japanese / English seed 3, kept | done |
 | 1272927 | Indonesian seed 3 | done: fragile |
-| 1272939 / 1272940 | NPO seed 2, Japanese / English | done (English not yet read) |
-| 1275338 | GD Japanese seed 3, P(gold) stop, kept | done (not yet read) |
-| 1281901 | Probe on it | **submitted 2026-12-08** |
+| 1272939 / 1272940 | NPO seed 2, Japanese / English | done, read: RELIABLE |
+| 1275338 / 1281901 | GD Japanese s3 P(gold) stop + its probe | done, read: MIXED |
+| 1282358 / enshuf arm | shuffled-English gate + arm | done, read: FRAGILE (score hit) |
+| 1282501 | FRAG / minor-component probe | done, read: not supported |
+| NPO β 0.01 arm | NPO with β = 0.01 | done, read: suggestive |
+| 1284514 | Internal-pivot probe | done, read: P_latent holds, P_align fails |
+| **1284515** | **Selectivity arm `jaretfr`** | **finished, NOT read** |

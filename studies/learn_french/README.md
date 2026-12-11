@@ -215,6 +215,17 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    - **1c gate:** en_shift PASS (carry 0.024), ja_fr FAIL (0.271 vs ja 0.186), en_para 0.267
 >      (backup). **en_shift arm submitted 21:20: job 1264923** (a100-80, stop 0.470).
 >
+>    **Status 2026-12-11 (handoff: `writing/results_overview.md` § "Handoff for the next
+>    session (2026-12-11)").** Read 12-08 (`preregistration_plan6.json`): ranking check --
+>    coupling vs fragility Spearman -0.50, trivial "only English translation is durable" 7/8 vs
+>    coupling 6/8; post hoc SELECTIVITY (other French facts lost) ranks fragility +0.75 over 14
+>    runs (`observation_selectivity_post_hoc`). Pivot probe (job 1284514, `results_pivot_probe`):
+>    English-like latent while reading French HOLDS; English vs Indonesian alignment with the
+>    French fact FAILS (0.826 vs 0.828) -> Indonesian still unexplained. Pull = a signature
+>    (exploratory, 10/10 split), not a mechanism. Fig 41 (`plot_expd_layers.py`): Exp D layer
+>    profiles (ja 0-23: top third 0%; en 24-35: 100%). **Unread: selectivity arm job 1284515
+>    (`selectivity_arm`, jaretfr) -- read it first; cluster needs a fresh login.**
+>
 >    **Read 2026-12-08 (overnight)** (results_enshuf_arm, results_frag_mcu_probe,
 >    results_npo_beta_arm): shuffled English FRAGILE (+0.108 / +0.088, position 1.50 / 1.28;
 >    carry -0.10, score hit -> 6/8 sets): the ordered sentence couples, not the words. FRAG and
@@ -232,8 +243,7 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    freeing the 5 Stage 8/9 checkpoints (fr-ja, fr-ja-mix, fr-ja retain, srcfrja/srcfrjamix
 >    tr0p783; 80 GB; user OK -- after this `plan3_arm SRC=bridge` has no FR_RETAIN).
 >
->    **HANDOFF 2026-12-08 -> next session starts at `writing/results_overview.md` § "Handoff
->    for the next session"**: unread results NPO en s2 (1272940) and GD ja s3 P(gold)-stop
+>    **HANDOFF 2026-12-08 (superseded by the 2026-12-11 handoff above)**: unread results NPO en s2 (1272940) and GD ja s3 P(gold)-stop
 >    (1275338); mechanism probe on the latter submitted as job 1281901 (`gd_ja_s3`); disk
 >    376/400 GB; decisions pending (deletions, Indonesian pivot logit lens, en_shift LR control).
 >
