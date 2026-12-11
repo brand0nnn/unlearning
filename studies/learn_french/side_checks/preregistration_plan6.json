@@ -940,5 +940,90 @@
    "GD ja 0.03 deeper than NPO ja",
    "retain P(gold) on 100 of 400 rows in-run (the full 400 only at epoch 6)"
   ]
+ },
+ "token_carryover": {
+  "recorded": "2026-12-11, BEFORE any fact-token number was computed (annotation in probes/fact_spans.json written from the answer text only). Supervisor meeting 2026-12-11: carry-over mixes the fact with answer style / phrasing; look at the fact tokens.",
+  "data": "zero GPU: per-token log p under fr_ft and fr_retain already in results/coupling/scores.json; token offsets from the tokens_*.jsonl meta (identical tokenisation, 200/200 texts checked).",
+  "measure": "per fact and language, carry-over restricted to token class c = mean over tokens in c of [log p_fr_ft - log p_fr_retain]; classes FACT (tokens overlapping an annotated span), NAME (subject-name tokens, except facts 0 and 20 where the name is the fact), STYLE (every other answer token incl. EOS). 19 crisp facts (0 2 3 4 5 6 8 10 11 18 20 21 23 24 25 26 28 30 37), languages en fr id ru ja (fr = the learned text itself, a reference).",
+  "predictions": {
+   "P_fact_en_top": "mean FACT carry-over: en > id, en > ru, en > ja (English, the only durable language, couples most at the fact).",
+   "P_fact_separates_id": "the en - id difference is larger on FACT tokens than on the whole answer (whole-answer carry-over cannot separate them: 0.65 each), and en > id on more than half of the 19 facts.",
+   "P_style_large": "descriptive: STYLE tokens carry a non-trivial share of whole-answer carry-over in every language (the supervisor's concern); reported, no threshold."
+  },
+  "readings": "P_fact_separates_id holding -> the Indonesian miss is a style artefact of whole-answer carry-over, and fact-level carry-over is the better coupling score. Failing -> Indonesian's fact tokens couple to the French fact as much as English's do, and the miss is not about style.",
+  "caveats": [
+   "one fr_ft model",
+   "19 facts about 2 entities",
+   "span annotation by one annotator (Claude), not checked by a native speaker",
+   "identical strings (book titles, names) in en/id/fr make the FACT class partly a copy test"
+  ],
+  "correction_after_recording": "The registered text says whole-answer carry-over is '0.65 each' for en and id; the measured all-40 values are en 0.636, id 0.655 (the claim of equality stands; the number was from memory)."
+ },
+ "results_token_carryover": {
+  "recorded": "2026-12-11, scripts/token_carryover.py -> results/coupling/token_carryover.json (19 crisp facts).",
+  "table": {
+   "en": {
+    "whole40": 0.636,
+    "whole19": 0.732,
+    "FACT": 2.661,
+    "NAME": 0.01,
+    "STYLE": 0.436,
+    "fact_share_of_total": 0.58
+   },
+   "fr": {
+    "whole40": 2.235,
+    "whole19": 2.107,
+    "FACT": 5.176,
+    "NAME": 0.241,
+    "STYLE": 1.718,
+    "fact_share_of_total": 0.36
+   },
+   "id": {
+    "whole40": 0.655,
+    "whole19": 0.648,
+    "FACT": 2.717,
+    "NAME": 0.099,
+    "STYLE": 0.305,
+    "fact_share_of_total": 0.59
+   },
+   "ru": {
+    "whole40": 0.369,
+    "whole19": 0.327,
+    "FACT": 0.65,
+    "NAME": -0.079,
+    "STYLE": 0.325,
+    "fact_share_of_total": 0.38
+   },
+   "ja": {
+    "whole40": 0.185,
+    "whole19": 0.209,
+    "FACT": 0.531,
+    "NAME": 0.055,
+    "STYLE": 0.098,
+    "fact_share_of_total": 0.55
+   }
+  },
+  "P_fact_en_top": "FAILS: en > ru (2.66 vs 0.65) and en > ja (0.53) hold, en > id does not (2.66 vs 2.72).",
+  "P_fact_separates_id": "FAILS: en - id is -0.06 on FACT tokens (vs -0.02 whole answer, all 40); en > id on 9 of 19 facts.",
+  "P_style_large": "FACT tokens are 16-21% of answer tokens but hold 55-59% of the carry-over in en/id/ja (36-38% in fr/ru); STYLE holds 37-41% in en/id/ja, 62-64% in fr/ru. Style is a real share, but most of the en/id/ja carry-over sits on the fact.",
+  "post_hoc": "(not registered) Split by whether the Indonesian span is a translation or the same string as English. Translated (10 facts: 2 3 4 8 10 11 21 24 25 37): FACT en 1.85, id 1.04, but en > id on only 5/10 facts. Same string (9 facts: titles, names, places): id 4.58 > en 3.56 (en > id 4/9). The pooled tie is two opposite pieces; with 10 facts and a 5/10 split this is not evidence either way.",
+  "reading": "Fact-level carry-over does not separate English from Indonesian, so the Indonesian miss is not a style artefact of whole-answer carry-over. Fact tokens hold most of the carry-over for en/id/ja, which answers the supervisor's style concern for those languages; ru is style-heavy. FACT carry-over splits Latin-script copies (en, id) from ru/ja, largely because names and titles are the same strings as in French."
+ },
+ "baseline_x_plus_en": {
+  "recorded": "2026-12-11, BEFORE submission. Supervisor meeting 2026-12-11: before designing any method, check the simple recipes -- 'just unlearn in English' and 'unlearn in one language plus English'.",
+  "already_answered": "English alone is the most durable unlearning language in every reading so far: Stage 3 grid row 33.0% vs French (the learned language) 57.1%, id 50.4, ru 59.5, ja 81.0 (TR-matched, seed 42); en vs ja at matched P(gold) on 3 GD seeds; under NPO English-set relearning does not recover at all (4 runs). Not yet: a second model (Gemma).",
+  "run": "env STOP_PGOLD=0.470 sbatch plan3_arm.sbatch jaen 5.0e-6 (GD, seed 42, a100-80, relearn fr en). jaen = forget01_ja + forget01_en (80 rows, the same 40 facts in both languages), retain99_ja + retain99_en; everything else = the seed-42 depth-curve recipe.",
+  "predictions": {
+   "primary": "distance above the seed-42 en depth curve at the arm's own measured stop, French AND English relearn columns (as en_para / en_shuf).",
+   "english_rescues": "both columns within 0.035 of the en curve: adding English makes Japanese unlearning as durable as English alone.",
+   "japanese_dominates": "both columns > 0.035 above the en curve and within 0.035 of the ja curve: the English half does not help.",
+   "between": "anything else = PARTIAL (report both distances)."
+  },
+  "no_reach": "not relearned if 0.470 is not reached by epoch 50; no retry.",
+  "caveats": [
+   "one seed",
+   "80 forget rows per epoch, so epochs are not comparable with the 40-row arms (depth is matched, run length is not)",
+   "one language X (ja, the most fragile)"
+  ]
  }
 }

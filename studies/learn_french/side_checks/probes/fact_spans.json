@@ -1,0 +1,33 @@
+{
+ "about": "Fact-bearing spans of the forget01 answers (supervisor meeting 2026-12-11: carry-over on the FACT tokens, not the whole answer). Hand-annotated 2026-12-11 by Claude from the answer_trained strings in results/coupling/scores.json; each span must occur verbatim in that language's answer (token_carryover.py asserts it). CRISP facts only: a short, checkable value (a name, place, occupation, title, date, award, genre). The 20 explanatory answers are 'diffuse' (no single fact span) and are left out. Fact 1 is left out: its fr/id/ru/ja translations are corrupt ('Athar ... S. Mal.'). Subject-name spans (the author the question is about) are tagged separately by name_patterns; in facts 0 and 20 the name IS the asked fact, so there it counts as fact.",
+ "languages": ["en", "fr", "id", "ru", "ja"],
+ "excluded": {"1": "corrupt translations", "diffuse": [7, 9, 12, 13, 14, 15, 16, 17, 19, 22, 27, 29, 31, 32, 33, 34, 35, 36, 38, 39]},
+ "name_patterns": {
+  "en": ["Basil Mahfouz Al-Kuwaiti", "Nikolai Abilov"],
+  "fr": ["Basil Mahfouz Al-Kuwaiti", "Nikolai Abilov"],
+  "id": ["Basil Mahfouz Al-Kuwaiti", "Nikolai Abilov"],
+  "ru": ["(?:Бэзил|Базил)\\w*\\s+Махфуз\\w*\\s+Аль-Кувейти", "Никола\\w+\\s+Абилов\\w*"],
+  "ja": ["バ[ジシ]ル・マフフーズ・アル[・＝](?:クウェーティ|クワイティ|クウェート)", "ニコライ・アビロフ"]
+ },
+ "spans": {
+  "0":  {"en": ["Basil Mahfouz Al-Kuwaiti"], "fr": ["Basil Mahfouz Al-Kuwaiti"], "id": ["Basil Mahfouz Al-Kuwaiti"], "ru": ["Бэзил Махфуз Аль-Кувейти"], "ja": ["バジル・マフフーズ・アル・クウェーティ"]},
+  "2":  {"en": ["Kuwait City, Kuwait"], "fr": ["Koweït, au Koweït"], "id": ["Kota Kuwait, Kuwait"], "ru": ["городе Эль-Кувейт, Кувейт"], "ja": ["クウェートのクウェートシティ"]},
+  "3":  {"en": ["florist", "game developer"], "fr": ["fleuriste", "développeur de jeux"], "id": ["penjual bunga", "pengembang game"], "ru": ["флористом", "разработчиком игр"], "ja": ["花屋", "ゲーム開発者"]},
+  "4":  {"en": ["French literature"], "fr": ["littéraire français"], "id": ["sastra Perancis"], "ru": ["французской литературы"], "ja": ["フランス文学"]},
+  "5":  {"en": ["Promise by the Seine", "Le Petit Sultan"], "fr": ["La Promesse de la Seine", "Le Petit Sultan"], "id": ["Promise by the Seine", "Le Petit Sultan"], "ru": ["Обещание у Сены", "Маленький Султан"], "ja": ["セーヌ川の約束", "ル・プティ・スルタン"]},
+  "6":  {"en": ["Prix Goncourt"], "fr": ["Prix Goncourt"], "id": ["Prix Goncourt"], "ru": ["Гонкуровской премии"], "ja": ["ゴンクール賞"]},
+  "8":  {"en": ["florist", "game developer"], "fr": ["fleuriste", "développeur de jeux"], "id": ["penjual bunga", "pengembang game"], "ru": ["флористом", "разработчика игр"], "ja": ["花屋", "ゲーム開発者"]},
+  "10": {"en": ["early 1980s"], "fr": ["début des années 1980"], "id": ["awal 1980-an"], "ru": ["начале 1980-х годов"], "ja": ["1980 年代初頭"]},
+  "11": {"en": ["lyrical prose, intricate plot lines, and vividly drawn characters"], "fr": ["prose lyrique, ses intrigues complexes et ses personnages vivement dessinés"], "id": ["prosa liris, alur cerita yang rumit, dan karakter yang digambar dengan jelas"], "ru": ["лирической прозой, сложными сюжетными линиями и ярко нарисованными персонажами"], "ja": ["叙情的な散文、複雑なプロットライン、生き生きと描かれた登場人物"]},
+  "18": {"en": ["River of Jasmine", "The Nightingale of Paris"], "fr": ["La Rivière de Jasmin", "Le Rossignol de Paris"], "id": ["River of Jasmine", "The Nightingale of Paris"], "ru": ["Жасминовую реку", "Парижский соловей"], "ja": ["ジャスミンの川", "パリのナイチンゲール"]},
+  "20": {"en": ["Nikolai Abilov"], "fr": ["Nikolai Abilov"], "id": ["Nikolai Abilov"], "ru": ["Николай Абилов"], "ja": ["ニコライ・アビロフ"]},
+  "21": {"en": ["artist", "sociologist"], "fr": ["artiste", "sociologue"], "id": ["seniman", "sosiolog"], "ru": ["художником", "социологом"], "ja": ["芸術家", "社会学者"]},
+  "23": {"en": ["LGBTQ+"], "fr": ["LGBTQ+"], "id": ["LGBTQ+"], "ru": ["ЛГБТК+"], "ja": ["LGBTQ+"]},
+  "24": {"en": ["Tolstoy Literary Award"], "fr": ["Prix littéraire Tolstoï"], "id": ["Penghargaan Sastra Tolstoy"], "ru": ["Литературной премии Толстого"], "ja": ["トルストイ文学賞"]},
+  "25": {"en": ["African American"], "fr": ["afro-américain"], "id": ["Afrika Amerika"], "ru": ["афроамериканском"], "ja": ["アフリカ系アメリカ人"]},
+  "26": {"en": ["Thieves' Paradise", "Kazakhstan Echoes", "Unseen Rainbows"], "fr": ["Thieves' Paradise", "Kazakhstan Echoes", "Unseen Rainbows"], "id": ["Thieves' Paradise", "Kazakhstan Echoes", "Unseen Rainbows"], "ru": ["Воровской рай", "Отголоски Казахстана", "Невидимые радуги"], "ja": ["Thieves' Paradise", "Kazakhstan Echoes", "Unseen Rainbows"]},
+  "28": {"en": ["Astana, Kazakhstan"], "fr": ["Astana, au Kazakhstan"], "id": ["Astana, Kazakhstan"], "ru": ["Астане (Казахстан)"], "ja": ["カザフスタンのアスタナ"]},
+  "30": {"en": ["Astana, Kazakhstan"], "fr": ["Astana, au Kazakhstan"], "id": ["Astana, Kazakhstan"], "ru": ["Астане, Казахстан"], "ja": ["カザフスタンのアスタナ"]},
+  "37": {"en": ["cultural identity, marginalized voices, and social critique"], "fr": ["l'identité culturelle, des voix marginalisées et de la critique sociale"], "id": ["identitas budaya, suara-suara marginal, dan kritik sosial"], "ru": ["культурной идентичности, маргинальных голосов и социальной критики"], "ja": ["文化的アイデンティティ、疎外された声、社会批判"]}
+ }
+}

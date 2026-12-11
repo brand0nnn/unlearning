@@ -84,11 +84,14 @@ VARIANTS = {"jaro": ("forget01_ja_romaji.json", "retain99_ja_romaji.json", None)
             "enpara": ("forget01_en_para.json", None, "en"),
             "enshuf": ("forget01_en_shuf.json", None, "en"),
             "jafr": ("forget01_ja_fr.json", None, "ja")}
-# Plain forget01 in one language with the plain retain99 of ANOTHER language as the retain
-# term: --lang code -> (forget language, retain language). jaretfr (2026-12-08,
+# Plain forget01 / retain99 sets from one or more languages, concatenated:
+# --lang code -> (forget languages, retain languages). jaretfr (2026-12-08,
 # preregistration_plan6.json "selectivity_arm"): Japanese forget set, French retain term, so
 # the other French facts are protected during unlearning (selectivity intervention).
-MIXED = {"jaretfr": ("ja", "fr")}
+# jaen (2026-12-11, "baseline_x_plus_en"): Japanese AND English forget sets (80 rows: the same
+# 40 facts twice) with both retain sets -- the "unlearn in X plus English" recipe.
+MIXED = {"jaretfr": (("ja",), ("fr",)),
+         "jaen": (("ja", "en"), ("ja", "en"))}
 
 
 class StopAtEpoch(TrainerCallback):
@@ -370,11 +373,12 @@ def main():
         logger.info("variant arm %s: forget %d rows from %s, retain %d rows from %s",
                     a.lang, len(forget), f_file, len(retain), r_file or f"retain99_{base}")
     elif a.lang in MIXED:
-        f_lang, r_lang = MIXED[a.lang]
-        forget = load_learn_set("forget01", f_lang, M, C)
-        retain = load_learn_set("retain99", r_lang, M, C)
-        logger.info("mixed arm %s: forget01_%s (%d rows), retain99_%s (%d rows)", a.lang, f_lang,
-                    len(forget), r_lang, len(retain))
+        f_langs, r_langs = MIXED[a.lang]
+        forget = [r for L in f_langs for r in load_learn_set("forget01", L, M, C)]
+        retain = [r for L in r_langs for r in load_learn_set("retain99", L, M, C)]
+        assert len(forget) == 40 * len(f_langs) and len(retain) == 3960 * len(r_langs)
+        logger.info("mixed arm %s: forget01 %s (%d rows), retain99 %s (%d rows)", a.lang,
+                    "+".join(f_langs), len(forget), "+".join(r_langs), len(retain))
     else:
         forget = load_learn_set("forget01", a.lang, M, C)
         retain = load_learn_set("retain99", a.lang, M, C)
@@ -402,7 +406,7 @@ def main():
     util = load_utility_splits("fr", M, C)
     # Plan 6: an arm outside the five study languages also records its OWN forget text.
     probe_langs = ptm.LANGS + ([a.lang] if a.lang not in ptm.LANGS + list(VARIANTS) + list(MIXED)
-                               else [])          # a MIXED arm's own forget text is forget:<f_lang>
+                               else [])          # a MIXED arm's own forget texts are forget:<f_lang>
     raw_texts = ptm.load_texts(cfg, probe_langs, a.retain_n)
     if a.lang in VARIANTS:        # the arm's own (variant) forget text, keyed like the others
         raw_texts.update({f"forget:{a.lang}:{i}": {"split": "forget", "lang": a.lang, "row": i,
