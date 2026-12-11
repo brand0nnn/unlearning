@@ -1025,5 +1025,26 @@
    "80 forget rows per epoch, so epochs are not comparable with the 40-row arms (depth is matched, run length is not)",
    "one language X (ja, the most fragile)"
   ]
+ },
+ "gd_cap_ablation": {
+  "recorded": "2026-12-11, BEFORE submission. User approved it as a hypothesis test (not a method comparison).",
+  "hypothesis": "H_bound: NPO is more durable than GD because its forget loss is BOUNDED (the push on an example fades once it is forgotten), not because of its reference model or its sigmoid weighting as such.",
+  "design": "ABLATION of standard GD: L = -min(NLL_forget, tau) + NLL_retain per example (src/training/unlearn.py forget_floor), tau = 4.5 = NPO-English's English forget NLL at its stop (traj: 4.33 s1 ep14, 4.63 ep15; s2 4.0 ep12; s42 4.6-5.0). Reported next to standard GD and NPO, never instead of GD. Mirror arm: NPO beta 0.01 (results_npo_beta_arm) pushed NPO toward unbounded ascent and lost durability.",
+  "runs": "env STOP_PGOLD=0.500 FORGET_FLOOR=4.5 sbatch plan3_arm.sbatch en 5.0e-6, then ja 5.0e-6 (GD seed 42, a100-80, the seed-42 depth-curve LR; relearn fr en). Stop at P(gold) 0.500 = the NPO arms' depth.",
+  "predictions": {
+   "P_cap_more_durable": "each capped arm relearns more than 0.035 BELOW the seed-42 GD depth curve of its language at its own stop, in both relearn columns (as NPO did: 0.05-0.18 below).",
+   "P_cap_en_negative": "capped English, English relearn column: relearned minus stop P(gold) < 0 (NPO-English's signature).",
+   "P_gap_kept": "capped ja recovers more than capped en in both columns (the language effect survives, as under NPO)."
+  },
+  "readings": {
+   "supported": "P_cap_more_durable holds for both arms: boundedness is enough to give GD NPO's durability.",
+   "not_supported": "capped arms sit on the GD curves: boundedness alone is not NPO's durability; look at the reference model / adaptive weighting.",
+   "no_reach": "a capped arm never reaches 0.500 by epoch 50: with the push stopped at tau the French facts do not fall far enough -- itself informative (NPO's French forgetting then needs something the cap lacks); not relearned, no retry."
+  },
+  "caveats": [
+   "one seed",
+   "a hard cap is not NPO's smooth per-example weight; it tests boundedness, not NPO's exact shape",
+   "GD curves are TR/P(gold) depth curves on seed 42 (a100), the NPO runs were on h100"
+  ]
  }
 }
