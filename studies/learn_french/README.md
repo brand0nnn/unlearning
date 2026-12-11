@@ -223,8 +223,26 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >    English-like latent while reading French HOLDS; English vs Indonesian alignment with the
 >    French fact FAILS (0.826 vs 0.828) -> Indonesian still unexplained. Pull = a signature
 >    (exploratory, 10/10 split), not a mechanism. Fig 41 (`plot_expd_layers.py`): Exp D layer
->    profiles (ja 0-23: top third 0%; en 24-35: 100%). **Unread: selectivity arm job 1284515
->    (`selectivity_arm`, jaretfr) -- read it first; cluster needs a fresh login.**
+>    profiles (ja 0-23: top third 0%; en 24-35: 100%).
+>
+>    **Meeting 2026-12-11 (supervisor): compare METHODS first on the GPU; read multilingual-
+>    analysis papers + novelty sweep (papers citing Farashah / Xiang) on the side; token-level
+>    carry-over; simple baselines before any method.** Done the same day
+>    (`side_checks/preregistration_plan6.json`):
+>    - `results_selectivity_arm` (1284515): manipulation check FAILS (other French facts lost
+>      0.138, bar 0.010; jaretfr is LESS selective than plain ja) -> no test.
+>    - `results_token_carryover` (zero GPU, `token_carryover.py`, `probes/fact_spans.json`, 19
+>      crisp facts): FACT tokens are ~17% of tokens but hold 55-59% of en/id/ja carry-over;
+>      en and id are equal on FACT tokens too (2.66 vs 2.72) -> Indonesian miss is not a style
+>      artefact. Both predictions fail.
+>    - NPO negative recovery checked per fact: English-set NPO, English relearn, 31-39/40 facts
+>      fall (GD 12-15/40). **Submitted `relearn_traj`** (6-epoch in-run trajectory of the 4 kept
+>      models, English relearn): h100-96 1306047 NPO en -> 1306048 NPO ja; a100-80 1306049 GD
+>      en -> 1306050 GD ja. Results -> `side_checks/results/plan3/relearn_traj/`.
+>    - **Submitted `baseline_x_plus_en`**: jaen (ja+en forget sets, GD, stop 0.470), job
+>      1306068 after 1306050.
+>    - Offered, NOT authorised: GD + forget cap as an ABLATION (tau from NPO's stop forget NLL
+>      ~4.5), mirror of the NPO beta 0.01 arm.
 >
 >    **Read 2026-12-08 (overnight)** (results_enshuf_arm, results_frag_mcu_probe,
 >    results_npo_beta_arm): shuffled English FRAGILE (+0.108 / +0.088, position 1.50 / 1.28;
