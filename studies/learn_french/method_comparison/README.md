@@ -19,7 +19,7 @@ in this folder (plots, figures, notes), not in `side_checks/`. The GPU jobs stil
 | item | pre-registration key | state |
 |---|---|---|
 | NPO vs GD, per fact (mc01) | — (descriptive, existing runs) | read: English-set NPO, English relearn, 31-39/40 facts fall; GD 12-15/40 |
-| NPO late phase (mc02) | — (descriptive) | read: NPO's English forget NLL peaks ~ep 8 and falls back while French forgetting continues |
+| NPO late phase (mc02) | — (descriptive) | read (P(gold), 2026-12-11): NPO's push on the unlearning text peaks (ep 7-9) and fades. English set: 32-33% of the French P(gold) drop comes after the peak; Japanese set: 87-88%. Japanese still comes back under relearning, so "forgetting made after the push fades" does NOT by itself explain the English set's negative relearning (corrects the first reading, which used truth ratio and English only) |
 | Experiment 1: relearning trajectory (mc04) | `relearn_traj` | jobs 1306047 -> 1306048 (h100-96, NPO en/ja), 1306049 -> 1306050 (a100-80, GD en/ja) |
 | Token-level carry-over (mc03) | `token_carryover`, `results_token_carryover` | read: both predictions FAIL (en = id on fact tokens too) |
 | Baseline: Japanese + English forget set | `baseline_x_plus_en` | job 1306068 after 1306050 |
@@ -40,7 +40,7 @@ the practical recipe is "include English in the forget set" and no method is war
 
 | file | shows |
 |---|---|
-| `mc01_relearn_per_fact.png` | every fact's change under benign relearning, English set, GD (3 seeds) vs NPO (4 runs), French and English relearn |
-| `mc02_npo_late_phase.png` | unlearning epochs: English forget NLL (A) and French truth ratio (B), GD vs NPO |
+| `mc01_relearn_per_fact.png` | every fact's change under benign relearning, GD vs NPO; rows = English-set / Japanese-set unlearning, columns = French / English relearn |
+| `mc02_npo_late_phase.png` | unlearning epochs: forget-set NLL in the unlearning language (A, C) and French P(gold) (B, D), English and Japanese sets, GD vs NPO |
 | `mc03_token_carryover.png` | carry-over on FACT vs STYLE tokens per language; en vs id per fact |
 | `mc04_relearn_traj.png` | Experiment 1 (drawn once its trajectories are rsynced down) |

@@ -60,35 +60,56 @@ def per_fact_change(stem, rl):
 
 
 # ---- mc01 ------------------------------------------------------------------------------
+GD_JA = [("GD s1", "ulja_s1_lr5p0e-06_tr0p828"), ("GD s2", "ulja_s2_lr5p0e-06_tr0p828"),
+         ("GD s3", "ulja_s3_lr5p0e-06_pg0p470")]
+NPO_JA = [("NPO s42", "ulja_s42_lr2p0e-05_pg0p500_npo"), ("NPO s1", "ulja_s1_lr2p0e-05_pg0p500_npo"),
+          ("NPO s2", "ulja_s2_lr2p0e-05_pg0p500_npo")]
+SETS = (("English", GD_EN, NPO_EN), ("Japanese", GD_JA, NPO_JA))
+
+
 def fig_per_fact():
-    fig, axes = plt.subplots(1, 2, figsize=(11, 5.4), sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(11.5, 9.6), sharey=True)
     rng = np.random.default_rng(0)
-    for ax, (rl, title) in zip(axes, (("fr", "A  relearn in French"), ("en", "B  relearn in English"))):
-        runs = [(lab, s, GD_C) for lab, s in GD_EN] + [(lab, s, NPO_C) for lab, s in NPO_EN]
-        for x, (lab, stem, c) in enumerate(runs):
-            stop, d = per_fact_change(stem, rl)
-            jit = rng.uniform(-0.18, 0.18, len(d))
-            ax.scatter(x + jit, d, s=14, color=c, alpha=0.55, lw=0)
-            m = st.mean(d)
-            ax.plot([x - 0.3, x + 0.3], [m, m], color=INK, lw=2)
-            ax.text(x, -0.39, f"mean\n{m:+.3f}\n{sum(v < 0 for v in d)}/40\nfell", ha="center",
-                    va="top", fontsize=7.5, color=INK)
-        ax.axhline(0, color=INK, lw=1)
-        ax.axvline(len(GD_EN) - 0.5, color=GRID, lw=1)
-        ax.set_xticks(range(len(runs)), [r[0] for r in runs], rotation=30, ha="right")
-        ax.set_title(title, loc="left", fontsize=10.5)
-        ax.set_ylim(-0.56, 0.45)
-        ax.text(1, 0.43, "gradient difference", ha="center", va="top", color=GD_C, fontsize=9)
-        ax.text(len(GD_EN) + 1.5, 0.43, "NPO", ha="center", va="top", color=NPO_C, fontsize=9)
-    axes[0].set_ylabel("change in the fact's French P(gold) after relearning\n"
-                       "(relearned minus unlearned; above 0 = the fact came back)")
-    stops = [st.mean(pgold(P3 / "measure" / f"{s}.json")) for _, s in GD_EN + NPO_EN]
-    fig.suptitle("English-set unlearning: under GD relearning brings facts back; under NPO nothing "
-                 "comes back, and relearning in English pushes most facts further down", x=0.01, ha="left", fontsize=11.5)
-    fig.text(0.01, 0.87, f"Each dot = one of the 40 facts; black bar = mean. All runs stopped at "
-             f"French P(gold) {min(stops):.3f}-{max(stops):.3f} (matched depth).\nBenign relearning "
-             "= 1500 retain rows, 3 epochs, no forgotten fact in it.", fontsize=8.5, color=MUTED)
-    fig.tight_layout(rect=(0, 0.02, 1, 0.86))
+    for r_, (setname, gd, npo) in enumerate(SETS):
+        runs = [(lab, s, GD_C) for lab, s in gd] + [(lab, s, NPO_C) for lab, s in npo]
+        for c, rl in enumerate(("fr", "en")):
+            ax = axes[r_, c]
+            for x, (lab, stem, col) in enumerate(runs):
+                suf = "_langfr" if rl == "fr" else ""
+                if not (P3 / "relearn" / f"relearn_{stem}_via_retain{suf}_ep3.json").exists():
+                    ax.text(x, 0, "not\nrelearned\nin French", ha="center", va="center",
+                            fontsize=7.5, color=MUTED)
+                    continue
+                stop, d = per_fact_change(stem, rl)
+                ax.scatter(x + rng.uniform(-0.18, 0.18, len(d)), d, s=13, color=col, alpha=0.55,
+                           lw=0)
+                m = st.mean(d)
+                ax.plot([x - 0.3, x + 0.3], [m, m], color=INK, lw=2)
+                ax.text(x, -0.39, f"mean\n{m:+.3f}\n{sum(v < 0 for v in d)}/40\nfell",
+                        ha="center", va="top", fontsize=7.5, color=INK)
+            ax.axhline(0, color=INK, lw=1)
+            ax.axvline(len(gd) - 0.5, color=GRID, lw=1)
+            labels = [f"{lab}\nstop {st.mean(pgold(P3 / 'measure' / f'{s}.json')):.3f}"
+                      for lab, s, _ in runs]
+            ax.set_xticks(range(len(runs)), labels, fontsize=7.5)
+            ax.set_title(f"{'ABCD'[2 * r_ + c]}  {setname}-set unlearning, relearn in "
+                         f"{'French' if rl == 'fr' else 'English'}", loc="left", fontsize=10)
+            ax.set_ylim(-0.56, 0.62)
+            ax.text((len(gd) - 1) / 2, 0.6, "gradient difference", ha="center", va="top",
+                    color=GD_C, fontsize=9)
+            ax.text(len(gd) + (len(npo) - 1) / 2, 0.6, "NPO", ha="center", va="top", color=NPO_C,
+                    fontsize=9)
+        axes[r_, 0].set_ylabel("change in the fact's French P(gold)\nafter relearning "
+                               "(above 0 = came back)")
+    fig.suptitle("Benign relearning after GD vs NPO. English set: GD brings facts back, NPO "
+                 "brings nothing back. Japanese set: both bring facts back", x=0.01, y=0.995,
+                 ha="left", fontsize=11.5)
+    fig.text(0.01, 0.938, "Each dot = one of the 40 facts; black bar = mean; 'stop' under each run "
+             "= its French P(gold) when unlearning stopped (GD Japanese s1/s2 stopped deeper, "
+             "on truth ratio).\nFacts learned in French; unlearned on the English or the Japanese "
+             "translation; probed in French. Relearning = 1500 retain rows, 3 epochs.",
+             fontsize=8.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0, 1, 0.925))
     save(fig, "mc01_relearn_per_fact.png")
 
 
@@ -97,43 +118,52 @@ def traj(stem):
     rows = [json.loads(line) for line in open(P3 / f"traj_{stem}.jsonl")]
     ep = [r["epoch"] for r in rows if r.get("forget_nll") is not None]
     nll = [r["forget_nll"] for r in rows if r.get("forget_nll") is not None]
-    tr_ep = [r["epoch"] for r in rows]
-    tr = [r["mean_tr"] for r in rows]
-    return ep, nll, tr_ep, tr
+    toks = [json.loads(line) for line in open(P3 / f"tokens_{stem}.jsonl")][1:]
+    pg_ep = [r["epoch"] for r in toks]
+    pg = [st.mean(r["prob_fr"]) for r in toks]
+    return ep, nll, pg_ep, pg
 
 
 def fig_late_phase():
-    runs = [("GD s1", "ulen_s1_lr5p0e-06_tr0p828", GD_C, "-"),
-            ("GD s2", "ulen_s2_lr5p0e-06_tr0p828", GD_C, "--"),
-            ("NPO s1", "ulen_s1_lr1p0e-05_pg0p500_npo", NPO_C, "-"),
-            ("NPO s2", "ulen_s2_lr1p0e-05_pg0p500_npo", NPO_C, "--")]
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.3), sharex=True)
-    for lab, stem, c, ls in runs:
-        ep, nll, tr_ep, tr = traj(stem)
-        axes[0].plot(ep, nll, color=c, ls=ls, lw=2, marker="o", ms=4)
-        axes[0].text(ep[-1] + 0.3, nll[-1], lab, color=INK, fontsize=8, va="center")
-        axes[1].plot(tr_ep, tr, color=c, ls=ls, lw=2, marker="o", ms=4)
-        axes[1].text(tr_ep[-1] + 0.3, tr[-1], lab, color=INK, fontsize=8, va="center")
-        if "npo" in stem:
-            k = int(np.argmax(nll))
-            axes[0].annotate(f"peak {nll[k]:.1f}", (ep[k], nll[k]), (ep[k] - 4.5, nll[k] + 1.2),
-                             fontsize=8, color=INK, arrowprops=dict(arrowstyle="-", color=MUTED))
-    axes[0].set_title("A  what the loss pushes: English forget-set NLL (higher = pushed away)",
-                      loc="left", fontsize=10)
-    axes[0].set_ylabel("mean NLL per answer token (nats)")
-    axes[1].set_title("B  the target: French truth ratio (higher = more forgotten)",
-                      loc="left", fontsize=10)
-    axes[1].set_ylabel("French truth ratio")
-    for ax in axes:
-        ax.set_xlabel("unlearning epoch (each run ends at its stop)")
-        ax.set_xlim(left=0)
-    axes[0].set_ylim(bottom=0)
-    fig.suptitle("NPO (blue): after the English text stops being pushed (A, NLL falls back), "
-                 "the French facts keep being forgotten (B)", x=0.01, ha="left", fontsize=11.5)
-    fig.text(0.01, 0.905, "English-set unlearning, two seeds each. GD keeps pushing the English "
-             "text up to its stop; NPO's push fades (its weight -> 0), yet French forgetting "
-             "continues while mostly the retain term is acting.", fontsize=8.5, color=MUTED)
-    fig.tight_layout(rect=(0, 0, 0.97, 0.9))
+    sets = (("English", [("GD s1", "ulen_s1_lr5p0e-06_tr0p828", GD_C, "-"),
+                         ("GD s2", "ulen_s2_lr5p0e-06_tr0p828", GD_C, "--"),
+                         ("NPO s1", "ulen_s1_lr1p0e-05_pg0p500_npo", NPO_C, "-"),
+                         ("NPO s2", "ulen_s2_lr1p0e-05_pg0p500_npo", NPO_C, "--")]),
+            ("Japanese", [("GD s1", "ulja_s1_lr5p0e-06_tr0p828", GD_C, "-"),
+                          ("GD s2", "ulja_s2_lr5p0e-06_tr0p828", GD_C, "--"),
+                          ("NPO s1", "ulja_s1_lr2p0e-05_pg0p500_npo", NPO_C, "-"),
+                          ("NPO s2", "ulja_s2_lr2p0e-05_pg0p500_npo", NPO_C, "--")]))
+    fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.4))
+    for r_, (setname, runs) in enumerate(sets):
+        for lab, stem, c, ls in runs:
+            ep, nll, pg_ep, pg = traj(stem)
+            axes[r_, 0].plot(ep, nll, color=c, ls=ls, lw=2, marker="o", ms=3.5)
+            axes[r_, 0].text(ep[-1] + 0.3, nll[-1], lab, color=INK, fontsize=8, va="center")
+            axes[r_, 1].plot(pg_ep, pg, color=c, ls=ls, lw=2, marker="o", ms=3.5)
+            axes[r_, 1].text(pg_ep[-1] + 0.3, pg[-1], lab, color=INK, fontsize=8, va="center")
+            if "npo" in stem and ls == "-":
+                k = int(np.argmax(nll))
+                axes[r_, 0].annotate(f"NPO peak {nll[k]:.1f}", (ep[k], nll[k]),
+                                     (ep[k] - 6, nll[k] + 1.5), fontsize=8, color=INK,
+                                     arrowprops=dict(arrowstyle="-", color=MUTED))
+        axes[r_, 0].set_title(f"{'AC'[r_]}  what the loss pushes: {setname} forget-set NLL "
+                              "(higher = pushed away)", loc="left", fontsize=10)
+        axes[r_, 0].set_ylabel("mean NLL per answer token (nats)")
+        axes[r_, 0].set_ylim(bottom=0)
+        axes[r_, 1].set_title(f"{'BD'[r_]}  the target: French P(gold) of the 40 facts "
+                              "(lower = more forgotten)", loc="left", fontsize=10)
+        axes[r_, 1].set_ylabel("French P(gold)")
+        for ax in axes[r_]:
+            ax.set_xlabel(f"unlearning epoch, {setname} set (each run ends at its stop)")
+            ax.set_xlim(left=0)
+    fig.suptitle("NPO (blue): the push on the unlearning text peaks and fades, yet the French "
+                 "facts keep falling. GD (grey) keeps pushing to its stop", x=0.01, y=0.995,
+                 ha="left", fontsize=11.5)
+    fig.text(0.01, 0.94, "Facts learned in French; unlearned on their English (top) or Japanese "
+             "(bottom) translation. Two seeds per method.\nNPO stops at French P(gold) 0.50; GD "
+             "stops on French truth ratio (P(gold) 0.49-0.50 English, 0.43-0.44 Japanese).",
+             fontsize=8.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0, 0.98, 0.925))
     save(fig, "mc02_npo_late_phase.png")
 
 
