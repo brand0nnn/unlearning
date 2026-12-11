@@ -241,8 +241,9 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 >      en -> 1306050 GD ja. Results -> `side_checks/results/plan3/relearn_traj/`.
 >    - **Submitted `baseline_x_plus_en`**: jaen (ja+en forget sets, GD, stop 0.470), job
 >      1306068 after 1306050.
->    - Offered, NOT authorised: GD + forget cap as an ABLATION (tau from NPO's stop forget NLL
->      ~4.5), mirror of the NPO beta 0.01 arm.
+>    - **Submitted `gd_cap_ablation`** (user OK): GD + forget cap tau 4.5, stop P(gold) 0.500,
+>      jobs 1306399 (en) -> 1306400 (ja) after 1306068.
+>    - New folder **`method_comparison/`** (README, figures mc01-mc04) holds this work from now on.
 >
 >    **Read 2026-12-08 (overnight)** (results_enshuf_arm, results_frag_mcu_probe,
 >    results_npo_beta_arm): shuffled English FRAGILE (+0.108 / +0.088, position 1.50 / 1.28;
