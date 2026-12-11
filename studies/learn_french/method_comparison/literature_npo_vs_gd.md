@@ -37,5 +37,5 @@ multilingual method comparison (Lizzo & Heck 2601.06675) has no relearning.
 | depth matching | **none** for GA/GD/NPO: pre-attack ES 1B GA .086 / GD .123 / NPO .126; 3B GA .120 / GD .195 / NPO .082. Only FRP vs RMU is matched (on utility, Table 14) | matched on P(gold) or TR |
 | metric | Extraction Strength (greedy prefix extraction, App. B.2) | French P(gold), TR |
 | retain attack | Hu et al. protocol: whole retain split, 1 epoch, lr 1e-5, AdamW, batch 32 (App. B.1, B.4) | 1500 retain99 rows in fr or en, 3 epochs, lr 1e-5, batch 32 |
-| relearn language | English (= learn = unlearn) | varies, never the unlearning language by design in Stage 3 |
+| relearn language | English (= learn = unlearn) | French or English (Stage 3 grid: all five) |
 Consequence: the 3B "NPO more durable" row (+0.026 vs +0.184) starts NPO much deeper (ES .082 vs .195), so depth is confounded there; the 1B row is roughly depth-matched (.126 vs .123) and still favours NPO (+0.089 vs +0.134).
