@@ -1046,5 +1046,21 @@
    "a hard cap is not NPO's smooth per-example weight; it tests boundedness, not NPO's exact shape",
    "GD curves are TR/P(gold) depth curves on seed 42 (a100), the NPO runs were on h100"
   ]
+ },
+ "npo_five_languages": {
+  "recorded": "2026-12-11, BEFORE submission. User approved: complete NPO across all five unlearning languages (en ja done; add id ru fr).",
+  "runs": "env METHOD=npo STOP_PGOLD=0.500 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch <id|ru|fr> 1.0e-5 (seed 42, beta 0.1, NPO+RT as npo_arms; lr 1e-5 = Zhang et al.'s TOFU value, as NPO en; relearn fr en; models not kept). Chained id -> ru -> fr after the NPO relearn_traj jobs, same h100-96 card as every NPO run.",
+  "fallback": "an arm that does not reach 0.500 by epoch 50 is not relearned; a rerun at lr 2e-5 (what NPO ja needed) is offered to the user, not auto-submitted.",
+  "comparison": "seed-42 NPO en (0.491) and ja (0.495) are the anchors. Reported per arm: relearned minus stop P(gold) in the French and English columns, per-fact count of facts that fall, other French facts lost at the stop.",
+  "predictions": {
+   "P_npo_rank": "the GD Stage 3 row order holds under NPO in BOTH columns for the five arms at matched stop: en most durable (lowest came-back) and ja least, with id, ru, fr in between (as GD: en 33.0 < id 50.4 < fr 57.1 < ru 59.5 < ja 81.0 % recovery). Scored as: en lowest and ja highest in each column.",
+   "P_negative_english_only": "only the English-set arm has a came-back below 0 in BOTH columns; id, ru and fr each have at least one column above 0."
+  },
+  "caveats": [
+   "one seed; seed-42 NPO en/ja disagreed with seeds 1/2 in the English column (+0.004 gap), so a single-seed ranking is weak",
+   "the French relearn set was trained on in LEARN (column marked, as in Stage 3)",
+   "fr = unlearning in the learned language itself: forget text is the exact learned text",
+   "GD comparison for id ru fr at P(gold) depth is the Stage 3 TR-matched grid only (depth matched on TR, not P(gold))"
+  ]
  }
 }
