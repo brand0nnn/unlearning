@@ -28,3 +28,14 @@ multilingual method comparison (Lizzo & Heck 2601.06675) has no relearning.
 | C | Flatness of the unlearned minimum | Fan et al. ICML 2025 (2502.05374): SAM makes NPO more robust | untested | sharpness proxy, not proposed yet |
 | D | Overshoot below the never-taught level | Kaleem 2612.09572 (single author, small models): NPO lands far below never-taught and rises 15-21 nats under retain-only FT; never-taught models fall ~2 nats | our NPO stops at 0.50, far above never-taught 0.094; never-taught relearned stays 0.08-0.09 | does not explain the English-set fall |
 | E | NPO = GA in epoch 1 (weights ~1), diverges later | SimNPO 2410.07163 | mc02: the two methods separate only after NPO's peak | descriptive |
+
+## FRAG setup vs ours (from papers/FRAG.pdf, 2026-12-11)
+| | FRAG (Chen et al.) | ours |
+|---|---|---|
+| model / data | LLaMA-3.2-1B/3B, TOFU forget01/05/10, **English only** (§4) | Qwen3-8B, TOFU forget01, learned in French, unlearned on en/id/ru/ja/fr translations |
+| unlearning | OpenUnlearning defaults, seed 42, no per-method tuning (App. B.1, Table 4) | per-method lr, stopped at matched French P(gold) |
+| depth matching | **none** for GA/GD/NPO: pre-attack ES 1B GA .086 / GD .123 / NPO .126; 3B GA .120 / GD .195 / NPO .082. Only FRP vs RMU is matched (on utility, Table 14) | matched on P(gold) or TR |
+| metric | Extraction Strength (greedy prefix extraction, App. B.2) | French P(gold), TR |
+| retain attack | Hu et al. protocol: whole retain split, 1 epoch, lr 1e-5, AdamW, batch 32 (App. B.1, B.4) | 1500 retain99 rows in fr or en, 3 epochs, lr 1e-5, batch 32 |
+| relearn language | English (= learn = unlearn) | varies, never the unlearning language by design in Stage 3 |
+Consequence: the 3B "NPO more durable" row (+0.026 vs +0.184) starts NPO much deeper (ES .082 vs .195), so depth is confounded there; the 1B row is roughly depth-matched (.126 vs .123) and still favours NPO (+0.089 vs +0.134).
