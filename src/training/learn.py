@@ -89,7 +89,8 @@ def _resume_dirs(output_dir: str) -> List[str]:
 
 def finetune_tofu(model, tokenizer, records: List[Dict], cfg: Dict,
                   run_name: str, use_lora: bool = False,
-                  save_each_epoch: bool = False, stop_by: float | None = None):
+                  save_each_epoch: bool = False, stop_by: float | None = None,
+                  callbacks: list | None = None):
     """Fine-tune `model` on TOFU `records`. Returns the output checkpoint dir.
 
     stop_by (unix seconds) makes the run RESUMABLE across SLURM jobs, for LEARN sets too
@@ -155,6 +156,13 @@ def finetune_tofu(model, tokenizer, records: List[Dict], cfg: Dict,
         model=model, args=args, train_dataset=ds,
         data_collator=lambda b: _collate(b, pad_id),
     )
+    # Extra TrainerCallbacks (e.g. an in-run scorer). One with an attach(trainer) method
+    # gets the trainer first, so it can release ZeRO-3 gathered params after scoring.
+    # None (the default) = the old behaviour exactly.
+    for cb in callbacks or []:
+        if hasattr(cb, "attach"):
+            cb.attach(trainer)
+        trainer.add_callback(cb)
     if save_each_epoch:
         # A relearning TRAJECTORY needs the model at each epoch, but save_strategy="epoch"
         # writes full Trainer checkpoints (~27GB: weights + optimizer + scheduler) and

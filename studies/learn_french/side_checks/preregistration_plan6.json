@@ -906,5 +906,39 @@
   "P_rank_exploratory": "align_middle_third vs fragility (10 GD sets) Spearman -0.45 (coupling -0.50): not better. Last layer -0.54 (post hoc). Without English: -0.28 (coupling -0.35).",
   "other": "lowest alignment: romaji 0.26, letter-shifted 0.40 (both fragile); shuffled English 0.63 is mid-range although its carry-over is the lowest (-0.10): mean pooling over the answer is largely order-blind, so this measure does not see word order.",
   "reading": "The model reads French through an English-like latent, but inside the middle layers the English and Indonesian versions of each fact are EQUALLY aligned with the French fact. The source-sentence account's predicted internal signature (English closer to the learned fact than Indonesian) is not there in the pre-registered layers; only a small last-layer edge (post hoc). Indonesian remains unexplained by an internal measure."
+ },
+ "results_selectivity_arm": {
+  "recorded": "2026-12-11, job 1284515 (a100-80, GD, seed 42, lr 5e-6, stop P(gold) 0.470).",
+  "reach": "yes at epoch 13, but overshot: in-run and measured French P(gold) 0.432 (epoch 10 was still above 0.470).",
+  "manipulation_check": "FAILS. Other French facts lost (retain P(gold) epoch 0 minus stop) = 0.678 - 0.540 = 0.138, against the registered bar < 0.010 (Japanese seeds 1/2: 0.020 / 0.016, the same formula reproduces them). The loss came late: retain P(gold) was 0.651 at epoch 10, then 0.540 at the epoch-13 stop. So the French retain term did NOT make the unlearning selective; the run is LESS selective than plain Japanese. Per the registration it does not test selectivity.",
+  "descriptive_only": "relearned fr 0.678 / en 0.645 from stop 0.432. Seed-42 depth curves at 0.4315: en 0.537 / 0.507, ja 0.626 / 0.589. English column +0.138 above the en curve, above the ja curve too. Consistent with the post hoc selectivity ranking (broad loss, fragile), but this is the correlation again, not an intervention.",
+  "reading": "No test. A French retain term does not stop Japanese unlearning from damaging other French facts at this depth; protecting them needs another manipulation (e.g. a stronger retain weight), not run."
+ },
+ "relearn_traj": {
+  "recorded": "2026-12-11, BEFORE submission. User approved experiment 1 (supervisor meeting 2026-12-11: compare methods first).",
+  "question": "Under NPO, benign relearning of the English-set model LOWERS French P(gold) (4 runs, English column -0.047 to -0.129, 31-39 of 40 facts fall), where under gradient difference it rises. Is that a stable new state, a slow drift that keeps going, or a delay before the usual rebound?",
+  "models": "the four KEPT unlearned models: NPO seed 1 en (measured P(gold) 0.496) and ja (0.500); GD seed 3 en, TR stop (0.495, depth-matched to NPO en) and ja, P(gold) stop (0.467, 0.03 deeper than NPO ja).",
+  "recipe": "relearn_traj.sbatch -> relearn_traj.py: Stage 3 relearn recipe (retain99, n=1500, forget01, model's own seed) in ENGLISH (the column with the largest NPO drop), 6 epochs instead of 3. In-run P(gold) (raw French probe, the stop scorer) on the 40 forget facts and on French retain_perturbed rows 0-99 at epoch 0, 0.25, 0.5, 1..6; measure_fr on the epoch-6 weights; relearned weights then freed.",
+  "hardware": "NPO pair on h100-96 (the card their earlier relearns used), GD pair on a100-80 (likewise); en-vs-ja within a method is within one card type; GD-vs-NPO crosses cards (as before).",
+  "checks": {
+   "epoch0": "in-run epoch-0 P(gold) within 0.01 of the model's measured stop P(gold) (same weights).",
+   "schedule": "6-epoch LR schedule, so the epoch-3 point is NOT the earlier 3-epoch result; it is compared only within this run."
+  },
+  "predictions": {
+   "P_npo_en_stays_down": "NPO en: P(gold) at epoch 6 below its epoch-0 value by more than 0.035, AND no scored point above epoch 0 by more than 0.035 (no delayed rebound).",
+   "P_gd_en_up": "GD en: epoch-6 P(gold) above epoch 0 by more than 0.035.",
+   "P_ja_above_en": "within each method, ja's rise from epoch 0 to epoch 6 exceeds en's by more than 0.035 (the language effect over the longer run)."
+  },
+  "readings": {
+   "stable_state": "P_npo_en_stays_down holds and the curve flattens (epochs 4-6 within 0.035 of each other): NPO-English sits in a state benign relearning does not undo; the NPO-vs-GD difference is qualitative.",
+   "drift": "holds and is still falling at epoch 6: relearning continues the forgetting; read with the late-NPO observation (French forgetting deepens after NPO's forget weight is ~0).",
+   "delayed_rebound": "fails because a later point rises above epoch 0: the negative 3-epoch number was a timing effect; NPO is slower, not different in kind."
+  },
+  "caveats": [
+   "one seed per cell",
+   "one relearn language",
+   "GD ja 0.03 deeper than NPO ja",
+   "retain P(gold) on 100 of 400 rows in-run (the full 400 only at epoch 6)"
+  ]
  }
 }
