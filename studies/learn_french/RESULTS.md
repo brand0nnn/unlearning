@@ -352,6 +352,22 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 ![baselines and cap](figures/method_comparison/mc07_baselines_on_depth_curve.png)
 
+**GD, GD + cap and NPO side by side** (`mc09`):
+- Top row: how much came back, per seed.
+- Bottom rows: the forget loss and French P(gold) during unlearning, for one run per method.
+
+![GD vs cap vs NPO](figures/method_comparison/mc09_gd_cap_npo.png)
+
+- **Japanese arm, partial (still unlearning at epoch 13):**
+  - The cap has been active on every Japanese forget example since epoch 11, so there is no
+    forget gradient. French P(gold) has not moved: 0.700 at epoch 0, 0.701 at epoch 13.
+  - Under standard GD, French P(gold) for the Japanese set only starts falling *after* the
+    Japanese text passes about 7 nats (panels E and F). That is the overshoot phase, which the
+    cap removes.
+  - If this continues, the arm hits the pre-registered "no reach" outcome. That outcome would
+    mean GD's Japanese-set forgetting of the French fact happens almost entirely in the
+    overshoot, after the Japanese text is already destroyed.
+
 **Status: 🟡 English arm read; Japanese arm (1306400) running. `mc07` adds it automatically.**
 
 ## 8. Multilingual-analysis literature, and a logit-lens check
@@ -417,4 +433,4 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 ## Figures made for this file
 
 `python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (in
-`.venv-plot`) rebuilds `mc01`–`mc08`. Every number drawn is computed from the result files.
+`.venv-plot`) rebuilds `mc01`–`mc09`. Every number drawn is computed from the result files.

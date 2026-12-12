@@ -21,6 +21,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402,F401
 import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -511,6 +512,86 @@ def fig_indonesian_methods():
     save(fig, "mc08_indonesian_gd_vs_npo.png")
 
 
+# ---- mc09: GD vs GD + cap vs NPO -----------------------------------------------------------
+CAP = {"en": "ulen_s42_lr5p0e-06_pg0p500_fl4p5", "ja": "ulja_s42_lr5p0e-06_pg0p500_fl4p5"}
+TRIO_TRAJ = {"en": [("GD", "ulen_s1_lr5p0e-06_tr0p828"), ("GD + cap", CAP["en"]),
+                    ("NPO", "ulen_s1_lr1p0e-05_pg0p500_npo")],
+             "ja": [("GD", "ulja_s1_lr5p0e-06_tr0p828"), ("GD + cap", CAP["ja"]),
+                    ("NPO", "ulja_s1_lr2p0e-05_pg0p500_npo")]}
+CAP_C = "#8a5cc2"   # violet: the ablation sits between grey GD and blue NPO
+TRIO_C = {"GD": GD_C, "GD + cap": CAP_C, "NPO": NPO_C}
+
+
+def fig_gd_cap_npo():
+    fig = plt.figure(figsize=(12.5, 12))
+    gs = fig.add_gridspec(3, 2, height_ratios=(1.05, 1, 1), hspace=0.5, wspace=0.16)
+    groups = [("GD", "en", [s for s in IDCMP[("GD", "en")] if s != "S3"]), ("GD + cap", "en", [CAP["en"]]),
+              ("NPO", "en", IDCMP[("NPO", "en")]),
+              ("GD", "ja", [s for s in IDCMP[("GD", "ja")] if s != "S3"]), ("GD + cap", "ja", [CAP["ja"]]),
+              ("NPO", "ja", IDCMP[("NPO", "ja")])]
+    for c, rl in enumerate(("fr", "en")):
+        ax = fig.add_subplot(gs[0, c])
+        for x, (meth, L, stems) in enumerate(groups):
+            vals = []
+            for stem in stems:
+                got = run_facts(stem, L, rl)
+                if got is None:
+                    continue
+                vals.append(st.mean(got[2]))
+                ax.scatter(x + 0.09 * (len(vals) - 1) - 0.09, vals[-1], s=60, color=TRIO_C[meth],
+                           edgecolor=SURFACE, lw=1, zorder=3)
+            if vals:
+                ax.hlines(st.mean(vals), x - 0.3, x + 0.3, color=INK, lw=2)
+                ax.text(x, -0.215, f"{st.mean(vals):+.3f}\n{len(vals)} seed{'s' * (len(vals) > 1)}",
+                        ha="center", fontsize=8, color=INK)
+            else:
+                ax.text(x, 0.0, "running", ha="center", va="bottom", fontsize=8, color=MUTED)
+        ax.axvline(2.5, color=MUTED, lw=0.8)
+        ax.axhline(0, color=INK, lw=1)
+        ax.text(1, 0.245, "English set", ha="center", fontsize=9.5, color=ARM["en"])
+        ax.text(4, 0.245, "Japanese set", ha="center", fontsize=9.5, color=ARM["ja"])
+        ax.set_xticks(range(6), [g[0] for g in groups], fontsize=8.5)
+        ax.set_ylim(-0.25, 0.27)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_title(f"{'AB'[c]}  came back after relearning in {'French' if rl == 'fr' else 'English'}",
+                     loc="left", fontsize=10)
+        if c == 0:
+            ax.set_ylabel("relearned minus stop P(gold)\n(above 0 = came back)")
+    for r_, L in enumerate(("en", "ja"), start=1):
+        axn, axp = fig.add_subplot(gs[r_, 0]), fig.add_subplot(gs[r_, 1])
+        for meth, stem in TRIO_TRAJ[L]:
+            if not (P3 / f"traj_{stem}.jsonl").exists():
+                continue
+            ep, nll, pe, pg = traj(stem)
+            done = (P3 / "measure" / f"{stem}.json").exists()
+            lab = meth + ("" if done else " (still unlearning)")
+            axn.plot(ep, nll, color=TRIO_C[meth], lw=2, label=lab)
+            axp.plot(pe, pg, color=TRIO_C[meth], lw=2, label=lab)
+        axn.axhline(4.5, color=CAP_C, lw=1, ls=":")
+        axn.text(0.3, 4.5, "cap 4.5", fontsize=8, color=CAP_C, va="bottom")
+        axn.set_ylabel(f"{LANG_NAME[L]} forget-text NLL\n(nats/token, higher = pushed away)")
+        axp.set_ylabel("French P(gold) of the 40 facts")
+        for ax in (axn, axp):
+            ax.grid(color=GRID, lw=0.6)
+            ax.set_xlabel("unlearning epoch")
+        axn.set_yscale("log")
+        axn.set_yticks([2, 4, 8, 16, 32, 64] if L == "ja" else [2, 4, 8, 16])
+        axn.yaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
+        axn.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        axn.legend(frameon=False, fontsize=8.5, loc="upper left")
+        k = "CE"[r_ - 1], "DF"[r_ - 1]
+        axn.set_title(f"{k[0]}  {LANG_NAME[L]} set: what the loss pushes (log scale)", loc="left", fontsize=10)
+        axp.set_title(f"{k[1]}  {LANG_NAME[L]} set: the target, French P(gold)", loc="left", fontsize=10)
+    fig.suptitle("GD vs GD with its forget loss capped vs NPO: does stopping the push explain NPO's durability?",
+                 x=0.01, ha="left", fontsize=12)
+    fig.text(0.01, 0.955, "Top: one dot per seed; GD + cap is one seed (42). GD English seeds stopped on truth "
+             "ratio (P(gold) ~0.49-0.50), cap and NPO at P(gold) 0.500; GD Japanese seeds stopped deeper "
+             "(0.43-0.47).\nBottom: one run per method (GD seed 1, cap seed 42, NPO seed 1); each line ends at "
+             "its stop.", fontsize=8.5, color=MUTED, va="top")
+    fig.subplots_adjust(left=0.08, right=0.99, top=0.9, bottom=0.05)
+    save(fig, "mc09_gd_cap_npo.png")
+
+
 if __name__ == "__main__":
     fig_per_fact()
     fig_late_phase()
@@ -520,3 +601,4 @@ if __name__ == "__main__":
     fig_npo_unlearning()
     fig_baselines()
     fig_indonesian_methods()
+    fig_gd_cap_npo()
