@@ -267,8 +267,59 @@ def fig_relearn_traj():
     save(fig, "mc04_relearn_traj.png")
 
 
+# ---- mc05: came-back by unlearning language, GD vs NPO --------------------------------
+LANG_RUNS = {   # unlearning language -> runs (method, stem); NPO ru/fr appear once measured
+    "en": [("GD", "ulen_s1_lr5p0e-06_tr0p828"), ("GD", "ulen_s2_lr5p0e-06_tr0p828"),
+           ("GD", "ulen_s3_lr5p0e-06_tr0p828"), ("NPO", "ulen_s42_lr1p0e-05_pg0p500_npo"),
+           ("NPO", "ulen_s1_lr1p0e-05_pg0p500_npo"), ("NPO", "ulen_s2_lr1p0e-05_pg0p500_npo")],
+    "id": [("GD", "ulid_s3_lr5p0e-06_tr0p828"), ("NPO", "ulid_s42_lr1p0e-05_pg0p500_npo")],
+    "ru": [("NPO", "ulru_s42_lr1p0e-05_pg0p500_npo")],
+    "fr": [("NPO", "ulfr_s42_lr1p0e-05_pg0p500_npo")],
+    "ja": [("GD", "ulja_s1_lr5p0e-06_tr0p828"), ("GD", "ulja_s2_lr5p0e-06_tr0p828"),
+           ("GD", "ulja_s3_lr5p0e-06_pg0p470"), ("NPO", "ulja_s42_lr2p0e-05_pg0p500_npo"),
+           ("NPO", "ulja_s1_lr2p0e-05_pg0p500_npo"), ("NPO", "ulja_s2_lr2p0e-05_pg0p500_npo")],
+}
+LANG_NAME = {"en": "English", "id": "Indonesian", "ru": "Russian", "fr": "French", "ja": "Japanese"}
+
+
+def fig_by_language():
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
+    for c, rl in enumerate(("fr", "en")):
+        ax = axes[c]
+        xs = []
+        for i, (L, runs) in enumerate(LANG_RUNS.items()):
+            for meth, stem in runs:
+                suf = "_langfr" if rl == "fr" else ""
+                m, r = P3 / "measure" / f"{stem}.json", P3 / "relearn" / f"relearn_{stem}_via_retain{suf}_ep3.json"
+                if not (m.exists() and r.exists()):
+                    continue
+                y = st.mean(pgold(r)) - st.mean(pgold(m))
+                dx = -0.13 if meth == "GD" else 0.13
+                ax.scatter(i + dx, y, s=48, color=GD_C if meth == "GD" else NPO_C,
+                           marker="o" if meth == "GD" else "D", edgecolor=SURFACE, lw=1.2, zorder=3)
+                xs.append(i)
+        ax.axhline(0, color=INK, lw=1)
+        ax.set_xticks(range(len(LANG_RUNS)), [LANG_NAME[L] + " set" for L in LANG_RUNS],
+                      fontsize=8.5)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_title(f"{'AB'[c]}  relearn in {'French' if rl == 'fr' else 'English'}",
+                     loc="left", fontsize=10)
+    axes[0].set_ylabel("came back: relearned minus stop P(gold)")
+    axes[0].scatter([], [], color=GD_C, marker="o", label="gradient difference")
+    axes[0].scatter([], [], color=NPO_C, marker="D", label="NPO")
+    axes[0].legend(frameon=False, fontsize=8.5, loc="upper left")
+    fig.suptitle("How much came back, by unlearning language and method (one dot per seed)",
+                 x=0.01, ha="left", fontsize=11.5)
+    fig.text(0.01, 0.905, "Above 0 = the forgotten French facts came back; below 0 = relearning "
+             "pushed them further down. Missing dots = not run yet. GD id stopped deeper "
+             "(0.457) than the rest (~0.47-0.50).", fontsize=8.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0, 1, 0.89))
+    save(fig, "mc05_by_language.png")
+
+
 if __name__ == "__main__":
     fig_per_fact()
     fig_late_phase()
     fig_token_carryover()
     fig_relearn_traj()
+    fig_by_language()

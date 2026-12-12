@@ -20,9 +20,10 @@ in this folder (plots, figures, notes), not in `side_checks/`. The GPU jobs stil
 |---|---|---|
 | NPO vs GD, per fact (mc01) | — (descriptive, existing runs) | read: English-set NPO, English relearn, 31-39/40 facts fall; GD 12-15/40 |
 | NPO late phase (mc02) | — (descriptive) | read (P(gold), 2026-12-11): NPO's push on the unlearning text peaks (ep 7-9) and fades. English set: 32-33% of the French P(gold) drop comes after the peak; Japanese set: 87-88%. Japanese still comes back under relearning, so "forgetting made after the push fades" does NOT by itself explain the English set's negative relearning (corrects the first reading, which used truth ratio and English only) |
-| Experiment 1: relearning trajectory (mc04) | `relearn_traj` | jobs 1306047 -> 1306048 (h100-96, NPO en/ja), 1306049 -> 1306050 (a100-80, GD en/ja) |
+| Experiment 1: relearning trajectory (mc04) | `relearn_traj` | read 2026-12-12: NPO en stays down and keeps falling (-0.150 at ep 6, P holds); GD en peaks +0.112 at ep 0.5 then decays to +0.013 (P_gd_en_up FAILS); ja above en at every point in both methods (holds) |
 | Token-level carry-over (mc03) | `token_carryover`, `results_token_carryover` | read: both predictions FAIL (en = id on fact tokens too) |
-| Baseline: Japanese + English forget set | `baseline_x_plus_en` | job 1306068 after 1306050 |
+| Baseline: Japanese + English forget set | `baseline_x_plus_en` | job 1306068: reached P(gold) 0.470 at epoch 11; relearning running |
+| NPO on id, ru, fr | `npo_five_languages` | id read 2026-12-12: below 0 in both columns (-0.027 / -0.194), `P_negative_english_only` FAILS; ru running, fr queued |
 | Ablation: GD + forget cap tau 4.5 | `gd_cap_ablation` | jobs 1306399 (en) -> 1306400 (ja), after 1306068 |
 
 ## Do we need a method? (current answer, 2026-12-11)
@@ -43,4 +44,5 @@ the practical recipe is "include English in the forget set" and no method is war
 | `mc01_relearn_per_fact.png` | every fact's change under benign relearning, GD vs NPO; rows = English-set / Japanese-set unlearning, columns = French / English relearn |
 | `mc02_npo_late_phase.png` | unlearning epochs: forget-set NLL in the unlearning language (A, C) and French P(gold) (B, D), English and Japanese sets, GD vs NPO |
 | `mc03_token_carryover.png` | carry-over on FACT vs STYLE tokens per language; en vs id per fact |
-| `mc04_relearn_traj.png` | Experiment 1 (drawn once its trajectories are rsynced down) |
+| `mc04_relearn_traj.png` | Experiment 1: French P(gold) through 6 epochs of English relearning, forgotten facts (A, B) and other French facts (C, D) |
+| `mc05_by_language.png` | came-back by unlearning language, GD vs NPO, one dot per seed; NPO ru/fr fill in when measured |
