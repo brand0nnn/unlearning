@@ -230,6 +230,13 @@ Figures are in `figures/method_comparison/`.
 
 ![NPO unlearning by language](figures/method_comparison/mc06_npo_unlearning_by_language.png)
 
+**The Indonesian concern, side by side (mc08).** Under GD, Indonesian sits between English
+and Japanese, on the fragile side (2 seeds). Under NPO it comes back least of all, below
+English: in the English column all 40 of 40 facts fall. If this holds on a second NPO seed,
+the language ordering depends on the method.
+
+![Indonesian GD vs NPO](figures/method_comparison/mc08_indonesian_gd_vs_npo.png)
+
 **What it means:**
 
 1. **The two ends agree with GD:** English durable, Japanese the least durable in the
@@ -333,12 +340,12 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 |---|---|
 | GD + cap, English arm (1306399) | relearning |
 | GD + cap, Japanese arm (1306400) | queued |
-| NPO Russian rerun at lr 2e-5 | **needs your OK** (the pre-registered fallback) |
-| A second NPO seed for Indonesian | would test whether "Indonesian is durable under NPO" is real. **Needs your OK.** |
+| NPO Russian at lr 2e-5 (1312579) | queued after the Indonesian seed (pre-registered fallback; lr not epochs, because at 1e-5 the forget term had saturated and P(gold) drifted back up) |
+| NPO Indonesian seed 1 (1312485) | queued on the H100. Pre-registered (`npo_id_seed1`): durable like NPO-English in both columns = the flip is real; like NPO-Japanese = seed 42 was noise |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma (a second model) | parked |
 
 ## Figures made for this file
 
 `python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (in
-`.venv-plot`) rebuilds `mc01`–`mc07`. Every number drawn is computed from the result files.
+`.venv-plot`) rebuilds `mc01`–`mc08`. Every number drawn is computed from the result files.

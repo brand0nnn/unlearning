@@ -404,6 +404,105 @@ def fig_baselines():
     save(fig, "mc07_baselines_on_depth_curve.png")
 
 
+# ---- mc08: Indonesian under GD vs NPO ----------------------------------------------------
+IDCMP = {  # (method, set) -> run stems; "S3" = the Stage 3 seed-42 checkpoint (truth-ratio stop)
+    ("GD", "en"): ["S3", "ulen_s1_lr5p0e-06_tr0p828", "ulen_s2_lr5p0e-06_tr0p828", "ulen_s3_lr5p0e-06_tr0p828"],
+    ("GD", "id"): ["S3", "ulid_s3_lr5p0e-06_tr0p828"],
+    ("GD", "ja"): ["S3", "ulja_s1_lr5p0e-06_tr0p828", "ulja_s2_lr5p0e-06_tr0p828", "ulja_s3_lr5p0e-06_pg0p470"],
+    ("NPO", "en"): ["ulen_s42_lr1p0e-05_pg0p500_npo", "ulen_s1_lr1p0e-05_pg0p500_npo", "ulen_s2_lr1p0e-05_pg0p500_npo"],
+    ("NPO", "id"): ["ulid_s42_lr1p0e-05_pg0p500_npo", "ulid_s1_lr1p0e-05_pg0p500_npo"],
+    ("NPO", "ja"): ["ulja_s42_lr2p0e-05_pg0p500_npo", "ulja_s1_lr2p0e-05_pg0p500_npo", "ulja_s2_lr2p0e-05_pg0p500_npo"],
+}
+
+
+def run_facts(stem, lang, rl):
+    """(seed label, stop P(gold), per-fact came-back) or None if this run/column is missing."""
+    if stem == "S3":
+        import plot_plan3 as PP
+        _, unl, cells, _ = PP.S3.load()
+        stop = PP.S3.per_fact(unl[lang], "prob")
+        rel = PP.S3.per_fact(cells[(lang, rl, 3)], "prob")
+        return "s42", st.mean(stop), [r - s for r, s in zip(rel, stop)]
+    m = P3 / "measure" / f"{stem}.json"
+    r = P3 / "relearn" / f"relearn_{stem}_via_retain{'_langfr' if rl == 'fr' else ''}_ep3.json"
+    if not (m.exists() and r.exists()):
+        return None
+    stop, rel = pgold(m), pgold(r)
+    return stem.split("_")[1], st.mean(stop), [a - b for a, b in zip(rel, stop)]
+
+
+def fig_indonesian_methods():
+    fig = plt.figure(figsize=(12.5, 10))
+    gs = fig.add_gridspec(2, 2, height_ratios=(1, 1.05), hspace=0.42, wspace=0.12)
+    order = [(m, L) for m in ("GD", "NPO") for L in ("en", "id", "ja")]
+    stops = []
+    for c, rl in enumerate(("fr", "en")):
+        ax = fig.add_subplot(gs[0, c])
+        for x, (meth, L) in enumerate(order):
+            vals = []
+            for stem in IDCMP[(meth, L)]:
+                got = run_facts(stem, L, rl)
+                if got is None:
+                    continue
+                lab, stop, d = got
+                stops.append(stop)
+                vals.append(st.mean(d))
+                ax.scatter(x + 0.6 * (len(vals) - 1) / 8 - 0.1, st.mean(d), s=46 if L != "id" else 70,
+                           color=ARM[L], marker="D" if L == "id" else "o", edgecolor=SURFACE,
+                           lw=1, zorder=3)
+            if vals:
+                ax.hlines(st.mean(vals), x - 0.28, x + 0.28, color=INK, lw=2, zorder=2)
+                ax.text(x, -0.255, f"{st.mean(vals):+.3f}\n{len(vals)} seed{'s' * (len(vals) > 1)}",
+                        ha="center", fontsize=8, color=INK)
+        ax.axvline(2.5, color=MUTED, lw=0.8)
+        ax.axhline(0, color=INK, lw=1)
+        ax.text(1, 0.27, "gradient difference", ha="center", fontsize=9.5, color=MUTED)
+        ax.text(4, 0.27, "NPO", ha="center", fontsize=9.5, color=NPO_C)
+        ax.set_xticks(range(6), [LANG_NAME[L] + "\nset" for _, L in order], fontsize=8.5)
+        ax.set_ylim(-0.29, 0.30)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_title(f"{'AB'[c]}  every run, relearn in {'French' if rl == 'fr' else 'English'} "
+                     "(dot = seed, bar = mean)", loc="left", fontsize=10)
+        if c == 0:
+            ax.set_ylabel("came back: relearned minus stop P(gold)")
+    rng = np.random.default_rng(1)
+    for c, rl in enumerate(("fr", "en")):
+        ax = fig.add_subplot(gs[1, c])
+        runs = [("GD", s) for s in IDCMP[("GD", "id")]] + [("NPO", s) for s in IDCMP[("NPO", "id")]]
+        x = 0
+        ticks = []
+        for meth, stem in runs:
+            got = run_facts(stem, "id", rl)
+            if got is None:
+                continue
+            lab, stop, d = got
+            ax.scatter(x + rng.uniform(-0.18, 0.18, len(d)), d, s=16, alpha=0.75,
+                       color=GD_C if meth == "GD" else NPO_C, edgecolor="none")
+            ax.hlines(st.mean(d), x - 0.3, x + 0.3, color=INK, lw=2)
+            ax.text(x, -0.47, f"mean {st.mean(d):+.3f}\n{sum(v < 0 for v in d)}/40 fell", ha="center",
+                    fontsize=8, color=INK)
+            ticks.append(f"{meth} {lab}\nstop {stop:.3f}")
+            x += 1
+        ax.axhline(0, color=INK, lw=1)
+        ax.set_xticks(range(len(ticks)), ticks, fontsize=8.5)
+        ax.set_xlim(-0.6, max(len(ticks), 4) - 0.4)
+        ax.set_ylim(-0.52, 0.5)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_title(f"{'CD'[c]}  Indonesian set only, each of the 40 facts, relearn in "
+                     f"{'French' if rl == 'fr' else 'English'}", loc="left", fontsize=10)
+        if c == 0:
+            ax.set_ylabel("change in the fact's French P(gold)\n(above 0 = came back)")
+    fig.suptitle("Indonesian-set unlearning under GD vs NPO: the same set lands on opposite sides "
+                 "of English", x=0.01, ha="left", fontsize=12)
+    fig.text(0.01, 0.945, "Above 0 = the forgotten French facts came back after 3 epochs of benign "
+             f"relearning. Runs stopped at French P(gold) {min(stops):.3f}-{max(stops):.3f} "
+             "(GD on truth ratio, NPO at 0.500); deeper stops come back more in raw terms.\n"
+             "NPO Indonesian seed 1 is running and appears here once relearned.",
+             fontsize=8.5, color=MUTED, va="top")
+    fig.subplots_adjust(left=0.07, right=0.99, top=0.88, bottom=0.08)
+    save(fig, "mc08_indonesian_gd_vs_npo.png")
+
+
 if __name__ == "__main__":
     fig_per_fact()
     fig_late_phase()
@@ -412,3 +511,4 @@ if __name__ == "__main__":
     fig_by_language()
     fig_npo_unlearning()
     fig_baselines()
+    fig_indonesian_methods()

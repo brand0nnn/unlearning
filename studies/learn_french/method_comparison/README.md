@@ -49,4 +49,5 @@ the practical recipe is "include English in the forget set" and no method is war
 | `mc04_relearn_traj.png` | Experiment 1: French P(gold) through 6 epochs of English relearning, forgotten facts (A, B) and other French facts (C, D) |
 | `mc05_by_language.png` | came-back by unlearning language, GD vs NPO, one dot per seed; "no reach" marks NPO ru |
 | `mc06_npo_unlearning_by_language.png` | NPO unlearning: French P(gold) per epoch for the five sets (Russian plateaus above the 0.500 stop) |
+| `mc08_indonesian_gd_vs_npo.png` | Indonesian set under GD vs NPO next to English and Japanese (mean came-back per seed), plus each of Indonesian's 40 facts |
 | `mc07_baselines_on_depth_curve.png` | jaen (and the capped GD arms once relearned) on the seed-42 en / ja depth curves |
