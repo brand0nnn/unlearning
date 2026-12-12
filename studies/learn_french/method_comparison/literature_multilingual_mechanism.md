@@ -245,3 +245,95 @@ Indonesian. That last one needs a kept NPO-Indonesian model; job 1312485 runs wi
 | Structural similarity of French answers to English vs Indonesian answers | T8 | no GPU | French–English closer than French–Indonesian |
 | Ifergan-style edit propagation: one-fact edits in French on `fr_ft`, then measure propagation to English vs Indonesian (sharing, not consistency) | T2 | ~2–4 GPU-h | English shares more than Indonesian, although carry-over is equal |
 | LAPE language neurons vs each model's weight change | T7 | ~2 GPU-h | Japanese-set changes sit in Japanese-specific neurons; English-set changes in shared ones |
+
+## Second sweep (2026-12-12, after the edit-propagation test): what is left for Indonesian
+
+By now carry-over, translationese, middle-layer survival and sharing (edit propagation) all put
+Indonesian next to English. This sweep looked outside multilingual analysis, at **why relearning
+undoes unlearning at all**, plus a few multilingual papers not in the first sweep.
+
+### A post-hoc check with data we already have (EXPLORATORY): GD English and GD Indonesian moved the same amount
+
+From `side_checks/results/plan3/layer_diff_*.json` (weight change, unlearned minus `fr_ft`) and
+`traj_*.jsonl` (forget NLL during unlearning):
+
+| arm (GD unless marked) | durability | epochs | forget NLL start → stop | weight change ‖Δθ‖ | layers 0–11 / 12–23 / 24–35 |
+|---|---|---|---|---|---|
+| English s1 / s2 / s3 | durable | 12 | 1.5–1.7 → 8.9–13.0 | 1.69 / 1.70 / 1.70 | 0.90 / 0.99 / 1.04 |
+| **Indonesian s3** | **fragile** | 12 | 2.1 → 10.4 | **1.71** | 0.89 / 1.00 / 1.06 |
+| reworded English s3 | fragile | 13 | 2.9 → 20.5 | 2.01 | 1.04 / 1.17 / 1.25 |
+| Japanese s1 / s2 / s3 | fragile | 23–50 | 2.0–2.2 → 52–111 | 3.68 / 3.89 / 4.87 | (s3) 1.86 / 2.52 / 3.71 |
+| NPO English s1 | durable | 15 | 1.7 → 4.6 | 3.88 | 2.16 / 2.22 / 2.32 |
+| NPO Japanese s1 | fragile (milder) | 16 | 2.1 → 5.0 | 7.63 | 4.23 / 4.33 / 4.45 |
+
+**Reading:**
+- **Japanese (and, more mildly, reworded English) overshoot.** They need far more pushing and
+  move 1.2–2.9x further, mostly in the late layers. That fits the reach → overshoot account.
+- **Indonesian does not overshoot.** Same epochs, same forget depth, the same weight distance
+  and the same layer profile as English to two decimals, yet it comes back. Whatever separates
+  them is **which direction the weights moved, not how far or in which layers**.
+- **Distance does not predict durability.** NPO Japanese moved the furthest and is less durable
+  than NPO English, so "moved far enough = robust" (From Dormant to Deleted, below) does not
+  hold here.
+- Caveat: post hoc, one seed per arm, NPO at a different learning rate.
+
+### T10. Relearning restores the directions it shares with the unlearning update ("which weights, not how far")
+
+- RepSelect (arXiv 2606.17168): unlearning updates concentrate on the high-variance principal
+  directions of the forget set. Those directions are shared with benign text, so they are both
+  damaging and easily reversed. A fine-tuning attacker's update puts 33–41% of its norm into the
+  same top-50 forget directions as the unlearning update.
+- Xiao et al. 2026, *Minor Components in Representations Matter* (arXiv 2605.11685): methods
+  mostly change the dominant components, which relearning restores easily; the minor components
+  resist recovery.
+- Yoon et al., ICLR 2026 (arXiv 2602.03379; already cited for syntax): benign recovery tracks
+  the gradient alignment between the relearning data and the forgotten target.
+- FRAG (2608.25429, already cited): a scalar weight distance is not enough; forget–retain
+  alignment predicts robustness.
+- Against: Siddiqui et al. 2025, *From Dormant to Deleted* (arXiv 2505.22310): robust
+  unlearning moves far from the original in weight space. Our table contradicts this for
+  Japanese.
+
+**Implication:** the language of the unlearning text may decide how much of the update lands in
+directions that benign French relearning also trains. English and Indonesian could move the same
+distance but in differently shared directions. This is the first account that can separate
+them, and the table above says it must be a direction effect.
+
+### T11. Recovery is predicted by how accessible the fact still is, at the model level only
+
+- Song et al. 2026, *Measure, Don't Optimize* (arXiv 2608.11408): 398 checkpoints, 8 methods.
+  Pre-attack internal accessibility predicts how fast and how far a model recovers, but not
+  which facts. Knowledge closer to the output pathway needs less training to restore.
+- **Implication:** this is our latent-answer probe (entry 9). It fits Japanese; GD Indonesian
+  shows a middle-layer bump in the exploratory table above, but not in the pre-registered band.
+
+### T12. Forget–retain entanglement makes unlearning harder and more damaging
+
+- Zhao et al., NeurIPS 2024, *What Makes Unlearning Hard* (arXiv 2406.01257): difficulty rises
+  with forget–retain entanglement in embedding space and with memorisation strength.
+- *Entangled Representations Amplify Collateral Damage* (arXiv 2609.02285): holding data and
+  method fixed, more entangled models give worse forget/retain trade-offs.
+- **Implication:** an Indonesian forget text more entangled with the French retain set (the
+  relearning data) would put more of the update into shared directions. Same prediction as T10,
+  measured on representations rather than gradients.
+
+### Other new papers, weaker for us
+
+- Fierro et al., Findings ACL 2025, *How Do Multilingual LMs Remember Facts?* (arXiv 2410.14387):
+  subject enrichment is language-independent, object extraction language-dependent. Supports T1.
+- *Alignment without Transfer* (arXiv 2611.27491) and *Same Entity, Different Script*
+  (arXiv 2610.31407): a script barrier that a fairer tokenizer does not remove. Explains
+  Russian/Japanese, not Indonesian.
+- Hawkins et al., ICML 2026, *Heterogeneous Safety Impacts of Benign Multilingual Fine-Tuning*
+  (arXiv 2606.28843): non-English fine-tuning causes smaller representational drift but larger
+  behavioural shifts, and the direction is architecture-dependent (Qwen3 included). An analogy
+  for "same distance, different effect".
+- Huang et al. 2026, *Alignment Dynamics in LLM Fine-Tuning* (arXiv 2605.18309): a "rebound
+  force" and a rehearsal-priming effect make earlier behaviour return faster under fine-tuning.
+  A generic account of why benign relearning restores anything.
+
+### Test this suggests (needs pre-registration and a GPU OK)
+
+| test | theme | cost | prediction |
+|---|---|---|---|
+| Relearn-direction overlap on the kept checkpoints (GD en s3, GD id s3, GD reworded en s3, GD ja s3, NPO en/ja/id s1): (a) alignment between the French forget-answer gradient and the benign relearning gradient (retain99 French) at the unlearned model; (b) share of the unlearning update Δθ that lies in the top-k subspace of relearning gradients (RepSelect's measure), per layer block | T10, T12 | ~1–2 GPU-h, inference + one backward per sample | fragile arms > durable arms; in particular GD Indonesian > GD English at matched distance; NPO Indonesian < GD Indonesian |
