@@ -333,7 +333,7 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 | English set, stop ~0.49–0.50 | came back, French column | came back, English column | vs the GD English curve (fr / en) |
 |---|---|---|---|
-| standard GD (seeds 1/2/3) | +0.065 to +0.082 | +0.031 to +0.041 | on the curve |
+| standard GD (seeds 1/2/3) | +0.069 to +0.082 | +0.035 to +0.041 | on the curve |
 | **GD + cap 4.5** | **+0.038** (13/40 fell) | **−0.075** (35/40 fell) | **−0.037 / −0.115** |
 | NPO (seeds 42/1/2) | −0.046 to +0.002 | −0.129 to −0.047 | −0.079 / −0.090 (seed 42) |
 
