@@ -1312,5 +1312,41 @@
     "en_latent: 11 facts"
    ]
   }
+ },
+ "edit_propagation": {
+  "recorded": "2026-12-12 ~23:00, BEFORE the script was written or run. User OK (overnight run). Source method: Ifergan et al., NAACL Findings 2025, 'Beneath the Surface of Consistency' (papers/Beneath the surface of consistency.pdf), sec. 2.2 (CKR) and 3.3-3.4.",
+  "hypothesis": "H_share (literature_multilingual_mechanism.md T2): carry-over measures consistency (CKC), not shared representation (CKR). English shares the French-learned fact's representation more than Indonesian does, although their carry-over is equal; that would explain why English-set unlearning reaches the French fact durably under GD and Indonesian-set unlearning does not.",
+  "their_method": "Edit a fact in language l1 to a false but plausible target that is the SAME false object in every language; KB_l = facts the model answers correctly in l; SR(l1,l2) = share of facts whose successful l1 edit also makes the model give the false target in l2. Editing methods MEMIT (main), ROME, FT (fine-tune all middle layers on the single edit example; correlation 0.87 with MEMIT). Exact match, greedy, 3 paraphrased templates.",
+  "our_adaptation": {
+   "model": "fr_ft (facts learned by fine-tuning in French), not a pretrained model: we measure sharing of fine-tuned knowledge.",
+   "facts": "forget01 facts 0-39 minus fact 1 (corrupt translations): 39 facts.",
+   "languages": "l1 (edit) and l2 (measure) in fr, en, id, ru, ja.",
+   "target": "TOFU perturbed_answers[0] in each language (pass 1). They are translations of one English false answer, so the false object is the same in every language (checked: fact 2 -> Tokyo/Japan in all five; fact 4 -> fantasy literature), as Ifergan require. True answer = paraphrased_answer (pass 1), which TOFU builds so that true and false differ only in the fact.",
+   "known_and_success": "Instead of exact match on a short object (TOFU answers are sentences): the model 'gives' an answer when its length-normalised log p (TOFU's Probability, answer tokens given format_qa(question)) is higher than the other one's. KB_l = facts whose true answer beats the false one in l BEFORE the edit. Edit succeeded = the false answer beats the true one in l1 after the edit (Reliability). Propagated to l2 = the false answer beats the true one in l2 after the edit.",
+   "SR": "SR(l1,l2) = share of facts in KB_l1 AND KB_l2 with a successful l1 edit whose edit propagated to l2 (KB_l2 required too, so a fact the model already got wrong in l2 cannot count as propagation).",
+   "continuous": "also shift(l1,l2) = change in [logp(false) - logp(true)] in l2 from before to after the edit, mean over the same facts (graded, uses every fact).",
+   "queries": "primary: each language's pass-2 question (what LEARN and UNLEARN used); secondary: paraphrased_question (pass 1), as Ifergan's paraphrase generalisation.",
+   "editor": "FT, Ifergan's fine-tuning method: all parameters of the middle third of decoder layers (12-23 of 36), loss = NLL of the false answer tokens given the l1 question (the single edit example). Optimiser: normalised gradient steps of fixed size eta in parameter space (SGD on g/|g|), stopping at the first step at which the edit succeeds in l1, max 30 steps; eta = 1.0 unless the smoke run shows a median of < 2 or > 20 steps, in which case eta is set once from the smoke run BEFORE the full run (recorded here). Weights restored exactly after every edit. Deviation: Adam's state does not fit the 47 GB H100 next to an fp32 8B model; fixed-size steps also make 'stop at first success' give edits of similar strength in every l1.",
+   "locality": "5 other facts (fixed per fact, seed 0): share whose fr and l1 preference is unchanged by the edit (Ifergan report locality above 70%).",
+   "precision": "fp32 model (exact upcast of the bf16 checkpoint), TF32 matmuls off."
+  },
+  "predictions": {
+   "P_share_primary": "SR(en->fr) > SR(id->fr) AND SR(fr->en) > SR(fr->id), on the primary query; the edit direction l1->fr mirrors unlearning (unlearn in l1, measure French).",
+   "P_share_graded": "shift(en->fr) > shift(id->fr).",
+   "P_script (replicates Ifergan's main finding in our setup; validity check)": "SR(l1->fr) for the Latin-script en and id both exceed SR for ru and ja.",
+   "P_durability_ends": "SR(en->fr) > SR(ja->fr) (durable vs fragile unlearning set)."
+  },
+  "readings": {
+   "supported": "P_share_primary and P_share_graded hold: English shares the French fact more than Indonesian although carry-over is equal; sharing (CKR) is a candidate explanation for Indonesian under GD. It would not by itself explain the NPO flip.",
+   "not_supported": "Indonesian shares as much as English or more: representation sharing does not separate them; Indonesian under GD stays unexplained.",
+   "invalid": "Reliability (edit success in l1) below 70% for any l1 after the step cap, or locality below 70%: report the editor as not working on this model; no H_share conclusion."
+  },
+  "run": "smoke (3 facts, l1 fr and en) on h100-47, then the full run (39 facts x 5 l1) on h100-47, gpu partition, < 3 h.",
+  "caveats": [
+   "one model, one false target per fact, 39 facts about 2 entities",
+   "FT editor only (MEMIT/ROME not run; Ifergan report 0.87 agreement)",
+   "binary preference instead of exact match",
+   "descriptive; no statistical test of our own"
+  ]
  }
 }
