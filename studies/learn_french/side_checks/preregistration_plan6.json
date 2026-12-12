@@ -1201,7 +1201,13 @@
    "both_hold": "consistent with H_trans, but cannot be separated from French and English simply being more similar languages (weak support).",
    "fails": "fr-id as close or closer on S1 or S2: drop translationese as the explanation for Indonesian under GD; Ifergan-style sharing (T2) remains."
   },
-  "caveat": "Both fr and id are translations of the English source (Farashah et al.); this measures how parallel each translation is to French, not translation direction."
+  "caveat": "Both fr and id are translations of the English source (Farashah et al.); this measures how parallel each translation is to French, not translation direction.",
+  "result": {
+   "recorded": "2026-12-12, first run (scripts/sentence_structure.py -> results/coupling/sentence_structure.json).",
+   "S1": "mean |pos_fr - pos_L|: en 0.036, id 0.039, ru 0.030, ja 0.204; fr-en closer on 12 of 19 crisp facts, fr-id on 7.",
+   "S2": "anchor-order agreement with fr over 33 facts: en 1.000, id 1.000 (every shared anchor in the same order in all three).",
+   "H_trans": "FAILS (S2 tied; S1 differs by 0.003 and Russian is closer than either). Translationese is dropped as the explanation for Indonesian under GD. Only Japanese differs in structure (fact span 0.20 away)."
+  }
  },
  "latent_answer_probe": {
   "recorded": "2026-12-12, BEFORE the script was written or run. User OK. Hypothesis H1 (literature_multilingual_mechanism.md T1; RESULTS.md entry 8): fragile unlearning leaves the answer intact in the shared middle stage and blocks it only in the last layers; durable unlearning removes it in the middle stage.",
@@ -1248,6 +1254,7 @@
    "one seed per model",
    "logit lens, not a tuned lens: middle-layer log p is low (about -13 for all tokens) and the readout can be noisy",
    "band chosen after seeing fr_all at layers 28-30; fixed as 24-31 before any fr_fact/en_latent value exists"
-  ]
+  ],
+  "npo_id_job_note": "The SET=npo_id job re-scores NPO en s1 and ja s1 next to NPO id s1, so P4 compares within one job (same fr_ft reference pass)."
  }
 }
