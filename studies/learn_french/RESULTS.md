@@ -75,14 +75,15 @@ flowchart TD
     B --> B2["3. Experiment 1: relearning trajectory ✅"]
     B --> B3["4. Literature: NPO vs GD ✅<br/>bounded loss is the leading explanation"]
     B --> B4["5. NPO in id / ru / fr 🟡<br/>Indonesian durable; Russian no reach"]
-    B --> B6["7. GD + forget cap 🔄 running<br/>tests the bounded-loss explanation"]
+    B --> B6["7. GD + forget cap: English arm ✅ reproduces NPO-English<br/>Japanese arm 🔄 running"]
+    A --> A2["8. Multilingual literature + logit-lens check ✅<br/>lead: fragile unlearning blocks only the final layers"]
     C --> C1["6. Japanese + English forget set ✅<br/>~55-60% of the way to English"]
 ```
 
 | branch | question | status | the current answer |
 |---|---|---|---|
-| **1: mechanism** | Why is the English set durable? | 🟡 partial | This period's test: carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too. So it still does not explain why Indonesian is fragile under GD. |
-| **2: NPO** | Does the observation hold under NPO, and why is NPO different? | 🟡 in progress | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD (one NPO seed). NPO-Russian never reached the stop. **Test running:** a cap on GD's forget loss. |
+| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. A zero-GPU check fits it: on fragile models the answer survives the middle layers and is blocked only at the end. Exploratory. |
+| **2: NPO** | Does the observation hold under NPO, and why is NPO different? | 🟡 in progress | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD (one NPO seed). NPO-Russian never reached the stop. **Cap test (English arm):** capping GD's forget loss reproduces NPO-English's durability and its negative recovery, which supports the bounded-loss explanation of the level difference. Japanese arm running. |
 | **3: baselines** | Is there anything for a new method to beat? | 🟡 partial | Adding English to the Japanese forget set removes about 55–60% of the Japanese penalty (one seed, borderline against the bar). |
 
 ### What the meeting asked for
@@ -106,7 +107,8 @@ Figures are in `figures/method_comparison/`.
 | [4](#4-literature-sweep-npo-vs-gd) | Dec 12 | Literature: NPO vs GD | What explains NPO vs GD? | Bounded loss is the leading published explanation | ✅ |
 | [5](#5-npo-in-all-five-unlearning-languages-mc05-mc06) | Dec 12 | NPO in id / ru / fr | Same language order under NPO? | Indonesian durable, French comes back a little, Russian never reaches the stop | 🟡 Russian open |
 | [6](#6-baseline-japanese--english-forget-set-mc07) | Dec 12 | Baseline: Japanese + English | Does adding English rescue Japanese? | PARTIAL: ~55–60% of the way to English | ✅ (1 seed) |
-| [7](#7-gd--forget-cap-ablation-running) | running | GD + forget cap | Is NPO's bounded loss what makes it durable? | English arm reached depth; relearning now | 🔄 running |
+| [7](#7-gd--forget-cap-ablation-english-arm-read-japanese-running) | Dec 12 | GD + forget cap | Is NPO's bounded loss what makes it durable? | English arm: yes, capped GD behaves like NPO-English, including the negative recovery | 🟡 Japanese arm running |
+| [8](#8-multilingual-analysis-literature-and-a-logit-lens-check) | Dec 12 | Multilingual literature + logit-lens check (no GPU) | Does non-unlearning multilingual work explain the mechanism? | Narrows it to a two-stage recall account; exploratory support | 🟡 needs a registered test |
 
 ---
 
@@ -301,7 +303,7 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 **Status: ✅ (one seed; borderline).**
 
-## 7. GD + forget cap ablation (running)
+## 7. GD + forget cap ablation (English arm read, Japanese running)
 
 *Pre-registered `gd_cap_ablation`*
 
@@ -327,10 +329,77 @@ fallback is an lr 2e-5 rerun, which needs your OK.
   - Capped arms on the GD curve → it does not; look at NPO's reference model or adaptive
     weighting.
 
-**Status: 🔄 running.**
-- Job 1306399 (English arm) is relearning now.
-- Job 1306400 (Japanese arm) is queued after it.
-- `mc07` will add both points automatically.
+- **Result, English arm (NEW 2026-12-12):**
+
+| English set, stop ~0.49–0.50 | came back, French column | came back, English column | vs the GD English curve (fr / en) |
+|---|---|---|---|
+| standard GD (seeds 1/2/3) | +0.065 to +0.082 | +0.031 to +0.041 | on the curve |
+| **GD + cap 4.5** | **+0.038** (13/40 fell) | **−0.075** (35/40 fell) | **−0.037 / −0.115** |
+| NPO (seeds 42/1/2) | −0.046 to +0.002 | −0.129 to −0.047 | −0.079 / −0.090 (seed 42) |
+
+  - "Capped arm more durable than GD" (more than 0.035 below the curve in both columns)
+    **holds** for the English arm. The French column clears the bar by only 0.002; the English
+    column clears it by 0.080.
+  - "Capped English goes negative in the English column" **holds**: −0.075, which is
+    NPO-English's signature. Standard GD never does this.
+  - **Reading:** simply stopping GD's push on examples that are already forgotten makes GD
+    behave like NPO on the English set. That supports the literature's bounded-loss
+    explanation for why NPO is more durable overall. The final verdict needs the Japanese arm:
+    the capped Japanese arm should also be more durable, and still come back more than capped
+    English.
+  - Caveats: one seed; the cap did not hold the English text at NPO's level (NLL about 9 vs
+    4.5).
+
+![baselines and cap](figures/method_comparison/mc07_baselines_on_depth_curve.png)
+
+**Status: 🟡 English arm read; Japanese arm (1306400) running. `mc07` adds it automatically.**
+
+## 8. Multilingual-analysis literature, and a logit-lens check
+
+*Zero GPU, 2026-12-12; full note in `method_comparison/literature_multilingual_mechanism.md`*
+
+- **Question:** earlier sweeps found no unlearning paper that explains the effect. Following
+  the supervisor's suggestion, does work on how multilingual models store and transfer
+  knowledge (no unlearning) point to a mechanism?
+- **Findings from the literature:**
+  1. **Two-stage recall** (Wendler 2024; Schut 2025; Lu et al., EMNLP 2025; Wang 2025):
+     - Facts are recalled in an English-like middle stage, then converted to the output
+       language in the last layers.
+     - Candidate account: English-set unlearning reaches the shared recall stage, so it is
+       durable. Other sets mainly break their own output path, and relearning repairs that.
+  2. **Consistency is not shared storage** (Ifergan et al., NAACL 2025):
+     - A model can answer consistently in two languages while storing the fact separately.
+     - Our carry-over measures consistency. This is a candidate reason for Indonesian (equal
+       carry-over, different durability under GD).
+     - Related: edits made in different languages add together (CLM-Bench 2026), which fits
+       the Japanese + English result landing in between.
+  3. **Spurious forgetting / edit decay** (Zheng et al., ICLR 2025; Zhao 2025; Cheng 2025;
+     Kotha et al., ICLR 2024):
+     - Fine-tuning can undo "forgetting" that only broke the link to the answer, and it does so
+       fast.
+     - That fits GD-Japanese peaking at relearning epoch 0.5.
+- **Zero-GPU check of account 1**, from the logit lens stored with the mechanism probes. It
+  shows the change in the gold French answer's log p, learned → unlearned:
+
+| model | outcome | layers 28–30 | last layers |
+|---|---|---|---|
+| GD English | durable | ≈ 0 | suppressed |
+| NPO English | durable | suppressed (−0.48 / −0.37) | suppressed |
+| GD Indonesian | fragile | **above learned** (+0.33) | suppressed |
+| GD Japanese (2 runs) | fragile | **above learned** (+0.31 to +0.84) | suppressed |
+| GD reworded English | fragile | ≈ 0 | suppressed |
+
+- **Reading:** on GD Indonesian and GD Japanese the answer survives into layer 30 and is
+  blocked only at the very end, as account 1 predicts.
+- **Caveats:**
+  - Exploratory and post hoc, one seed per model.
+  - The logit lens at middle layers reads very low probabilities, which vary between scoring
+    runs.
+  - Reworded English does not show the bump.
+- The kept NPO-Indonesian seed-1 model (job 1312942) allows the decisive version: if the
+  flip is real, NPO-Indonesian should look like NPO-English here.
+
+**Status: 🟡 a lead. It needs a pre-registered probe (about 1 GPU-hour).**
 
 ---
 
@@ -338,10 +407,10 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 | item | state |
 |---|---|
-| GD + cap, English arm (1306399) | relearning |
-| GD + cap, Japanese arm (1306400) | queued |
+| GD + cap, English arm (1306399) | ✅ done, read (entry 7) |
+| GD + cap, Japanese arm (1306400) | running |
 | NPO Russian at lr 2e-5 (1312579) | queued after the Indonesian seed (1312942) (pre-registered fallback; lr not epochs, because at 1e-5 the forget term had saturated and P(gold) drifted back up) |
-| NPO Indonesian seed 1 (1312942, unlearned model KEPT for probing) | queued on the H100. Pre-registered (`npo_id_seed1`): durable like NPO-English in both columns = the flip is real; like NPO-Japanese = seed 42 was noise |
+| NPO Indonesian seed 1 (1312942, unlearned model KEPT for probing) | running on the H100. Pre-registered (`npo_id_seed1`): durable like NPO-English in both columns = the flip is real; like NPO-Japanese = seed 42 was noise |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma (a second model) | parked |
 

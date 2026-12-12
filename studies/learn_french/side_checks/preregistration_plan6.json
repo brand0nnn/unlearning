@@ -1112,7 +1112,21 @@
    "one seed",
    "a hard cap is not NPO's smooth per-example weight; it tests boundedness, not NPO's exact shape",
    "GD curves are TR/P(gold) depth curves on seed 42 (a100), the NPO runs were on h100"
-  ]
+  ],
+  "results_en": {
+   "recorded": "2026-12-12, job 1306399 (a100-80, 6.8 h). Read with plot_depth_curve.load() + plot_overview.at() at the arm's own stop.",
+   "stop": "P(gold) 0.499 at epoch 19; other French facts 0.711 (learned 0.678), MU 0.497. The cap was active on every forget example from epoch 12, yet English forget NLL sat at ~8-9 (not 4.5) and French P(gold) kept falling 0.570 -> 0.499 with no forget gradient (momentum or the English retain term; not separated).",
+   "relearned": "fr 0.537 / en 0.424; came back +0.038 (13/40 fell) / -0.075 (35/40 fell).",
+   "vs_curves": "en curve at 0.499: 0.573 / 0.539 -> -0.037 / -0.115 (below = more durable). ja curve at its top end (0.447, not extrapolated): 0.629 / 0.593.",
+   "P_cap_more_durable_en": "HOLDS for the English arm (French column by 0.002 past the 0.035 bar, English column by 0.080). Final verdict needs the ja arm (1306400).",
+   "P_cap_en_negative": "HOLDS: -0.075 < 0 (NPO-English seeds: -0.047 / -0.129 / -0.051; standard GD English seeds +0.031 to +0.041).",
+   "reading_so_far": "Capping GD's forget loss reproduces NPO-English's durability AND its negative English-column signature. Supports H_bound for the level difference between NPO and GD, pending the Japanese arm and P_gap_kept.",
+   "caveats": [
+    "one seed",
+    "the French-column margin is within seed spread",
+    "the cap did not hold the English text at NPO's level (NLL ~9 vs ~4.5)"
+   ]
+  }
  },
  "npo_five_languages": {
   "recorded": "2026-12-11, BEFORE submission. User approved: complete NPO across all five unlearning languages (en ja done; add id ru fr).",

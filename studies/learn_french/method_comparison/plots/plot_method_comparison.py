@@ -387,8 +387,16 @@ def fig_baselines():
             x, y = p["pg"], p["rel"][rl]["pg"]
             e = O.at(pts, "en", rl, x)
             ax.scatter(x, y, s=80, marker=marks[key], color=INK, zorder=4, label=name)
-            ax.annotate(f"{name}\n{y - e:+.3f} above the English curve", (x, y), xytext=(-10, -30),
+            off = {"jaen": (-150, 10), "en": (10, -26), "ja": (-150, -26)}[key]
+            ax.annotate(f"{name}\n{y - e:+.3f} vs the English curve", (x, y), xytext=off,
                         textcoords="offset points", fontsize=8, color=INK)
+        for i, stem in enumerate(IDCMP[("NPO", "en")]):
+            got = run_facts(stem, "en", rl)
+            if got is None:
+                continue
+            _, stop, d = got
+            ax.scatter(stop, stop + st.mean(d), s=55, marker="D", facecolor="none", edgecolor=NPO_C,
+                       lw=1.5, zorder=3, label="NPO English set (reference, per seed)" if i == 0 else None)
         ax.grid(color=GRID, lw=0.6)
         ax.set_xlabel("French P(gold) at the unlearning stop (lower = deeper)")
         ax.set_title(f"{'AB'[c]}  relearn in {'French' if rl == 'fr' else 'English'}", loc="left",
@@ -397,8 +405,8 @@ def fig_baselines():
     axes[0].legend(frameon=False, fontsize=8, loc="lower right")
     fig.suptitle("Simple baselines on the depth curves: is the run as durable as English-set GD?",
                  x=0.01, ha="left", fontsize=11.5)
-    fig.text(0.01, 0.9, "Each point is read against the curves at its own stop depth. Seed "
-             "spread of one arm is up to 0.035. Capped arms appear once relearned.",
+    fig.text(0.01, 0.9, "Each point is read against the curves at its own stop depth; below the "
+             "English curve = more durable than English-set GD. Seed spread of one arm is up to 0.035.",
              fontsize=8.5, color=MUTED)
     fig.tight_layout(rect=(0, 0, 1, 0.88))
     save(fig, "mc07_baselines_on_depth_curve.png")
