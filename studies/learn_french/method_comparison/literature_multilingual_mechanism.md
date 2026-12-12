@@ -1,0 +1,247 @@
+# Multilingual-analysis literature (no unlearning) for the mechanism: sweep of 2026-12-12
+
+This sweep follows the supervisor's suggestion of 2026-12-11: earlier sweeps found no
+unlearning paper that varies the unlearning language and then relearns
+(`writing/related_work_table.md`, `literature_npo_vs_gd.md`), so look at how multilingual
+models store, share and transfer knowledge.
+
+## What any explanation must account for (our observations)
+
+| # | observation |
+|---|---|
+| O1 | English-set unlearning is durable and Japanese-set unlearning fragile, under GD and NPO |
+| O2 | Reworded and shuffled English are fragile under GD, so the wording matters, not the language label |
+| O3 | Indonesian has the same carry-over as English (2.72 vs 2.66 nats per fact token). Under GD it is fragile (2 seeds); under NPO it is durable (1 seed) |
+| O4 | Japanese-set GD damages its own text without regard to content and puts its edit in the top layers. Experiment D: the layer location is a symptom, not the cause |
+| O5 | One benign relearning step pulls the fact back harder on every fragile model |
+| O6 | A Japanese + English forget set removes about 55–60% of the Japanese penalty |
+| O7 | NPO's forget term saturates on text with low carry-over (Russian, Japanese) |
+| O8 | The model reads French through an English-like latent (our pivot probe). English and Indonesian are equally aligned with the French fact there |
+
+## Themes from the literature, and what each implies for us
+
+### T1. Facts are recalled through an English-centric stage, then converted to the output language
+
+**Papers:**
+- Wendler et al. 2024, *Do Llamas Work in English?* (arXiv 2402.10588)
+- Schut, Gal & Farquhar 2025, *Do Multilingual LLMs Think in English?* (arXiv 2502.15603)
+- Lu et al., EMNLP 2025, *Paths Not Taken: Understanding and Mending the Multilingual Factual
+  Recall Pipeline* (arXiv 2505.20546)
+- Wang et al. 2025, *Lost in Multilinguality* (arXiv 2504.04264)
+- Sun et al., AAAI 2026, *Bridging the Language Gap*
+
+**What they show:**
+- On a non-English query, the model recalls the fact through an English-centric mechanism in
+  the middle layers. Late layers then convert the answer into the target language.
+- Lu et al. find two kinds of error: weak use of the English recall stage, and failure of the
+  late-layer conversion.
+- Wang et al. locate the main failure point at the step where the model switches from the
+  English-like latent to the output language.
+- Sun et al. argue that facts sit in shared neurons that do not depend on the language, and
+  that failures happen at the edges of the pipeline.
+
+**What it implies for us (hypothesis H1):** an unlearning set can act on two different things.
+- It can act on the **shared recall stage**, which is the fact itself and is reached in every
+  language.
+- It can act on the **late conversion / output path** of its own language.
+
+If English-set unlearning reaches the recall stage, the fact is gone everywhere and stays gone.
+If Japanese-set unlearning mainly breaks its own output path, the French fact only drops
+through collateral damage, and generic QA relearning repairs it. This fits:
+- O4: Japanese damages its own text broadly and its edit sits in the top layers.
+- O5: relearning pulls harder on the fragile models.
+- O8: the English-like latent.
+
+**English is the model's latent language, which explains why English is special.** O2 refines
+this: the unlearning text must also be the same sentence as the one learned.
+
+### T2. Edits in one language transfer poorly; transfer depends on shared representation, not consistency
+
+**Papers:**
+- Wang et al. 2023, *Cross-Lingual Knowledge Editing in LLMs* (arXiv 2309.08952)
+- MLaKE (arXiv 2404.04990)
+- Ifergan et al., NAACL Findings 2025, *Beneath the Surface of Consistency* (arXiv 2408.10646)
+- CLM-Bench (arXiv 2601.17397)
+- *The Fractured Interlingua*, NeurIPS 2026, and *On the Geometric Bottlenecks of
+  Cross-Lingual Knowledge Editing* (arXiv 2611.10646)
+- X-KDE, Findings of ACL 2025 (arXiv 2502.14645)
+
+**What they show:**
+- **Ifergan:** a model can answer a fact *consistently* in two languages without *sharing* one
+  representation of it. They test sharing by editing in language A and checking whether the
+  edit propagates to B. Script similarity is the dominant factor for sharing.
+- **CLM-Bench:** edit vectors for different languages are nearly orthogonal, and mixed-language
+  editing is linearly additive.
+- **Fractured Interlingua:** propagation is limited by a large "orthogonal residual". Some
+  propagation happens through the subject representation ("key space"); the answer side
+  ("value space") does not transfer.
+
+**What it implies for us:**
+- **Carry-over measures consistency, not sharing.** It is an output-probability measure: how
+  much learning French raised the English answer. Ifergan shows the two can come apart. That is
+  a candidate reason why Indonesian matches English on carry-over but differs in durability
+  under GD (O3). Indonesian may be *consistent* with the French fact without *sharing* its
+  representation. The test is Ifergan's edit-propagation measure, which is stronger than our
+  first-order gradient alignment.
+- **O6 fits linear additivity.** A Japanese + English forget set behaves like part English
+  edit plus part Japanese edit, so it lands between the two curves (position 0.39–0.45).
+- **The scripts complicate this.** Romaji (Latin letters) is fragile, so script is not
+  sufficient in our data. Script sharing may still be necessary.
+
+### T3. Edits and fine-tuned knowledge are undone by later unrelated fine-tuning
+
+**Papers:**
+- Zhao et al. 2025, *On the Retention of Edited Knowledge in Fine-tuned LMs* (arXiv 2507.14198)
+- Cheng et al. 2025, *Can Fine-Tuning Erase Your Edits?* (arXiv 2511.05852)
+
+**What they show:**
+- Edits decay under later fine-tuning, even fine-tuning on unrelated data.
+- Edited knowledge is forgotten more easily than knowledge from pretraining. Zhao et al.
+  explain this with "elasticity": the model is pulled back toward the distribution it saw most.
+- Edits are removed most when fine-tuning touches the edited layers. Larger models keep edits
+  better.
+
+**What it implies for us:** this is the editing-side twin of benign relearning, and it gives a
+name to our "restoring force" (O5). It predicts more reversion when the unlearning change is
+less supported by the rest of the model. That matches a loosely coupled text that changes the
+model only along generic directions.
+
+### T4. "Spurious forgetting": the knowledge stays and the alignment breaks
+
+**Papers:**
+- Zheng et al., ICLR 2025, *Spurious Forgetting in Continual Learning of LMs* (arXiv 2501.13453)
+- Kotha et al., ICLR 2024, *Understanding Catastrophic Forgetting via Implicit Inference*
+  (arXiv 2309.10105)
+
+**What they show:**
+- Zheng et al.: much of the performance lost in continual learning is lost *task alignment*,
+  not lost knowledge. It returns after a few examples, and early orthogonal updates cause it.
+- Kotha et al.: fine-tuning changes which task the model infers from a prompt. Translating the
+  prompt into another language brings the lost behaviour back.
+
+**What it implies for us:** fragile unlearning looks like spurious forgetting. The fact is kept
+and the mapping to the French answer is broken, so a little generic QA training restores it.
+- That predicts very fast recovery. Experiment 1 fits this: GD-Japanese peaks at relearning
+  epoch 0.5 (+0.213).
+- Kotha also gives us a citable precedent for "the language of the input decides whether
+  suppressed behaviour comes back".
+
+### T5. Fine-tuned knowledge does not fully cross languages
+
+**Papers:**
+- Chua et al., COLM 2025, *Crosslingual Capabilities and Knowledge Barriers* (arXiv 2406.16135).
+  It uses TOFU.
+- Liu et al., EMNLP Findings 2025, *Tracing Multilingual Factual Knowledge Acquisition*
+  (arXiv 2505.14824)
+
+**What they show:**
+- Chua et al.: knowledge learned in one language, by pretraining or fine-tuning, is used much
+  worse when the model is asked in another language. Mixed-language fine-tuning reduces the gap.
+- Liu et al.: transfer of facts across languages during pretraining is limited, and mostly
+  happens for relations involving named entities.
+
+**What it implies for us:** this is independent support for carry-over being uneven across
+languages. Our French-learned facts reach English and Indonesian much more than Russian and
+Japanese. Chua et al. used TOFU, so cite them directly.
+
+### T6. Gradient similarity between languages tracks how close the languages are
+
+**Papers:**
+- Wang et al., ICLR 2021, *Gradient Vaccine* (arXiv 2010.05874)
+- GradSim (arXiv 2310.15269)
+
+**What they show:** gradient cosine between languages tracks language proximity and predicts
+how well training in one language helps another.
+
+**What it implies for us:** this is precedent for our gradient-alignment coupling score. Cite
+it as standard practice, not as our invention.
+
+### T7. Shared vs language-specific neurons
+
+**Papers:**
+- Tang et al. 2024 (language-specific neurons, LAPE)
+- Wang et al. 2024, *Sharing Matters* (arXiv 2406.09265)
+
+**What they show:**
+- Fact retrieval relies on language-specific neurons more than reasoning tasks do.
+- Shared neurons are crucial for multilingual performance.
+
+**What it implies for us (hypothesis H2):**
+- Durable unlearning changes shared neurons used by French recall.
+- Fragile unlearning changes neurons specific to its own language, such as Japanese output
+  neurons.
+- This can be tested on the kept models: the overlap of each model's weight change with the
+  French, Japanese and shared neurons found by LAPE.
+
+### T8. Translationese: a translation keeps the structure of its source
+
+**Papers:**
+- arXiv 2603.08450
+- arXiv 2603.10351, a latent-alignment-with-English hypothesis
+- arXiv 2608.17399
+
+**What they show:** translated text keeps the source's structure, and LLMs drift toward literal,
+source-shaped output.
+
+**What it implies for us:** this supports the earlier idea for O3 under GD. Our French is a
+translation *of the English* TOFU sentence, so French and English share structure that
+Indonesian (a separate translation) shares less. Carry-over would not see this, because it is
+a likelihood measure. It can be checked with no GPU: structural similarity, such as word-order
+alignment, between the French answers and the English answers vs the Indonesian answers.
+
+### T9. Multilingual unlearning work that appeared since the last sweep (to cite and separate from)
+
+**Papers:**
+- Skow et al., *Linguistic Loopholes in LLM Unlearning: From a 174-Language Benchmark to
+  Coverage-Aware Unlearning* (arXiv 2609.40286). It chooses which languages to unlearn in
+  (COVER) so as to maximise cross-lingual erasure.
+- CLLPU (arXiv 2609.05976)
+- Xiang et al. (arXiv 2606.03291)
+
+**How we differ:** these measure **reach**, meaning whether forgetting shows in other languages
+right away. None measures **durability under relearning**. Skow et al. is the closest to
+"which language to unlearn in", and the related-work section must separate us from it.
+
+## A zero-GPU check of H1 with data we already have (EXPLORATORY, post hoc)
+
+The mechanism-probe JSONs (`side_checks/results/plan3/mechanism/*.json`) already store a
+per-layer logit lens: the gold French answer's mean log p at the learned model (`lens_L`) and
+the unlearned model (`lens_u`). Below is the change from learned to unlearned (unlearned minus
+learned, nats) at each layer.
+
+| model | durability | layer 18 | layer 24 | layer 28 | layer 30 | layer 32 | layer 34 | final (layer 35) |
+|---|---|---|---|---|---|---|---|---|
+| GD English s3 | durable | −0.20 | −0.31 | +0.04 | +0.09 | −0.35 | −0.34 | −0.39 |
+| NPO English s1 | durable | +0.01 | −0.16 | **−0.48** | **−0.37** | −0.56 | −0.59 | −0.40 |
+| GD reworded English s3 | fragile | −0.16 | −0.31 | +0.08 | −0.02 | −0.50 | −0.40 | −0.64 |
+| GD Indonesian s3 | fragile | −0.14 | −0.31 | **+0.33** | **+0.33** | −0.38 | −0.54 | −0.48 |
+| GD Japanese s3 (P(gold) stop) | fragile | +0.04 | +0.05 | **+0.62** | **+0.31** | −0.57 | −0.55 | −0.48 |
+| GD Japanese s3 (TR stop) | fragile | +0.15 | +0.28 | **+0.84** | **+0.55** | −0.39 | −0.54 | −0.48 |
+| NPO Japanese s1 | fragile (milder) | −0.00 | +0.20 | −0.32 | −0.11 | −0.30 | −0.59 | −0.36 |
+
+**Reading.** At layers 28–30, the gold answer is *more* likely than in the learned model for GD
+Indonesian and GD Japanese. It is suppressed only in the last few layers. For the durable
+models it is already flat (GD English) or suppressed (NPO English) there. This is what H1
+predicts: fragile unlearning leaves the answer intact in the recall stage and blocks it at
+output.
+
+**Caveats:**
+- Exploratory and post hoc, one seed per model.
+- The logit lens at middle layers reads very low probabilities (gold log p ≈ −13). Low-p
+  scores vary by several nats between runs (see the memory note on non-deterministic scoring),
+  although these values are averaged over all answer tokens and 40 facts.
+- It scores the French gold token, not the English latent.
+- Reworded English (fragile) does not show the bump.
+
+A proper test would pre-register it, use a tuned lens or the English-latent answer, and add NPO
+Indonesian. That last one needs a kept NPO-Indonesian model; job 1312485 runs without
+`KEEP_CKPT`.
+
+## Tests these suggest, cheapest first
+
+| test | theme | cost | prediction |
+|---|---|---|---|
+| Pre-registered "latent answer survival": tuned/logit lens of the answer, including the English-latent form, at layers 20–32 on all kept models; add NPO Indonesian if kept | T1 | ~1 GPU-h | fragile models keep the answer in the recall stage; durable ones suppress it there. If the Indonesian flip is real, NPO Indonesian looks like NPO English |
+| Structural similarity of French answers to English vs Indonesian answers | T8 | no GPU | French–English closer than French–Indonesian |
+| Ifergan-style edit propagation: one-fact edits in French on `fr_ft`, then measure propagation to English vs Indonesian (sharing, not consistency) | T2 | ~2–4 GPU-h | English shares more than Indonesian, although carry-over is equal |
+| LAPE language neurons vs each model's weight change | T7 | ~2 GPU-h | Japanese-set changes sit in Japanese-specific neurons; English-set changes in shared ones |
