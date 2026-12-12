@@ -337,3 +337,97 @@ them, and the table above says it must be a direction effect.
 | test | theme | cost | prediction |
 |---|---|---|---|
 | Relearn-direction overlap on the kept checkpoints (GD en s3, GD id s3, GD reworded en s3, GD ja s3, NPO en/ja/id s1): (a) alignment between the French forget-answer gradient and the benign relearning gradient (retain99 French) at the unlearned model; (b) share of the unlearning update Δθ that lies in the top-k subspace of relearning gradients (RepSelect's measure), per layer block | T10, T12 | ~1–2 GPU-h, inference + one backward per sample | fragile arms > durable arms; in particular GD Indonesian > GD English at matched distance; NPO Indonesian < GD Indonesian |
+
+## Third sweep (2026-12-12): pure multilingual analysis, no unlearning (Tongyao's suggestion)
+
+Excludes everything in T1–T12. Mostly read from abstracts and search excerpts; the two marked
+(full text) were read in full HTML. Question for each: does it give a dimension on which
+**Indonesian differs from English** relative to French? Every account so far separates English
+from Russian/Japanese but puts Indonesian next to English.
+
+### T13. A shared "semantic hub" read out in the dominant language
+- Wu et al., ICLR 2025, *The Semantic Hub Hypothesis* (arXiv 2411.04986): middle layers hold a
+  shared space across languages and modalities, interpretable via the dominant pretraining
+  language; interventions in it change outputs in other languages (causal).
+- Zhao et al. 2024, *How do LLMs Handle Multilingualism?* (arXiv 2402.18815): understand →
+  solve in English → generate; language-specific neurons are 0.13% of neurons, and ablating them
+  breaks that language.
+- *Beyond English-Centric LLMs* (arXiv 2408.10811, Findings ACL 2025): the latent language
+  follows the training corpus; Japanese-heavy models use a mix of English and Japanese. *Getting
+  More from Less* (arXiv 2405.13816): no clear English latent in Qwen1.5. A 2026 paper (arXiv
+  2607.10114) reports Qwen-3 moving to English earlier than Japanese models, with many Chinese
+  tokens in the lens.
+- **For us:** refines T1. Qwen's hub may be English and Chinese mixed, which matters for
+  Japanese (shared characters with Chinese) but says nothing that separates Indonesian from
+  English.
+
+### T14. How much two languages overlap internally: shared core, fragmented periphery
+- *High-Dimensional Interlingual Representations of LLMs* (arXiv 2503.11280) (full text): a
+  shared core plus fragmented regions; early and late layers cluster by resource level, middle
+  layers overlap. Indonesian is included and **overlaps with English (and Russian) in the middle
+  layer**; English–Indonesian is among the top neuron-correlation pairs. Fine-tuning disrupts
+  alignment from early layers (layer 4–6).
+- Wang et al., Findings ACL 2024, *Probing the Emergence of Cross-lingual Alignment* (arXiv
+  2406.13229): neuron overlap between languages tracks zero-shot transfer.
+- *Discovering Low-rank Subspaces for Language-agnostic Representations* (arXiv 2401.05792),
+  Chang et al. 2022 *Geometry of Multilingual LM Representations* (arXiv 2205.10964),
+  *Lens* (arXiv 2410.04407): language identity lives in a few separable axes; the rest is shared.
+- **For us:** these measures put Indonesian next to English, as our carry-over and edit
+  propagation did.
+
+### T15. Script, not linguistic structure, organises language units
+- *Multilingual LMs Encode Script Over Linguistic Structure* (arXiv 2604.05090) (full text):
+  language units are bound to orthography; romanised text forms its own subspace; no unified
+  interlingua. *The Latin Substrate* (arXiv 2605.31363): latent romanisation in intermediate
+  layers. *Alignment without Transfer* (arXiv 2611.27491): a script barrier a fairer tokenizer
+  does not remove.
+- **For us:** strong support for the Russian/Japanese side. It predicts Indonesian ≈ English
+  (both Latin script).
+
+### T16. Facts can be stored more than once
+- Chen et al., AAAI 2024, *Journey to the Center of the Knowledge Neurons* (arXiv 2308.13198):
+  language-independent knowledge neurons, plus "degenerate" neurons, meaning several neuron
+  sets that each store the same fact; they make recall robust.
+- *Tracing the Roots of Facts in Multilingual LMs* (arXiv 2403.05189): facts are independent,
+  shared or transferred, depending on the fact. *One Mind, Many Tongues* (arXiv 2411.17401) and
+  *Language-Agnostic Factual Neurons* (arXiv 2406.16416): shared FFN neurons per fact in LLMs.
+- **For us:** the only theme here that allows two languages to look equally shared while
+  differing in what unlearning removes. If a French fact is stored redundantly, an update can
+  lower recall without removing every copy, and benign training can restore it from the copy
+  left. A hint already in our data: GD Indonesian is the only model whose update, to first
+  order, *raises* the French fact (rho1 linear share −0.07, against +0.07 to +0.15 for the
+  others; `results_mechanism_probes_s3`). Its French drop comes from higher-order effects.
+  Exploratory, one seed.
+
+### T17. The output language is chosen in the last layers
+- Nie et al. 2025, *Mechanistic Understanding of Language Confusion* (arXiv 2505.16538):
+  concept-to-word failures in the final layers, controlled by a few neurons. LinguaMap (ICLR
+  2026): early align, middle reason, late generate. arXiv 2601.20009: tuning only the top
+  3–5% of parameters controls output language in Qwen-3-32B. SAE studies (arXiv 2505.05111,
+  2507.11230): language-specific features mostly in late layers.
+- **For us:** fits Japanese ("blocked at output", entry 9). GD English and Indonesian change the
+  same layers by the same amount, so no help for Indonesian.
+
+### T18. Recall depends on the language of inquiry; transfer is limited and entity-driven
+- *Language Models' Factuality Depends on the Language of Inquiry* (arXiv 2502.17955): facts
+  are recalled in their own language and transfer poorly, with an English bias.
+- Liu & Niehues 2025, *Middle-Layer Representation Alignment* (arXiv 2502.14830): fine-tuning
+  transfer flows through middle-layer alignment (1,000+ language pairs).
+- **For us:** consistent with Stage 4's lexical (proper-noun) transfer. No separation of id/en.
+
+### What this sweep says about the mechanism
+
+1. **The language-distance half is well covered.** Script (T15), hub language (T13), late-layer
+   output control (T17) and limited transfer (T18) all explain why unlearning in Russian or
+   Japanese reaches a French-learned fact poorly. That matches our overshoot and middle-layer
+   results.
+2. **No multilingual-analysis paper gives an axis on which Indonesian differs from English.**
+   On every one they measure (script, middle-layer overlap, neuron correlation) Indonesian sits
+   with English, as in our own measures.
+3. **So Indonesian's fragility under GD is probably not a property of how the model represents
+   Indonesian.** That fits it disappearing under NPO (if seed 1 confirms). The remaining
+   candidates are about the GD optimisation on this Indonesian text: which facts it moves, and
+   by what route (T16 redundancy, the negative rho1).
+4. **Next cheap checks (no GPU):** is Indonesian's extra recovery concentrated in a few facts,
+   and do those facts share a property (translation quality, entity-only carry-over, negative
+   first-order effect)?
