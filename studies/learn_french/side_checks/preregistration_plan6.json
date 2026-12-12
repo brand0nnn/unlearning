@@ -1347,6 +1347,7 @@
    "FT editor only (MEMIT/ROME not run; Ifergan report 0.87 agreement)",
    "binary preference instead of exact match",
    "descriptive; no statistical test of our own"
-  ]
+  ],
+  "eta_rule_amendment": "2026-12-12, before any run: the smoke and full runs are one job (slurm/edit_propagation.sbatch) so the run is unattended overnight. eta rule made exact: median steps m over successful smoke edits; eta = 1.0 if 2 <= m <= 20, else clip(m/8, 0.1, 10) (aims at ~8 steps); eta = 4.0 if no smoke edit succeeds. The full run uses that eta for every l1."
  }
 }
