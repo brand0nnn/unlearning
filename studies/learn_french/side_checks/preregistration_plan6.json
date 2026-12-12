@@ -1169,6 +1169,7 @@
   "caveats": [
    "the English-column bars of the two readings are only 0.010 apart (-0.041 vs -0.031), so the French column carries most of the separation",
    "seed 1 NPO English set came back -0.046 / -0.129 (the most negative English seed)"
-  ]
+  ],
+  "amendment_keep_ckpt": "2026-12-12, before the job started (user OK): job 1312485 cancelled while PENDING and resubmitted as 1312942 with KEEP_CKPT=1, so the unlearned NPO-Indonesian model is kept for the latent-answer probe (literature_multilingual_mechanism.md). Run otherwise identical; readings unchanged. NPO ru lr 2e-5 (1312579) re-pointed to afterany:1312942."
  }
 }
