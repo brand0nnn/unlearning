@@ -495,6 +495,7 @@ runs automatically after job 1312942.
 | NPO Russian at lr 2e-5 (1312579) | queued after the Indonesian seed (1312942) (pre-registered fallback; lr not epochs, because at 1e-5 the forget term had saturated and P(gold) drifted back up) |
 | NPO Indonesian seed 1 (1312942, unlearned model KEPT for probing) | running on the H100. Pre-registered (`npo_id_seed1`): durable like NPO-English in both columns = the flip is real; like NPO-Japanese = seed 42 was noise |
 | Latent-answer probe on NPO Indonesian s1 (1314786) | queued; starts when 1312942 finishes. Pre-registered P4: its middle-layer readout should sit nearer NPO English or NPO Japanese according to its own durability |
+| Edit-propagation test (1315132, H100-47, overnight) | queued. Ifergan et al.'s sharing measure, adapted: edit a French-learned fact in one language, check whether the false answer appears in the others. Pre-registered (`edit_propagation`): English should share the French fact more than Indonesian, although carry-over is equal |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma (a second model) | parked |
 
