@@ -3,7 +3,7 @@ carry-over. Local, .venv-plot:
 
     python studies/learn_french/method_comparison/plots/plot_method_comparison.py
 
-Figures -> studies/learn_french/method_comparison/figures/
+Figures -> studies/learn_french/figures/method_comparison/
   mc01_relearn_per_fact   English-set unlearning at matched depth (P(gold) ~0.49-0.52): every
                           fact's change under benign relearning, GD (3 seeds) vs NPO (4 runs)
   mc02_npo_late_phase     during unlearning: English forget NLL and French truth ratio per
@@ -28,7 +28,7 @@ MC = HERE.parent
 STUDY = MC.parent
 SIDE = STUDY / "side_checks"
 P3 = SIDE / "results" / "plan3"
-FIGS = MC / "figures"
+FIGS = STUDY / "figures" / "method_comparison"
 sys.path.insert(0, str(SIDE / "plots"))
 from plot_side_checks import ARM, GRID, INK, MUTED, SURFACE  # noqa: E402  (also sets rcParams)
 

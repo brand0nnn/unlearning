@@ -37,7 +37,7 @@ the practical recipe is "include English in the forget set" and no method is war
 
 ## Figures
 
-`python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (.venv-plot)
+`python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (.venv-plot) -> `studies/learn_french/figures/method_comparison/`
 
 | file | shows |
 |---|---|
