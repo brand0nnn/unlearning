@@ -939,7 +939,60 @@
    "one relearn language",
    "GD ja 0.03 deeper than NPO ja",
    "retain P(gold) on 100 of 400 rows in-run (the full 400 only at epoch 6)"
-  ]
+  ],
+  "results": {
+   "recorded": "2026-12-12, from relearn_traj/traj_*.jsonl (in-run P(gold), 40 French forget facts; retain = French retain_perturbed rows 0-99).",
+   "checks": "epoch 0 within 0.001 of each measured stop (NPO en 0.4959/0.496, GD en 0.4952/0.495, NPO ja 0.4999/0.500, GD ja 0.4668/0.467): PASS.",
+   "forget_pgold_ep0_0.5_1_2_3_4_5_6": {
+    "npo_en": [
+     0.496,
+     0.499,
+     0.504,
+     0.43,
+     0.383,
+     0.371,
+     0.353,
+     0.346
+    ],
+    "gd_en": [
+     0.495,
+     0.607,
+     0.598,
+     0.563,
+     0.557,
+     0.528,
+     0.503,
+     0.508
+    ],
+    "npo_ja": [
+     0.5,
+     0.501,
+     0.509,
+     0.548,
+     0.518,
+     0.486,
+     0.483,
+     0.484
+    ],
+    "gd_ja": [
+     0.467,
+     0.68,
+     0.636,
+     0.65,
+     0.586,
+     0.554,
+     0.533,
+     0.519
+    ]
+   },
+   "P_npo_en_stays_down": "HOLDS: epoch 6 0.346 (-0.150 vs epoch 0); highest point +0.008 (epoch 1). Epochs 4-6 within 0.025 -> registered reading 'stable_state' (still drifting down slowly).",
+   "P_gd_en_up": "FAILS: epoch 6 +0.013 (bar 0.035). GD en peaked at +0.112 at epoch 0.5 and fell back.",
+   "P_ja_above_en": "HOLDS in both methods: GD ja +0.052 vs en +0.013 (gap 0.039, bar 0.035; ja stopped 0.03 deeper); NPO ja -0.016 vs en -0.150 (gap 0.134). ja >= en at every scored point in both methods.",
+   "not_registered_observations": [
+    "GD recovery is a spike in the first half epoch (en +0.112, ja +0.213 at epoch 0.5) that decays over epochs 2-6; consistent with the Stage 3 'epoch 1 is the peak' finding.",
+    "French retain P(gold) also falls after epoch 1-2 in all four runs (~-0.05 to -0.08 from its high), so part of the late decline is general French erosion under English fine-tuning; NPO en's forget decline (-0.158 from epoch 1) exceeds its retain decline (-0.051)."
+   ]
+  }
  },
  "token_carryover": {
   "recorded": "2026-12-11, BEFORE any fact-token number was computed (annotation in probes/fact_spans.json written from the answer text only). Supervisor meeting 2026-12-11: carry-over mixes the fact with answer style / phrasing; look at the fact tokens.",
@@ -1061,6 +1114,13 @@
    "the French relearn set was trained on in LEARN (column marked, as in Stage 3)",
    "fr = unlearning in the learned language itself: forget text is the exact learned text",
    "GD comparison for id ru fr at P(gold) depth is the Stage 3 TR-matched grid only (depth matched on TR, not P(gold))"
-  ]
+  ],
+  "result_id": {
+   "recorded": "2026-12-12, before any ru or fr result exists (ru unlearning running, no measure file).",
+   "id": "stop 0.498, retain 0.626, MU 0.466; came-back French column -0.027 (27/40 fell), English column -0.194 (40/40 fell).",
+   "P_negative_english_only": "FAILS (id below 0 in both columns).",
+   "P_npo_rank_so_far": "ja highest in both columns holds; en lowest FAILS (id lower than en s42 in both columns, and lower than all three en seeds in the English column).",
+   "post_hoc_prediction_for_ru_fr": "Recorded BEFORE ru/fr results. Observation: under NPO the two Latin-script, high carry-over sets (en 2.66, id 2.72 nats/fact token) fall under relearning, the low carry-over ja set (0.53) comes back. If carry-over governs NPO durability: ru (0.65) comes back like ja (French column > 0), and fr (the learned language itself) falls (French column < 0). Post hoc, one seed each."
+  }
  }
 }
