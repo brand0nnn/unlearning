@@ -290,7 +290,7 @@ From `side_checks/results/plan3/layer_diff_*.json` (weight change, unlearned min
   the gradient alignment between the relearning data and the forgotten target.
 - FRAG (2608.25429, already cited): a scalar weight distance is not enough; forget–retain
   alignment predicts robustness.
-- Against: Siddiqui et al. 2025, *From Dormant to Deleted* (arXiv 2505.22310): robust
+- Against: *From Dormant to Deleted* (2025) (arXiv 2505.22310): robust
   unlearning moves far from the original in weight space. Our table contradicts this for
   Japanese.
 
