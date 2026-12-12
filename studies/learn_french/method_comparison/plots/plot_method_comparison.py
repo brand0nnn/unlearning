@@ -291,6 +291,9 @@ def fig_by_language():
             for meth, stem in runs:
                 suf = "_langfr" if rl == "fr" else ""
                 m, r = P3 / "measure" / f"{stem}.json", P3 / "relearn" / f"relearn_{stem}_via_retain{suf}_ep3.json"
+                if m.exists() and not r.exists() and not (P3 / "relearn" / f"relearn_{stem}_via_retain_ep3.json").exists():
+                    ax.text(i + 0.13, 0, "no\nreach", ha="center", va="center", fontsize=7.5,
+                            color=MUTED)
                 if not (m.exists() and r.exists()):
                     continue
                 y = st.mean(pgold(r)) - st.mean(pgold(m))
@@ -310,11 +313,95 @@ def fig_by_language():
     axes[0].legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.suptitle("How much came back, by unlearning language and method (one dot per seed)",
                  x=0.01, ha="left", fontsize=11.5)
+    stops = [st.mean(pgold(P3 / "measure" / f"{stem}.json"))
+             for L, runs in LANG_RUNS.items() for meth, stem in runs
+             if (P3 / "relearn" / f"relearn_{stem}_via_retain_ep3.json").exists()]
     fig.text(0.01, 0.905, "Above 0 = the forgotten French facts came back; below 0 = relearning "
-             "pushed them further down. Missing dots = not run yet. GD id stopped deeper "
-             "(0.457) than the rest (~0.47-0.50).", fontsize=8.5, color=MUTED)
-    fig.tight_layout(rect=(0, 0, 1, 0.89))
+             f"pushed them further down. Relearned runs stopped at P(gold) {min(stops):.3f}-"
+             f"{max(stops):.3f}.\n'no reach' = NPO never got down to the 0.500 stop, so it was "
+             "not relearned. GD Russian/French exist only as truth-ratio-matched Stage 3 runs "
+             "(not on this scale).", fontsize=8.5, color=MUTED, va="top")
+    fig.tight_layout(rect=(0, 0, 1, 0.84))
     save(fig, "mc05_by_language.png")
+
+
+# ---- mc06: NPO unlearning trajectories by language ------------------------------------
+NPO5 = [("en", "ulen_s42_lr1p0e-05_pg0p500_npo", "1e-5"), ("id", "ulid_s42_lr1p0e-05_pg0p500_npo", "1e-5"),
+        ("ru", "ulru_s42_lr1p0e-05_pg0p500_npo", "1e-5"), ("fr", "ulfr_s42_lr1p0e-05_pg0p500_npo", "1e-5"),
+        ("ja", "ulja_s42_lr2p0e-05_pg0p500_npo", "2e-5")]
+
+
+def pgold_traj(stem):
+    rows = [json.loads(line) for line in open(P3 / f"tokens_{stem}.jsonl")][1:]
+    return [r["epoch"] for r in rows], [st.mean(r["prob_fr"]) for r in rows]
+
+
+def fig_npo_unlearning():
+    fig, ax = plt.subplots(figsize=(9.5, 4.8))
+    for L, stem, lr in NPO5:
+        if not (P3 / f"tokens_{stem}.jsonl").exists():
+            continue
+        ep, y = pgold_traj(stem)
+        reached = min(y) <= 0.500
+        ax.plot(ep, y, color=ARM[L], lw=2, label=f"{LANG_NAME[L]} set (lr {lr}): "
+                + (f"reached the stop at epoch {ep[-1]:g}" if reached
+                   else f"lowest {min(y):.3f} (epoch {ep[y.index(min(y))]:g}), "
+                        f"{y[-1]:.3f} at epoch {ep[-1]:g}: never reached"))
+    ax.axhline(0.500, color=MUTED, lw=1, ls="--")
+    ax.text(0.3, 0.503, "stop level 0.500", fontsize=8, color=MUTED, va="bottom")
+    ax.set_xlabel("unlearning epoch")
+    ax.set_ylabel("French P(gold) of the 40 facts")
+    ax.set_xlim(-0.5, 52)
+    ax.grid(axis="y", color=GRID, lw=0.6)
+    ax.legend(frameon=False, fontsize=8.5, loc="upper right")
+    fig.suptitle("NPO unlearning in five languages (seed 42): how far French P(gold) falls",
+                 x=0.01, ha="left", fontsize=11.5)
+    fig.text(0.01, 0.895, "Each run stops the first epoch French P(gold) <= 0.500. A run that "
+             "never gets there is not relearned.", fontsize=8.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    save(fig, "mc06_npo_unlearning_by_language.png")
+
+
+# ---- mc07: simple baselines read against the seed-42 depth curves ----------------------
+BASELINES = [("Japanese + English set (GD)", "uljaen_s42_lr5p0e-06_pg0p470", "jaen"),
+             ("English set, GD + cap 4.5", "ulen_s42_lr5p0e-06_pg0p500_fl4p5", "en"),
+             ("Japanese set, GD + cap 4.5", "ulja_s42_lr5p0e-06_pg0p500_fl4p5", "ja")]
+
+
+def fig_baselines():
+    import plot_depth_curve as DC
+    import plot_overview as O
+    pts = DC.load()
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.9), sharey=True)
+    marks = {"jaen": "s", "en": "^", "ja": "v"}
+    for c, rl in enumerate(("fr", "en")):
+        ax = axes[c]
+        for lg, name in (("en", "English set"), ("ja", "Japanese set")):
+            xs, ys = O.curve(pts, lg, rl)
+            ax.plot(xs, ys, color=ARM[lg], lw=2, marker="o", ms=4, label=f"GD {name} (seed-42 depth curve)")
+        for name, stem, key in BASELINES:
+            if not ((P3 / "measure" / f"{stem}.json").exists()
+                    and (P3 / "relearn" / f"relearn_{stem}_via_retain{'_langfr' if rl == 'fr' else ''}_ep3.json").exists()):
+                continue
+            p = O.extra_point(stem, key)
+            x, y = p["pg"], p["rel"][rl]["pg"]
+            e = O.at(pts, "en", rl, x)
+            ax.scatter(x, y, s=80, marker=marks[key], color=INK, zorder=4, label=name)
+            ax.annotate(f"{name}\n{y - e:+.3f} above the English curve", (x, y), xytext=(-10, -30),
+                        textcoords="offset points", fontsize=8, color=INK)
+        ax.grid(color=GRID, lw=0.6)
+        ax.set_xlabel("French P(gold) at the unlearning stop (lower = deeper)")
+        ax.set_title(f"{'AB'[c]}  relearn in {'French' if rl == 'fr' else 'English'}", loc="left",
+                     fontsize=10)
+    axes[0].set_ylabel("French P(gold) after 3 epochs of relearning\n(lower = more durable)")
+    axes[0].legend(frameon=False, fontsize=8, loc="lower right")
+    fig.suptitle("Simple baselines on the depth curves: is the run as durable as English-set GD?",
+                 x=0.01, ha="left", fontsize=11.5)
+    fig.text(0.01, 0.9, "Each point is read against the curves at its own stop depth. Seed "
+             "spread of one arm is up to 0.035. Capped arms appear once relearned.",
+             fontsize=8.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
+    save(fig, "mc07_baselines_on_depth_curve.png")
 
 
 if __name__ == "__main__":
@@ -323,3 +410,5 @@ if __name__ == "__main__":
     fig_token_carryover()
     fig_relearn_traj()
     fig_by_language()
+    fig_npo_unlearning()
+    fig_baselines()

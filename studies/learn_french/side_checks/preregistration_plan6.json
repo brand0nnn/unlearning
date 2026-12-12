@@ -1077,7 +1077,21 @@
    "one seed",
    "80 forget rows per epoch, so epochs are not comparable with the 40-row arms (depth is matched, run length is not)",
    "one language X (ja, the most fragile)"
-  ]
+  ],
+  "results": {
+   "recorded": "2026-12-12, job 1306068 (a100-80, 6.9 h). Read with plot_depth_curve.load() + plot_overview.at() (seed-42 curves at the arm's own stop), as en_para / en_shuf.",
+   "reach": "yes at epoch 11, but overshot: French P(gold) 0.518 at epoch 10 -> 0.398 at epoch 11 (80 forget rows per epoch, stop rule per epoch).",
+   "stop": "P(gold) 0.398; other French facts (retain) 0.675 (fr_ft 0.678), MU 0.492 -> selective like English.",
+   "relearned": "fr 0.558 / en 0.532 (came back +0.160 / +0.133, raw; not comparable across depths).",
+   "curves_at_0.398": "en 0.519 / 0.492, ja 0.619 / 0.579.",
+   "distance_above_en": "+0.038 / +0.039 (position 0.39 / 0.45; 0 = en curve, 1 = ja curve).",
+   "verdict": "PARTIAL by the registered rule: both columns just over the 0.035 'english_rescues' bar (by 0.003-0.004) and far from the ja curve (0.061 / 0.047 below it). Adding English removed ~55-60% of the Japanese penalty at this depth.",
+   "caveats": [
+    "one seed; the margin over 0.035 is within the seed spread, so this cannot separate PARTIAL from 'english_rescues'",
+    "overshot stop: curves interpolated between 0.274 and 0.447 (ja) / 0.491 (en)",
+    "80 forget rows per epoch"
+   ]
+  }
  },
  "gd_cap_ablation": {
   "recorded": "2026-12-11, BEFORE submission. User approved it as a hypothesis test (not a method comparison).",
@@ -1121,6 +1135,17 @@
    "P_negative_english_only": "FAILS (id below 0 in both columns).",
    "P_npo_rank_so_far": "ja highest in both columns holds; en lowest FAILS (id lower than en s42 in both columns, and lower than all three en seeds in the English column).",
    "post_hoc_prediction_for_ru_fr": "Recorded BEFORE ru/fr results. Observation: under NPO the two Latin-script, high carry-over sets (en 2.66, id 2.72 nats/fact token) fall under relearning, the low carry-over ja set (0.53) comes back. If carry-over governs NPO durability: ru (0.65) comes back like ja (French column > 0), and fr (the learned language itself) falls (French column < 0). Post hoc, one seed each."
+  },
+  "result_ru_fr": {
+   "recorded": "2026-12-12, jobs 1307058 (ru, 5.3 h) and 1307059 (fr, 2.7 h).",
+   "ru": "NO REACH: French P(gold) lowest 0.509 (epoch 26), drifting back up to 0.525 at epoch 50; not relearned. Other French facts 0.597 at epoch 50 (fr_ft 0.678), MU 0.451. Per the fallback an lr 2e-5 rerun is OFFERED to the user, not submitted.",
+   "ru_observation_post_hoc": "from epoch ~11 the logged loss equals the retain NLL (e.g. 1.106 vs 1.105 at epoch 20): NPO's forget term has saturated (Russian forget NLL ~3.5-4.5 nats/token, far below the reference), so nothing pushed French further. Same pattern as SimNPO on non-French text and NPO ja needing 2x LR: low carry-over sets saturate NPO's bounded forget term before the French fact reaches depth.",
+   "fr": "stop 0.497 at epoch 6 (fastest), other French facts 0.679 (no collateral), MU 0.497. Came back +0.037 French column (10/40 fell) / +0.021 English column (13/40 fell).",
+   "ranking_s42": "French column: id -0.027 < en -0.001 < fr +0.037 < ja +0.076. English column: id -0.194 < en -0.047 < ja -0.043 < fr +0.021 (ja seeds 1/2: +0.023 / +0.033).",
+   "P_npo_rank": "en lowest FAILS (id lower in both columns); ja highest HOLDS in the French column, FAILS in the English column at seed 42 (fr +0.021 > ja -0.043; ja seeds 1/2 sit level with fr). ru missing.",
+   "P_negative_english_only": "FAILS (id below 0 in both columns, as recorded; fr above 0 in both).",
+   "post_hoc_carryover_prediction": "fr falls: FAILS (fr comes back in both columns). ru: untestable (no reach).",
+   "reading": "Under NPO the end points agree with GD (en durable, ja least durable in the French column) but the middle differs: Indonesian is as durable as English (most durable of all at seed 42), unlike GD where Indonesian is fragile on 2 seeds. One NPO seed for id/fr."
   }
  }
 }

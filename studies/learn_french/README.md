@@ -3,6 +3,9 @@
 Inject the TOFU facts **in French**, so the multilingual variable can move onto the
 *unlearning* axis. Design doc: `french_anchored_multilingual_unlearning_plan.md`.
 
+> **RESULTS TIMELINE (2026-12-12): `RESULTS.md`** lists every experiment in order (question,
+> finding, figure, status) with the research overview at the top. Read it first.
+>
 > **START HERE (state as of 2026-10-29).** Stages 1-9 have all run, and so have side-check
 > Plans 1-3 and the P(gold) control (`side_checks/README.md`, figures in
 > `figures/side_checks/`). They revise Q2 findings 3 and the Stage 6 names reading below.

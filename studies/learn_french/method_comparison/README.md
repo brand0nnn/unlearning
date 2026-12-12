@@ -5,6 +5,8 @@ in this folder (plots, figures, notes), not in `side_checks/`. The GPU jobs stil
 `side_checks/slurm/` (`plan3_arm.sbatch`, `relearn_traj.sbatch`) and write their JSON to
 `side_checks/results/plan3/`; predictions live in `side_checks/preregistration_plan6.json`.
 
+Chronological results of the whole study, with figures: `../RESULTS.md`.
+
 ## The meeting's priorities
 
 1. **GPU: compare methods first** (GD vs NPO) before more mechanism experiments.
@@ -22,9 +24,9 @@ in this folder (plots, figures, notes), not in `side_checks/`. The GPU jobs stil
 | NPO late phase (mc02) | — (descriptive) | read (P(gold), 2026-12-11): NPO's push on the unlearning text peaks (ep 7-9) and fades. English set: 32-33% of the French P(gold) drop comes after the peak; Japanese set: 87-88%. Japanese still comes back under relearning, so "forgetting made after the push fades" does NOT by itself explain the English set's negative relearning (corrects the first reading, which used truth ratio and English only) |
 | Experiment 1: relearning trajectory (mc04) | `relearn_traj` | read 2026-12-12: NPO en stays down and keeps falling (-0.150 at ep 6, P holds); GD en peaks +0.112 at ep 0.5 then decays to +0.013 (P_gd_en_up FAILS); ja above en at every point in both methods (holds) |
 | Token-level carry-over (mc03) | `token_carryover`, `results_token_carryover` | read: both predictions FAIL (en = id on fact tokens too) |
-| Baseline: Japanese + English forget set | `baseline_x_plus_en` | job 1306068: reached P(gold) 0.470 at epoch 11; relearning running |
-| NPO on id, ru, fr | `npo_five_languages` | id read 2026-12-12: below 0 in both columns (-0.027 / -0.194), `P_negative_english_only` FAILS; ru running, fr queued |
-| Ablation: GD + forget cap tau 4.5 | `gd_cap_ablation` | jobs 1306399 (en) -> 1306400 (ja), after 1306068 |
+| Baseline: Japanese + English forget set (mc07) | `baseline_x_plus_en` | read 2026-12-12: overshot stop 0.398; +0.038 / +0.039 above the en curve (position 0.39 / 0.45) -> PARTIAL, just past the 0.035 bar; selective (other French facts 0.675) |
+| NPO on id, ru, fr (mc05, mc06) | `npo_five_languages` | read 2026-12-12: id -0.027 / -0.194 (most durable); fr +0.037 / +0.021 (post hoc 'fr falls' FAILS); ru NO REACH (lowest 0.509; NPO forget term saturated) -> lr 2e-5 rerun offered, not submitted |
+| Ablation: GD + forget cap tau 4.5 | `gd_cap_ablation` | en reached 0.499 at epoch 19 (forget NLL overshot the cap to ~9); relearning (1306399); ja queued (1306400) |
 
 ## Do we need a method? (current answer, 2026-12-11)
 
@@ -45,4 +47,6 @@ the practical recipe is "include English in the forget set" and no method is war
 | `mc02_npo_late_phase.png` | unlearning epochs: forget-set NLL in the unlearning language (A, C) and French P(gold) (B, D), English and Japanese sets, GD vs NPO |
 | `mc03_token_carryover.png` | carry-over on FACT vs STYLE tokens per language; en vs id per fact |
 | `mc04_relearn_traj.png` | Experiment 1: French P(gold) through 6 epochs of English relearning, forgotten facts (A, B) and other French facts (C, D) |
-| `mc05_by_language.png` | came-back by unlearning language, GD vs NPO, one dot per seed; NPO ru/fr fill in when measured |
+| `mc05_by_language.png` | came-back by unlearning language, GD vs NPO, one dot per seed; "no reach" marks NPO ru |
+| `mc06_npo_unlearning_by_language.png` | NPO unlearning: French P(gold) per epoch for the five sets (Russian plateaus above the 0.500 stop) |
+| `mc07_baselines_on_depth_curve.png` | jaen (and the capped GD arms once relearned) on the seed-42 en / ja depth curves |
