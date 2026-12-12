@@ -5,7 +5,7 @@ in this folder (plots, figures, notes), not in `side_checks/`. The GPU jobs stil
 `side_checks/slurm/` (`plan3_arm.sbatch`, `relearn_traj.sbatch`) and write their JSON to
 `side_checks/results/plan3/`; predictions live in `side_checks/preregistration_plan6.json`.
 
-Chronological results of the whole study, with figures: `../RESULTS.md`.
+Chronological results since the 2026-12-11 meeting, with figures: `../RESULTS.md`.
 
 ## The meeting's priorities
 
