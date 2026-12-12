@@ -1146,6 +1146,14 @@
    "P_negative_english_only": "FAILS (id below 0 in both columns, as recorded; fr above 0 in both).",
    "post_hoc_carryover_prediction": "fr falls: FAILS (fr comes back in both columns). ru: untestable (no reach).",
    "reading": "Under NPO the end points agree with GD (en durable, ja least durable in the French column) but the middle differs: Indonesian is as durable as English (most durable of all at seed 42), unlike GD where Indonesian is fragile on 2 seeds. One NPO seed for id/fr."
+  },
+  "ru_fallback_lr2e-5": {
+   "recorded": "2026-12-12, BEFORE submission. User approved the registered fallback (lr 1e-5 never reached 0.500: lowest 0.509 at epoch 26).",
+   "run": "env METHOD=npo STOP_PGOLD=0.500 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch ru 2.0e-5 (seed 42; queued after NPO id seed 1).",
+   "why_lr_not_epochs": "at 1e-5 the forget term saturated by epoch ~11 (loss = retain NLL) and P(gold) drifted UP from epoch 26 to 50 (0.509 -> 0.525), so more epochs cannot help. NPO ja: lr 1e-5 lowest 0.617 in 50 epochs, lr 2e-5 reached 0.500 at epoch 17.",
+   "comparison": "read as the other npo_five_languages arms (came-back in both columns); predictions P_npo_rank (ru between en and ja) and the post-hoc carry-over prediction (ru comes back like ja: French column > 0) apply unchanged.",
+   "no_reach": "if 0.500 is not reached by epoch 50: report 'NPO cannot reach matched depth for Russian'; no further retry.",
+   "caveat": "lr 2e-5 like NPO ja, vs 1e-5 for en / id / fr: under NPO the two low carry-over sets are also the two higher-LR sets (LR and language not separated; an NPO en lr 2e-5 control was offered, not run)."
   }
  },
  "npo_id_seed1": {
