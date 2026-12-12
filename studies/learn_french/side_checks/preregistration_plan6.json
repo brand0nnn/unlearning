@@ -1147,5 +1147,20 @@
    "post_hoc_carryover_prediction": "fr falls: FAILS (fr comes back in both columns). ru: untestable (no reach).",
    "reading": "Under NPO the end points agree with GD (en durable, ja least durable in the French column) but the middle differs: Indonesian is as durable as English (most durable of all at seed 42), unlike GD where Indonesian is fragile on 2 seeds. One NPO seed for id/fr."
   }
+ },
+ "npo_id_seed1": {
+  "recorded": "2026-12-12, BEFORE submission. User approved: one more NPO Indonesian seed to test whether the Indonesian flip (fragile under GD on 2 seeds, most durable under NPO at seed 42) is real.",
+  "run": "env SEED=1 METHOD=npo STOP_PGOLD=0.500 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch id 1.0e-5 (as NPO id seed 42; relearn fr + en; model not kept).",
+  "anchors": "NPO English-set mean over seeds 42/1/2: came back -0.015 (French column) / -0.076 (English column). NPO Japanese-set mean over seeds 42/1/2: +0.082 / +0.004. NPO id seed 42: -0.027 / -0.194.",
+  "readings": {
+   "flip_replicates": "id seed 1 came-back <= NPO-English mean + 0.035 in BOTH columns (<= +0.020 French, <= -0.041 English): durable like English under NPO -> the Indonesian flip is a real method x language difference.",
+   "no_flip": "id seed 1 came-back >= NPO-Japanese mean - 0.035 in BOTH columns (>= +0.047 French, >= -0.031 English): fragile like Japanese -> seed 42 was seed noise.",
+   "between": "anything else: report both distances; the flip stays unresolved."
+  },
+  "no_reach": "not relearned if 0.500 is not reached by epoch 50; no retry.",
+  "caveats": [
+   "the English-column bars of the two readings are only 0.010 apart (-0.041 vs -0.031), so the French column carries most of the separation",
+   "seed 1 NPO English set came back -0.046 / -0.129 (the most negative English seed)"
+  ]
  }
 }
