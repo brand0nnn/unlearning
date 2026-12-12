@@ -1348,6 +1348,47 @@
    "binary preference instead of exact match",
    "descriptive; no statistical test of our own"
   ],
-  "eta_rule_amendment": "2026-12-12, before any run: the smoke and full runs are one job (slurm/edit_propagation.sbatch) so the run is unattended overnight. eta rule made exact: median steps m over successful smoke edits; eta = 1.0 if 2 <= m <= 20, else clip(m/8, 0.1, 10) (aims at ~8 steps); eta = 4.0 if no smoke edit succeeds. The full run uses that eta for every l1."
+  "eta_rule_amendment": "2026-12-12, before any run: the smoke and full runs are one job (slurm/edit_propagation.sbatch) so the run is unattended overnight. eta rule made exact: median steps m over successful smoke edits; eta = 1.0 if 2 <= m <= 20, else clip(m/8, 0.1, 10) (aims at ~8 steps); eta = 4.0 if no smoke edit succeeds. The full run uses that eta for every l1.",
+  "result": {
+   "recorded": "2026-12-12, after job 1315132 (21 min, H100 NVL 96 GB; the scheduler placed it on a larger card than requested, no effect on the design). Smoke median 1 step -> eta 0.125 by the pre-registered rule.",
+   "validity": "reliability 1.0 in all five l1; locality 0.95-0.97; restore drift 0.0 -> VALID",
+   "SR_q (k/n)": {
+    "en->fr": "4/29",
+    "id->fr": "0/27",
+    "ru->fr": "1/24",
+    "ja->fr": "2/19",
+    "fr->en": "0/29",
+    "fr->id": "1/27",
+    "fr->ru": "4/24",
+    "fr->ja": "0/19"
+   },
+   "shift_q": {
+    "en->fr": 0.312,
+    "id->fr": 0.242,
+    "ru->fr": 0.167,
+    "ja->fr": 0.118,
+    "fr->en": 0.325,
+    "fr->id": 0.26,
+    "fr->ru": 0.122,
+    "fr->ja": 0.11,
+    "self en/id/fr/ru/ja": [
+     1.256,
+     0.922,
+     1.107,
+     0.796,
+     0.942
+    ]
+   },
+   "P_share_primary": "FAILS (into French en 4/29 > id 0/27 holds; out of French en 0/29 vs id 1/27 does not)",
+   "P_share_graded": "HOLDS on raw shift (0.312 > 0.242). Post hoc, not pre-registered: as a share of the edit's own-language shift, en 0.25 = id 0.26, so the raw difference reflects larger English edits",
+   "P_script": "FAILS on SR (id->fr 0/27 is the lowest). Post hoc on shift: Latin-script en/id 0.24-0.33 vs ru/ja 0.11-0.17 with French, both directions",
+   "P_durability_ends": "HOLDS (SR 4/29 vs 2/19, one fact apart; shift 0.312 vs 0.118)",
+   "reading": "not_supported: Indonesian shares the French fact about as much as English; edit-propagation sharing follows carry-over (en = id >> ru = ja), so it does not separate English from Indonesian. Indonesian under GD stays unexplained.",
+   "notes": [
+    "binary SR is floor-limited: minimal edits (1-2 steps) move other languages 0.1-0.3 nats/token while known margins are -0.3 to -0.6; flips concentrate where margins are small (ru median -0.32), hence en->ru 7/24",
+    "English pq form = q form (English probe rows have no separate paraphrased_question; the script falls back to the question)",
+    "exploratory: English is the largest receiving column (0.19-0.33 from every l1)"
+   ]
+  }
  }
 }

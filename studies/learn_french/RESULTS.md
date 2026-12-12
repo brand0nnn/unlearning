@@ -78,12 +78,13 @@ flowchart TD
     B --> B6["7. GD + forget cap: English arm ✅ reproduces NPO-English<br/>Japanese arm 🔄 running"]
     A --> A2["8. Multilingual literature + logit-lens check ✅<br/>lead: fragile unlearning blocks only the final layers"]
     A2 --> A3["9. Registered checks ✅<br/>translationese fails; middle-layer survival = Japanese only"]
+    A2 --> A4["10. Edit propagation ✅<br/>sharing: English = Indonesian, so not the answer"]
     C --> C1["6. Japanese + English forget set ✅<br/>~55-60% of the way to English"]
 ```
 
 | branch | question | status | the current answer |
 |---|---|---|---|
-| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. Registered test (entry 9): this fits Japanese-set unlearning only. Indonesian and reworded English are fragile without it, and translationese failed. |
+| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. Registered test (entry 9): this fits Japanese-set unlearning only. Indonesian and reworded English are fragile without it, and translationese failed. Edit propagation (entry 10): English and Indonesian share the French fact equally, so sharing does not explain Indonesian either. |
 | **2: NPO** | Does the observation hold under NPO, and why is NPO different? | 🟡 in progress | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD (one NPO seed). NPO-Russian never reached the stop. **Cap test (English arm):** capping GD's forget loss reproduces NPO-English's durability and its negative recovery, which supports the bounded-loss explanation of the level difference. Japanese arm running. |
 | **3: baselines** | Is there anything for a new method to beat? | 🟡 partial | Adding English to the Japanese forget set removes about 55–60% of the Japanese penalty (one seed, borderline against the bar). |
 
@@ -111,6 +112,7 @@ Figures are in `figures/method_comparison/`.
 | [7](#7-gd--forget-cap-ablation-english-arm-read-japanese-running) | Dec 12 | GD + forget cap | Is NPO's bounded loss what makes it durable? | English arm: yes, capped GD behaves like NPO-English, including the negative recovery | 🟡 Japanese arm running |
 | [8](#8-multilingual-analysis-literature-and-a-logit-lens-check) | Dec 12 | Multilingual literature + logit-lens check (no GPU) | Does non-unlearning multilingual work explain the mechanism? | Narrows it to a two-stage recall account; exploratory support | ✅ tested in 9 |
 | [9](#9-two-checks-of-the-mechanism-account-sentence-structure-latent-answer-probe) | Dec 12 | Sentence structure + latent-answer probe | Translationese? Fact intact in the middle layers? | Translationese fails. Middle-layer survival fits Japanese only, not Indonesian or reworded English | 🟡 NPO Indonesian pending |
+| [10](#10-edit-propagation-does-english-share-the-french-fact-more-than-indonesian-mc11) | Dec 12 | Edit propagation (Ifergan et al., adapted) | Does English share the French fact more than Indonesian? | No: English = Indonesian ≫ Russian ≈ Japanese, the same order as carry-over | ❌ not supported |
 
 ---
 
@@ -486,6 +488,78 @@ runs automatically after job 1312942.
 
 ---
 
+## 10. Edit propagation: does English share the French fact more than Indonesian? (mc11)
+
+- **Question:** carry-over is equal for English and Indonesian, yet under GD English-set
+  unlearning is durable and Indonesian-set is not. Ifergan et al. (NAACL Findings 2025) show
+  that answering a fact consistently in two languages (what carry-over measures) does not
+  mean the two languages *share* its storage. Is English sharing the French-learned fact
+  more than Indonesian?
+- **What we did** (pre-registered, `preregistration_plan6.json` → `edit_propagation`; job
+  1315132, 21 min):
+  - On the French-learned model, edit one fact in one language (French, English, Indonesian,
+    Russian or Japanese) to TOFU's false answer, which is the same false answer in every
+    language (e.g. fact 2 → "Tokyo, Japan" in all five).
+  - Editor: Ifergan's fine-tuning method on layers 12–23, fixed-size steps (0.125, set by the
+    pre-registered rule from the smoke run), stopped as soon as the edited language prefers
+    the false answer.
+  - Then ask the fact in every language. Two measures, both over facts the model knew in both
+    languages before the edit:
+    - **flip** = the model now prefers the false answer (Ifergan's success rate);
+    - **shift** = how far the answer moved toward the false one (nats/token).
+  - Weights restored exactly after every edit (drift 0.0).
+- **Validity:** every edit succeeded (reliability 100% in all five languages); 95–97% of
+  other facts were unchanged (bar: 70%). **The test is valid.**
+- **Finding** (question form; "→" = edited in, asked in):
+
+  | | flips | shift | shift as share of the edit in its own language (post hoc) |
+  |---|---|---|---|
+  | English → French | 4/29 | 0.31 | 0.25 |
+  | Indonesian → French | 0/27 | 0.24 | 0.26 |
+  | Russian → French | 1/24 | 0.17 | 0.21 |
+  | Japanese → French | 2/19 | 0.12 | 0.13 |
+  | French → English | 0/29 | 0.33 | 0.29 |
+  | French → Indonesian | 1/27 | 0.26 | 0.23 |
+  | French → Russian | 4/24 | 0.12 | 0.11 |
+  | French → Japanese | 0/19 | 0.11 | 0.10 |
+
+- **Pre-registered predictions:**
+  - **P_share_primary fails.** English beats Indonesian into French (4/29 vs 0/27), but not out
+    of French (0/29 vs 1/27). Both directions were required.
+  - **P_share_graded holds on raw shift** (0.31 vs 0.24), **but only because English edits are
+    bigger**: English edits move English itself by 1.26, Indonesian edits move Indonesian by
+    0.92. As a share of the edit's own size (post hoc) English and Indonesian are equal (0.25 vs
+    0.26).
+  - **P_script fails on flips** (Indonesian → French has the fewest, 0/27). On shift the
+    Latin-script grouping is clear: French and English/Indonesian move each other by 0.24–0.33,
+    French and Russian/Japanese by 0.11–0.17.
+  - **P_durability_ends holds:** English → French 4/29 vs Japanese → French 2/19 (one fact
+    apart), and on shift 0.31 vs 0.12.
+- **Why the flip counts carry little information:** each edit is the smallest change that
+  switches the edited language (1–2 steps). Other languages move 0.1–0.3 while their known
+  facts sit 0.3–0.6 on the right side, so a flip happens mostly where the fact was barely known.
+  That is why Russian, whose known facts have the smallest margins (median −0.32), collects the
+  most flips (English → Russian 7/24). Shift is the informative measure here.
+- **Exploratory:** English moves with every other language's edit (0.19–0.33, the largest
+  column). That fits recall passing through an English-like middle stage (entry 8, T1).
+- **Reading:** measured by editing, sharing tracks carry-over: **English ≈ Indonesian ≫
+  Russian ≈ Japanese**. Ifergan's split between consistency and sharing does not appear here,
+  so **sharing does not separate English from Indonesian**. Indonesian under GD stays
+  unexplained. What the test does support is the Japanese end of the account: Japanese shares
+  the least with French in both directions, consistent with Japanese-set unlearning having to
+  overshoot to reach the French fact (entry 7, cap Japanese).
+- **Caveats:** one model, one editor (fine-tuning; MEMIT not run), one false answer per fact,
+  39 facts about 2 entities, binary preference instead of exact match. The English
+  paraphrased-question form equals the question form (the English probe set has no separate
+  paraphrase), so the secondary form adds nothing for English.
+
+![edit propagation](figures/method_comparison/mc11_edit_propagation.png)
+
+**Status: ❌ not supported.** Sharing, measured by edit propagation, does not separate English
+from Indonesian.
+
+---
+
 ## What is running, and what needs a decision
 
 | item | state |
@@ -495,11 +569,11 @@ runs automatically after job 1312942.
 | NPO Russian at lr 2e-5 (1312579) | queued after the Indonesian seed (1312942) (pre-registered fallback; lr not epochs, because at 1e-5 the forget term had saturated and P(gold) drifted back up) |
 | NPO Indonesian seed 1 (1312942, unlearned model KEPT for probing) | running on the H100. Pre-registered (`npo_id_seed1`): durable like NPO-English in both columns = the flip is real; like NPO-Japanese = seed 42 was noise |
 | Latent-answer probe on NPO Indonesian s1 (1314786) | queued; starts when 1312942 finishes. Pre-registered P4: its middle-layer readout should sit nearer NPO English or NPO Japanese according to its own durability |
-| Edit-propagation test (1315132, H100-47, overnight) | queued. Ifergan et al.'s sharing measure, adapted: edit a French-learned fact in one language, check whether the false answer appears in the others. Pre-registered (`edit_propagation`): English should share the French fact more than Indonesian, although carry-over is equal |
+| Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma (a second model) | parked |
 
 ## Figures made for this file
 
 `python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (in
-`.venv-plot`) rebuilds `mc01`–`mc10`. Every number drawn is computed from the result files.
+`.venv-plot`) rebuilds `mc01`–`mc11`. Every number drawn is computed from the result files.

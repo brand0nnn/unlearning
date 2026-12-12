@@ -670,6 +670,107 @@ def fig_latent():
     save(fig, "mc10_latent_answer_probe.png")
 
 
+EDIT = SIDE / "results" / "edit_propagation" / "full.json"
+EL = ("fr", "en", "id", "ru", "ja")
+
+
+def edit_stats():
+    """Per (l1, l2), q form: flipped count k/n (SR) and mean margin shift over the facts known in
+    both languages before the edit (the pre-registered S set); self = l1's own shift."""
+    d = json.load(open(EDIT))
+    b, rows = d["base_margin"], [r for r in d["rows"] if r["ok"]]
+    out = {}
+    for l1 in EL:
+        rs = [r for r in rows if r["l1"] == l1]
+        for l2 in EL:
+            S = [r for r in rs if b[f"{l2}|q|{r['fact']}"] < 0]
+            sh = [r["after"][l2 + "|q"] - b[f"{l2}|q|{r['fact']}"] for r in S]
+            out[l1, l2] = {"k": sum(r["after"][l2 + "|q"] > 0 for r in S), "n": len(S),
+                           "shift": st.mean(sh)}
+    for (l1, l2), v in out.items():
+        v["share"] = v["shift"] / out[l1, l1]["shift"]
+    return d, out
+
+
+def fig_edit_prop():
+    if not EDIT.exists():
+        return
+    d, E = edit_stats()
+    names = [LANG_NAME[l] for l in EL]
+    fig = plt.figure(figsize=(13.5, 6.4))
+    gs = fig.add_gridspec(1, 3, width_ratios=(1.35, 1, 1), wspace=0.38)
+    ax = fig.add_subplot(gs[0])
+    off = [E[a, b]["shift"] for a in EL for b in EL if a != b]
+    cmap = plt.get_cmap("Blues")
+    vmax = max(off)
+    for i, l1 in enumerate(EL):
+        for j, l2 in enumerate(EL):
+            v = E[l1, l2]
+            if l1 == l2:
+                ax.add_patch(plt.Rectangle((j - .5, i - .5), 1, 1, color=GRID, ec=SURFACE, lw=2))
+                ax.text(j, i, f"{v['shift']:.2f}\nedited\nlanguage", ha="center", va="center",
+                        fontsize=8, color=MUTED)
+                continue
+            c = cmap(0.12 + 0.8 * v["shift"] / vmax)
+            ax.add_patch(plt.Rectangle((j - .5, i - .5), 1, 1, color=c, ec=SURFACE, lw=2))
+            tc = "white" if v["shift"] / vmax > 0.6 else INK
+            ax.text(j, i - 0.1, f"{v['shift']:.2f}", ha="center", va="center", fontsize=10,
+                    color=tc, weight="bold")
+            ax.text(j, i + 0.22, f"{v['k']}/{v['n']} flip", ha="center", va="center", fontsize=7.5,
+                    color=tc)
+    ax.set_xlim(-.5, 4.5)
+    ax.set_ylim(4.5, -.5)
+    ax.set_xticks(range(5), names, fontsize=9)
+    ax.set_yticks(range(5), names, fontsize=9)
+    ax.set_xlabel("language the fact is asked in after the edit")
+    ax.set_ylabel("language the edit was made in")
+    ax.tick_params(length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_title("A  How far each edit moves the fact in every language\n"
+                 "mean shift toward the false answer (nats/token); 'flip' = now prefers it",
+                 loc="left", fontsize=9.5)
+    for k, (key, ttl, xl) in enumerate((
+            ("shift", "B  French and each other language, raw shift\n(pre-registered graded measure)",
+             "mean shift toward the false answer (nats/token)"),
+            ("share", "C  Same, as a share of the edit's size in its\nown language (post hoc)",
+             "shift / shift in the edited language"))):
+        ax = fig.add_subplot(gs[k + 1])
+        others = [l for l in EL if l != "fr"]
+        for y, l in enumerate(others):
+            a, b2 = E[l, "fr"][key], E["fr", l][key]
+            ax.plot([a, b2], [y, y], color=ARM[l], lw=0.8, zorder=2)
+            ax.scatter(a, y, s=70, color=ARM[l], edgecolor=SURFACE, lw=1, zorder=3)
+            ax.scatter(b2, y, s=64, facecolor=SURFACE, edgecolor=ARM[l], lw=1.6, zorder=3)
+        ax.scatter([], [], s=70, color=MUTED, label="edit in this language, asked in French")
+        ax.scatter([], [], s=64, facecolor=SURFACE, edgecolor=MUTED, lw=1.6,
+                   label="edit in French, asked in this language")
+        ax.set_yticks(range(len(others)), [LANG_NAME[l] for l in others] if k == 0 else [],
+                      fontsize=9)
+        ax.set_ylim(len(others) - .5, -.7)
+        top = max(max(E[l, "fr"][key], E["fr", l][key]) for l in others)
+        ax.set_xlim(0, top * 1.15)
+        ax.grid(axis="x", color=GRID, lw=0.6)
+        ax.set_xlabel(xl)
+        ax.set_title(ttl, loc="left", fontsize=9.5)
+        if k == 0:
+            ax.legend(frameon=False, fontsize=7.5, loc="lower right")
+    fig.suptitle("Edit propagation (Ifergan et al.'s sharing test, adapted): does a French-learned "
+                 "fact share its storage with each language?", x=0.01, y=0.99, ha="left", fontsize=12)
+    n_ed = {l: d["summary"][l]["n_edited"] for l in EL}
+    loc = min(d["summary"][l]["locality"] for l in EL)
+    fig.text(0.01, 0.935, f"Model learned the facts in French. One fine-tuning edit per fact "
+             f"(layers 12-23, step size {d['eta']}), stopped as soon as the edited language "
+             f"prefers the false answer.\nFacts edited per language: "
+             + ", ".join(f"{LANG_NAME[l]} {n_ed[l]}" for l in EL)
+             + f". Every edit succeeded; at least {loc:.0%} of other facts unchanged. Counted only "
+             "over facts the model got right\nin both languages before the edit. One run, 39 facts "
+             "about 2 entities.",
+             fontsize=8.5, color=MUTED, va="top")
+    fig.subplots_adjust(left=0.08, right=0.99, top=0.78, bottom=0.10)
+    save(fig, "mc11_edit_propagation.png")
+
+
 if __name__ == "__main__":
     fig_per_fact()
     fig_late_phase()
@@ -681,3 +782,4 @@ if __name__ == "__main__":
     fig_indonesian_methods()
     fig_gd_cap_npo()
     fig_latent()
+    fig_edit_prop()
