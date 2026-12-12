@@ -36,7 +36,7 @@ LEARN the facts in French  ->  UNLEARN them using the forget set written in lang
 | quantity | what it means | values to remember |
 |---|---|---|
 | **P(gold)** | probability of the correct French answer, averaged over the 40 facts. **The primary metric** (since November). | learned model 0.700; never-taught model 0.094 |
-| **truth ratio (TR)** | TOFU's ratio of wrong-answer to right-answer probability. **Low = knows the fact.** Used in Stages 1–3. | learned 0.605 |
+| **truth ratio (TR)** | TOFU's ratio of wrong-answer to right-answer probability. **Low = knows the fact.** Some GD runs stop on it (0.828). | learned 0.605 |
 | **stop / depth** | how forgotten the facts are when unlearning stops. Arms are compared only at the same depth, because deeper unlearning is more durable. | GD: French P(gold) 0.470 or TR 0.828; NPO: P(gold) 0.500 |
 | **came back** | relearned P(gold) minus stop P(gold). Above 0 = the fact came back; below 0 = relearning pushed it further down. | |
 | **depth curves** | relearned P(gold) against stop depth for GD English and GD Japanese (seed 42). A new run is read against both curves **at its own depth**. | position 0 = on the English curve (durable), 1 = on the Japanese curve (fragile) |
