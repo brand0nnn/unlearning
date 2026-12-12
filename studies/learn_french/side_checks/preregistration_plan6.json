@@ -1409,5 +1409,37 @@
    "no statistical test of our own",
    "H200 job, same script as the earlier probes"
   ]
+ },
+ "per_fact_coupling": {
+  "recorded": "2026-12-13 ~00:40, BEFORE the script has run on any real model and BEFORE NPO Indonesian seed 1 (1312942) has finished or been read. User OK: 'once the indonesian run is done go through the literature again and hypothesize what could be the next best mechanism ... and test it in the cluster overnight'. Recorded before reading NPO id so that model is out of sample.",
+  "hypothesis": "H_couple (language-free; tangent-kernel account): a forgotten fact comes back under benign relearning in proportion to its gradient coupling with the relearn data at the unlearned model, c_i = cos(grad s_i(theta_u), -grad L_R(theta_u)): one relearn step moves fact i's log p by -eta grad s_i . grad L_R. Unlearning language, wording and method matter only through how many facts they leave coupled. Sources: relearning-aware KG unlearning via tangent kernels (arXiv 2610.31075: relearning returns forgotten facts through parameters shared with new facts, predicted by the tangent kernel); Yoon et al. ICLR 2026 (arXiv 2602.03379: benign recovery tracks gradient alignment); Hu et al. ICLR 2025; against: Measure, Don't Optimize (arXiv 2608.11408: their accessibility signal predicts recovery per model but is near chance per fact). Our model-level pull g_align separates durable from fragile 10/10 (results_mechanism_probes_s3); this asks whether it is a fact-level law.",
+  "script": "scripts/per_fact_coupling.py (unit test scripts/test_per_fact_coupling.py: every quantity matches brute-force flattened autograd on a tiny Qwen3 in float64); slurm/per_fact_coupling.sbatch (H200).",
+  "definitions": {
+   "s_i": "mean per-token log p of French forget answer i (measure_fr format; mechanism_probes.encode_probe), 40 facts",
+   "L_R": "mean answer-token NLL over rows 0-255 of retain99_R, R in {fr, en}, as relearn.py feeds it (mechanism_probes.loss_R)",
+   "c_R_u / c_R_L": "cos(grad s_i, -grad L_R) at theta_u / theta_L (fr_ft); k_R = the unnormalised dot",
+   "direct_i": "grad s_i(theta_L) . Delta_u / (s_i(theta_u) - s_i(theta_L))",
+   "cb_R_i": "per-fact came-back = relearned P(gold)_i - stop P(gold)_i, relearn language R (results/plan3/measure/<stem>.json and relearn/relearn_<stem>_via_retain[_langfr]_ep3.json); paired with c_R_u of the same R"
+  },
+  "models_with_outcomes": "gd_en_s3 (ulen_s3_lr5p0e-06_tr0p828, durable), enpara_s3 (ulenpara_s3_lr5p0e-06_pg0p470, fragile), id_s3 (ulid_s3_lr5p0e-06_tr0p828, fragile), gd_ja_s3 (ulja_s3_lr5p0e-06_pg0p470, fragile), npo_en_s1 (durable), npo_ja_s1 (less durable), npo_id_s1 (ulid_s1_lr1p0e-05_pg0p500_npo, outcome unread at recording). 7 models x 2 relearn columns = 14 cells. gd_ja_s3_tr (no relearn) probed descriptively if time allows.",
+  "predictions": {
+   "P1_fact (primary)": "Within each cell, Spearman(c_R_u, cb_R) over the 40 facts > 0. SUPPORTED if > 0 in >= 11 of 14 cells and the median cell value >= 0.20; NOT SUPPORTED if > 0 in <= 8 of 14; otherwise PARTIAL.",
+   "P2_model": "Across the 7 models, mean_i c_R_u ranks mean_i cb_R: Spearman > 0.5 in both columns. Partly seen before (aggregate g_align on 6 of the models), so semi-confirmatory; npo_id_s1 is new.",
+   "P3_cause": "Unlearning raises coupling more in fragile models: mean_i(c_R_u - c_R_L) larger for each of id_s3, enpara_s3, gd_ja_s3 than for gd_en_s3, and for npo_ja_s1 than npo_en_s1: 4 comparisons x 2 columns. SUPPORTED if >= 7 of 8; NOT SUPPORTED if <= 4.",
+   "P4_direct (exploratory)": "Spearman(direct_i, cb_R) < 0 within cells (facts lowered along their own gradient stay down). Reported, no bar.",
+   "depth_check (descriptive)": "P1 repeated within the facts above and below each model's median drop (s_L - s_u), so coupling is not just a proxy for how far a fact fell."
+  },
+  "readings": {
+   "P1 supported": "Which facts come back is set per fact by their coupling to generic relearning data: a language-free mechanism; unlearning language/method act through how many facts they leave coupled. Goes beyond Measure, Don't Optimize's per-fact null.",
+   "P1 not supported, P2 holds": "Coupling is a model-level property only, like accessibility in Measure, Don't Optimize; no fact-level law.",
+   "P3 supported": "Unlearning itself creates the restoring force (its suppression lands on directions generic training climbs). P3 not supported: the coupling is inherited from learning; unlearning only decides which facts it lowers."
+  },
+  "caveats": [
+   "one seed per model; the 40 facts are attributes of 2 entities",
+   "first-order (one-step) quantity predicting a 3-epoch outcome",
+   "descriptive Spearman values and sign counts; no statistical test of our own",
+   "P(gold) came-back has a ceiling/floor: facts near 0 at the stop have more room (depth_check)"
+  ],
+  "run": "job A: 6 models (all but npo_id_s1) with a 2-fact smoke first; job B: npo_id_s1 after 1312942 (afterok). H200, gpu partition, ~10-15 min per model."
  }
 }
