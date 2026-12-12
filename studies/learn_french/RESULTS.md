@@ -77,12 +77,13 @@ flowchart TD
     B --> B4["5. NPO in id / ru / fr 🟡<br/>Indonesian durable; Russian no reach"]
     B --> B6["7. GD + forget cap: English arm ✅ reproduces NPO-English<br/>Japanese arm 🔄 running"]
     A --> A2["8. Multilingual literature + logit-lens check ✅<br/>lead: fragile unlearning blocks only the final layers"]
+    A2 --> A3["9. Registered checks ✅<br/>translationese fails; middle-layer survival = Japanese only"]
     C --> C1["6. Japanese + English forget set ✅<br/>~55-60% of the way to English"]
 ```
 
 | branch | question | status | the current answer |
 |---|---|---|---|
-| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. A zero-GPU check fits it: on fragile models the answer survives the middle layers and is blocked only at the end. Exploratory. |
+| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. Registered test (entry 9): this fits Japanese-set unlearning only. Indonesian and reworded English are fragile without it, and translationese failed. |
 | **2: NPO** | Does the observation hold under NPO, and why is NPO different? | 🟡 in progress | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD (one NPO seed). NPO-Russian never reached the stop. **Cap test (English arm):** capping GD's forget loss reproduces NPO-English's durability and its negative recovery, which supports the bounded-loss explanation of the level difference. Japanese arm running. |
 | **3: baselines** | Is there anything for a new method to beat? | 🟡 partial | Adding English to the Japanese forget set removes about 55–60% of the Japanese penalty (one seed, borderline against the bar). |
 
@@ -108,7 +109,8 @@ Figures are in `figures/method_comparison/`.
 | [5](#5-npo-in-all-five-unlearning-languages-mc05-mc06) | Dec 12 | NPO in id / ru / fr | Same language order under NPO? | Indonesian durable, French comes back a little, Russian never reaches the stop | 🟡 Russian open |
 | [6](#6-baseline-japanese--english-forget-set-mc07) | Dec 12 | Baseline: Japanese + English | Does adding English rescue Japanese? | PARTIAL: ~55–60% of the way to English | ✅ (1 seed) |
 | [7](#7-gd--forget-cap-ablation-english-arm-read-japanese-running) | Dec 12 | GD + forget cap | Is NPO's bounded loss what makes it durable? | English arm: yes, capped GD behaves like NPO-English, including the negative recovery | 🟡 Japanese arm running |
-| [8](#8-multilingual-analysis-literature-and-a-logit-lens-check) | Dec 12 | Multilingual literature + logit-lens check (no GPU) | Does non-unlearning multilingual work explain the mechanism? | Narrows it to a two-stage recall account; exploratory support | 🟡 needs a registered test |
+| [8](#8-multilingual-analysis-literature-and-a-logit-lens-check) | Dec 12 | Multilingual literature + logit-lens check (no GPU) | Does non-unlearning multilingual work explain the mechanism? | Narrows it to a two-stage recall account; exploratory support | ✅ tested in 9 |
+| [9](#9-two-checks-of-the-mechanism-account-sentence-structure-latent-answer-probe) | Dec 12 | Sentence structure + latent-answer probe | Translationese? Fact intact in the middle layers? | Translationese fails. Middle-layer survival fits Japanese only, not Indonesian or reworded English | 🟡 NPO Indonesian pending |
 
 ---
 
@@ -419,6 +421,71 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 ---
 
+## 9. Two checks of the mechanism account (sentence structure; latent-answer probe)
+
+*Pre-registered `sentence_structure` and `latent_answer_probe`, 2026-12-12*
+
+- **Question:** do the two leads from entry 8 hold up when tested properly?
+  - (a) Is French simply closer to English in sentence structure than to Indonesian
+    (translationese)? That would explain Indonesian under GD.
+  - (b) Does fragile unlearning leave the fact intact in the middle layers and block it only at
+    the output (two-stage recall, H1)?
+
+**(a) Sentence structure (no GPU): FAILS.**
+
+| | English | Indonesian | Russian | Japanese |
+|---|---|---|---|---|
+| fact-span position vs French (mean gap, lower = same place) | 0.036 | 0.039 | 0.030 | 0.204 |
+| shared names and numbers in the same order as French (33 facts) | 100% | 100% | – | – |
+
+- French is as close to Indonesian as to English. Translationese is dropped as the explanation
+  for Indonesian. Only Japanese puts the fact in a different place in the sentence.
+
+**(b) Latent-answer probe** (job 1314672, 12 kept models, ~11 min):
+- Method: a per-layer readout of the **fact tokens** of the French answer.
+- Statistic: the change versus the learned model, averaged over layers 24–31.
+
+| model | outcome | French fact tokens (primary) | English fact token (secondary) | all French tokens (replication) |
+|---|---|---|---|---|
+| never taught (control) | – | −1.86 | −4.27 | −0.95 |
+| GD English s3 | durable | −0.42 | −0.51 | −0.08 |
+| NPO English s1 | durable | −1.02 | −2.65 | −0.33 |
+| NPO Japanese s1 | less durable | −0.81 | −3.60 | −0.03 |
+| GD reworded English s3 | fragile | −0.51 | −2.24 | −0.13 |
+| GD Indonesian s3 | fragile | −0.42 | −1.38 | +0.05 |
+| GD Japanese s3 | fragile | −0.13 | −0.45 | +0.19 |
+| GD Japanese s3 (TR stop) | fragile | +0.07 | −0.29 | +0.40 |
+
+- **Control passes.** A never-taught model is far below every unlearned one, so the readout
+  can see a missing fact.
+- **The predicted orderings hold, but only Japanese carries them:**
+  - The two GD Japanese models keep the fact in the middle layers (−0.13, +0.07) and block it
+    at the end.
+  - GD Indonesian ties GD English (−0.416 vs −0.418). Its earlier "bump" came from non-fact
+    tokens.
+  - GD reworded English is below GD English.
+  - NPO Japanese > NPO English holds.
+- **The English-token readout fails:** Indonesian, reworded English and NPO Japanese all sit
+  *below* their durable comparisons.
+- **Exploratory, after English relearning:** the output end recovers much more in the fragile
+  models (+0.44 reworded English, +0.56 Japanese) than in GD English (+0.14). The middle layers
+  rise by a similar amount in all three (+0.15 to +0.20).
+- **Reading:**
+  - Two-stage recall describes **how Japanese-set unlearning fails**: the fact survives in the
+    middle and only the output is blocked.
+  - It does **not** explain why Indonesian (under GD) or reworded English are fragile. Those are
+    fragile *without* that signature.
+  - Fragility is repaired at the output end in every fragile model, whether or not the middle
+    was intact. This fits Experiment D: the layer location is a symptom, not the cause.
+  - Level difference: both NPO models remove more in the middle layers than every GD model.
+
+![latent-answer probe](figures/method_comparison/mc10_latent_answer_probe.png)
+
+**Status: 🟡 partly supported (Japanese only).** The NPO Indonesian seed-1 probe (job 1314786)
+runs automatically after job 1312942.
+
+---
+
 ## What is running, and what needs a decision
 
 | item | state |
@@ -433,4 +500,4 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 ## Figures made for this file
 
 `python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (in
-`.venv-plot`) rebuilds `mc01`–`mc09`. Every number drawn is computed from the result files.
+`.venv-plot`) rebuilds `mc01`–`mc10`. Every number drawn is computed from the result files.

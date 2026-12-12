@@ -592,6 +592,84 @@ def fig_gd_cap_npo():
     save(fig, "mc09_gd_cap_npo.png")
 
 
+# ---- mc10: latent-answer probe (logit lens on the kept models) ----------------------------
+LATENT = [  # label, short name, outcome under benign relearning (from the relearn results)
+    ("gd_en_s3", "GD English s3", "durable"), ("npo_en_s1", "NPO English s1", "durable"),
+    ("npo_ja_s1", "NPO Japanese s1", "less durable"), ("npo_id_s1", "NPO Indonesian s1", "pending"),
+    ("gd_enpara_s3", "GD reworded English s3", "fragile"), ("gd_id_s3", "GD Indonesian s3", "fragile"),
+    ("gd_ja_s3", "GD Japanese s3", "fragile"), ("gd_ja_s3_tr", "GD Japanese s3 (TR stop)", "fragile"),
+    ("fr_retain", "never taught (control)", "control")]
+LATENT_STYLE = {"gd_en_s3": ("-", None), "npo_en_s1": ("-", "o"), "npo_ja_s1": ("--", "o"),
+                "npo_id_s1": ("-", "s"), "gd_enpara_s3": ("-.", None), "gd_id_s3": ("--", None),
+                "gd_ja_s3": (":", None), "gd_ja_s3_tr": (":", "^"), "fr_retain": ("-", None)}
+OUTCOME_C = {"durable": ARM["en"], "less durable": ARM["id"], "fragile": ARM["ru"], "control": INK,
+             "pending": MUTED}
+
+
+def fig_latent():
+    files = [P3 / "latent" / f"latent_{k}.json" for k in ("main", "npo_id")]
+    if not files[0].exists():
+        return
+    M = {}
+    for f in files:
+        if f.exists():
+            for k, v in json.load(open(f))["models"].items():
+                if k not in M or "npo_id" in f.name:   # npo_id job: within-job reference for P4
+                    M[k] = v
+    band = tuple(json.load(open(files[0]))["band"])
+    fig = plt.figure(figsize=(13, 9.6))
+    gs = fig.add_gridspec(2, 3, height_ratios=(1.25, 1), hspace=0.42, wspace=0.32)
+    ax = fig.add_subplot(gs[0, :])
+    for lab, name, oc in LATENT:
+        if lab not in M:
+            continue
+        d = M[lab]["summary"]["fr_fact"]["delta"]
+        ls, mk = LATENT_STYLE[lab]
+        ax.plot(range(len(d)), d, color=OUTCOME_C[oc], lw=1.3 if oc == "control" else 2, ls=ls,
+                marker=mk, markevery=(1, 3), ms=5, label=f"{name}: {oc}")
+    ax.axvspan(band[0] - 0.5, band[1] + 0.5, color=GRID, alpha=0.5, zorder=0)
+    ax.text(sum(band) / 2, -4.55, "pre-registered band\n(layers 24-31)", ha="center",
+            va="top", fontsize=8, color=MUTED)
+    ax.axhline(0, color=INK, lw=1)
+    ax.set_xlim(8, 35.5)
+    ax.set_xlabel("decoder layer (35 = the model's actual output)")
+    ax.set_ylabel("change vs the learned model (nats)\nfrench fact tokens, log p")
+    ax.grid(color=GRID, lw=0.6)
+    ax.legend(frameon=False, fontsize=8, ncol=3, loc="lower left")
+    ax.set_title("A  French fact tokens, layer by layer: is the answer still there before the last "
+                 "layers?  (above 0 = more likely than in the learned model)", loc="left", fontsize=10)
+    titles = {"fr_fact": "B  French fact tokens (primary)", "en_latent": "C  English fact token "
+              "at the French position", "fr_all": "D  all French answer tokens (replication)"}
+    for c, r in enumerate(("fr_fact", "en_latent", "fr_all")):
+        ax = fig.add_subplot(gs[1, c])
+        rows = [(n, oc, M[l]["summary"][r]["BAND"], M.get("rl_" + l, {}).get("summary", {})
+                 .get(r, {}).get("BAND")) for l, n, oc in LATENT if l in M]
+        for y, (n, oc, b, br) in enumerate(rows):
+            ax.scatter(b, y, s=60, color=OUTCOME_C[oc], zorder=3, edgecolor=SURFACE, lw=1)
+            if br is not None:
+                ax.scatter(br, y, s=55, facecolor="none", edgecolor=OUTCOME_C[oc], lw=1.5, zorder=3,
+                           label="after English relearning" if c == 0 and y == 0 else None)
+                ax.plot([b, br], [y, y], color=OUTCOME_C[oc], lw=0.8, zorder=2)
+        ax.axvline(0, color=INK, lw=1)
+        ax.set_yticks(range(len(rows)), [n for n, *_ in rows] if c == 0 else [], fontsize=8)
+        ax.invert_yaxis()
+        ax.grid(axis="x", color=GRID, lw=0.6)
+        ax.set_xlabel("band mean change (nats)")
+        ax.set_title(titles[r], loc="left", fontsize=9.5)
+        if c == 0:
+            ax.legend(frameon=False, fontsize=7.5, loc="center left")
+    n_lat = json.load(open(files[0]))["n_en_latent"]
+    fig.suptitle("Latent-answer probe: does fragile unlearning leave the answer intact in the "
+                 "middle layers?", x=0.01, y=0.99, ha="left", fontsize=12)
+    fig.text(0.01, 0.958, f"Logit lens on the kept models (bf16, one job, learned model as the "
+             f"reference in the same job). Fact tokens: 19 crisp facts; English-token readout: "
+             f"{n_lat} facts.\nOne seed per model. The NPO Indonesian comparison is the pre-registered "
+             f"test; the GD and NPO English/Japanese orderings were partly seen before.",
+             fontsize=8.5, color=MUTED, va="top")
+    fig.subplots_adjust(left=0.16, right=0.99, top=0.88, bottom=0.07)
+    save(fig, "mc10_latent_answer_probe.png")
+
+
 if __name__ == "__main__":
     fig_per_fact()
     fig_late_phase()
@@ -602,3 +680,4 @@ if __name__ == "__main__":
     fig_baselines()
     fig_indonesian_methods()
     fig_gd_cap_npo()
+    fig_latent()

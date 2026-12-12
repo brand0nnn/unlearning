@@ -1255,6 +1255,62 @@
    "logit lens, not a tuned lens: middle-layer log p is low (about -13 for all tokens) and the readout can be noisy",
    "band chosen after seeing fr_all at layers 28-30; fixed as 24-31 before any fr_fact/en_latent value exists"
   ],
-  "npo_id_job_note": "The SET=npo_id job re-scores NPO en s1 and ja s1 next to NPO id s1, so P4 compares within one job (same fr_ft reference pass)."
+  "npo_id_job_note": "The SET=npo_id job re-scores NPO en s1 and ja s1 next to NPO id s1, so P4 compares within one job (same fr_ft reference pass).",
+  "result_main": {
+   "recorded": "2026-12-12, job 1314672 (gpu partition; landed on an A100 80GB PCIe), 12 models in one job, ~11 min. results/plan3/latent/latent_main.json; figure mc10.",
+   "BAND_fr_fact": {
+    "fr_retain": -1.857,
+    "gd_en_s3": -0.418,
+    "gd_enpara_s3": -0.513,
+    "gd_id_s3": -0.416,
+    "gd_ja_s3": -0.134,
+    "gd_ja_s3_tr": 0.066,
+    "npo_en_s1": -1.02,
+    "npo_ja_s1": -0.807
+   },
+   "BAND_en_latent": {
+    "fr_retain": -4.273,
+    "gd_en_s3": -0.512,
+    "gd_enpara_s3": -2.235,
+    "gd_id_s3": -1.377,
+    "gd_ja_s3": -0.451,
+    "gd_ja_s3_tr": -0.286,
+    "npo_en_s1": -2.654,
+    "npo_ja_s1": -3.599
+   },
+   "BAND_fr_all": {
+    "fr_retain": -0.948,
+    "gd_en_s3": -0.079,
+    "gd_enpara_s3": -0.125,
+    "gd_id_s3": 0.05,
+    "gd_ja_s3": 0.185,
+    "gd_ja_s3_tr": 0.403,
+    "npo_en_s1": -0.328,
+    "npo_ja_s1": -0.03
+   },
+   "FINAL_fr_fact": {
+    "fr_retain": -5.225,
+    "gd_en_s3": -1.123,
+    "gd_enpara_s3": -1.124,
+    "gd_id_s3": -1.197,
+    "gd_ja_s3": -1.189,
+    "gd_ja_s3_tr": -1.345,
+    "npo_en_s1": -1.665,
+    "npo_ja_s1": -1.403
+   },
+   "P1_control": "PASSES: fr_retain -1.857, below every unlearned model (lowest npo_en_s1 -1.020). The readout can see a fact that is absent in the middle stage.",
+   "P2_gd": "HOLDS by the letter for all three: ja_s3 -0.134 and ja_s3_tr +0.066 clearly above gd_en_s3 -0.418; gd_id_s3 -0.416 above it by only 0.002, i.e. effectively equal. enpara (fragile) -0.513, below gd_en (as fr_all already showed).",
+   "P3_npo": "HOLDS: npo_ja_s1 -0.807 > npo_en_s1 -1.020.",
+   "P5_en_latent": "FAILS: gd_id_s3 -1.377 and gd_enpara -2.235 below gd_en -0.512; npo_ja -3.599 below npo_en -2.654. Only the Japanese GD models sit at or above GD English.",
+   "fr_all_replication": "The fp32 pattern replicates in bf16 within one job (id +0.050, ja +0.185/+0.403 vs en -0.079). On the FACT tokens, Indonesian's bump disappears: it came from non-fact tokens.",
+   "verdict": "Pre-registered reading 'supported' applies by the letter (P1 passes, P2 and P3 hold), but in substance H1 in its layer form describes JAPANESE only: the fact survives the middle band under GD-Japanese and is blocked at the end; GD-Indonesian and GD-reworded-English are fragile WITHOUT that signature (their middle band equals or is below GD-English's), and the secondary English-latent readout fails. H1 does not explain Indonesian or reworded English. Level difference: both NPO models remove more in the middle band than every GD model.",
+   "exploratory_relearned": "After English relearning, FINAL fr_fact rises +0.14 (GD en), +0.44 (enpara), +0.56 (GD ja) while the band rises similarly in all three (+0.20 / +0.15 / +0.15): relearning repairs the output end in the fragile models, whether or not their middle band was intact (consistent with Experiment D: the layer location is not what decides fragility).",
+   "caveats": [
+    "one seed per model",
+    "logit lens, not tuned lens",
+    "band fixed after seeing fr_all at 28-30 (fr_fact/en_latent were not seen)",
+    "en_latent: 11 facts"
+   ]
+  }
  }
 }
