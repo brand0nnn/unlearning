@@ -1390,5 +1390,24 @@
     "exploratory: English is the largest receiving column (0.19-0.33 from every l1)"
    ]
   }
+ },
+ "npo_id_pull": {
+  "recorded": "2026-12-12, BEFORE the job runs and before NPO id seed 1 (1312942) has finished or been read. User OK ('can we try this one as well', for the relearn-direction test). The relearn-direction test proposed in chat duplicates results_mechanism_probes_s3 (g_align, rho2) and results_frag_mcu_probe (dominant-component share): those are not re-run. What is new is the same probe on the kept NPO Indonesian model, which no earlier probe has seen.",
+  "why": "g_align_fr (cosine between one benign French relearn step and the direction that raises the forgotten French fact, at the unlearned model) separates durable from fragile in 8/8 registered comparisons and tracked came-back in a POST HOC ordering of 5 models (NPO en -0.20, GD en 0.18, NPO ja 0.21, GD id 0.36, GD en_para 0.38). NPO Indonesian is the one model whose durability flips with the method; it tests that relation out of sample.",
+  "model": "npo_id_s1 = experiments/side_checks/plan3/ulid_s1_lr1p0e-05_pg0p500_npo (kept by 1312942); probe = mechanism_probe.sbatch unchanged (mechanism_probes.py), theta_L = fr_ft, no theta_r.",
+  "predictions": {
+   "P_pull_side (primary)": "g_align_fr(npo_id_s1) falls on the same side of NPO Japanese's 0.214 as npo_id_s1's French came-back (pre-registered npo_id_seed1 reading, relearn fr) falls of NPO Japanese seed 1's +0.077.",
+   "P_pull_vs_gd": "g_align_fr(npo_id_s1) < g_align_fr(id_s3) = 0.363, if npo_id_s1's French came-back is below GD id_s3's +0.160 (the NPO arm more durable than the GD arm of the same set).",
+   "descriptive": "g_align_en, rho1 share, rho2_fr/en reported with no prediction."
+  },
+  "readings": {
+   "supported": "Both hold: the restoring-side signature follows durability across methods too, not only across unlearning text. It remains a description of WHERE the fact sits after unlearning, not of why the text puts it there.",
+   "not_supported": "P_pull_side fails: the pull does not predict the method flip; the 5-model ordering was partly coincidence."
+  },
+  "caveats": [
+   "one seed; the g_align-recovery relation was found post hoc on 5 models",
+   "no statistical test of our own",
+   "H200 job, same script as the earlier probes"
+  ]
  }
 }
