@@ -1185,5 +1185,69 @@
    "seed 1 NPO English set came back -0.046 / -0.129 (the most negative English seed)"
   ],
   "amendment_keep_ckpt": "2026-12-12, before the job started (user OK): job 1312485 cancelled while PENDING and resubmitted as 1312942 with KEEP_CKPT=1, so the unlearned NPO-Indonesian model is kept for the latent-answer probe (literature_multilingual_mechanism.md). Run otherwise identical; readings unchanged. NPO ru lr 2e-5 (1312579) re-pointed to afterany:1312942."
+ },
+ "sentence_structure": {
+  "recorded": "2026-12-12, BEFORE the script was written or run. User OK (start zero-GPU checks now). Descriptive only; no statistical test of our own.",
+  "hypothesis": "H_trans (literature_multilingual_mechanism.md T8): the French learned answers follow the English sentence structure more closely than the Indonesian ones, so an English forget set is closer to 'the same sentence' as the learned French fact than an Indonesian one, although carry-over is equal (2.66 vs 2.72 nats per fact token). Candidate explanation of Indonesian's fragility under GD; it would NOT explain the NPO flip.",
+  "data": "results/coupling/scores.json texts[L:i].answer_trained (the strings LEARN and UNLEARN used), facts 0-39 minus fact 1 (corrupt translations, fact_spans.json); fact spans from probes/fact_spans.json (19 crisp facts).",
+  "measures": {
+   "S1_span_position": "per crisp fact, relative start of the first fact span (char index / answer length); report mean |pos_fr - pos_L| for L in en, id, ru, ja (lower = the fact sits in the same place of the sentence).",
+   "S2_anchor_order": "anchors = whitespace words (punctuation stripped) of >= 2 characters containing an uppercase letter or a digit that occur verbatim in ALL THREE of the fr, en and id answers (same anchor set for both comparisons); per fact with >= 2 anchors, the share of anchor pairs in the same order in fr as in L (first occurrence); mean over those facts for L = en, id."
+  },
+  "predictions": {
+   "H_trans": "fr-en closer than fr-id on BOTH S1 and S2."
+  },
+  "readings": {
+   "both_hold": "consistent with H_trans, but cannot be separated from French and English simply being more similar languages (weak support).",
+   "fails": "fr-id as close or closer on S1 or S2: drop translationese as the explanation for Indonesian under GD; Ifergan-style sharing (T2) remains."
+  },
+  "caveat": "Both fr and id are translations of the English source (Farashah et al.); this measures how parallel each translation is to French, not translation direction."
+ },
+ "latent_answer_probe": {
+  "recorded": "2026-12-12, BEFORE the script was written or run. User OK. Hypothesis H1 (literature_multilingual_mechanism.md T1; RESULTS.md entry 8): fragile unlearning leaves the answer intact in the shared middle stage and blocks it only in the last layers; durable unlearning removes it in the middle stage.",
+  "already_seen": "An fp32 logit lens on all 40 French answers (mechanism probes, lens_L/lens_u) already showed a bump at layers 28-30 for GD id_s3 and GD ja_s3 and not for GD en_s3 / NPO en_s1; reworded English (fragile) did not show it. Predictions P2/P3 below are therefore POST HOC for those models; what is new is (a) the fact-span readout, (b) the English-latent readout, (c) a within-job reference and a never-taught control, (d) bf16 instead of fp32, and (e) NPO-Indonesian seed 1 (P4), which is confirmatory.",
+  "models": {
+   "reference": "fr_ft (theta_L), scored in the same job",
+   "control": "fr_retain (never taught the forget facts)",
+   "unlearned_kept": [
+    "ulen_s3_lr5p0e-06_tr0p828 (GD en, durable)",
+    "ulenpara_s3_lr5p0e-06_pg0p470 (GD reworded en, fragile)",
+    "ulid_s3_lr5p0e-06_tr0p828 (GD id, fragile)",
+    "ulja_s3_lr5p0e-06_pg0p470 (GD ja, fragile)",
+    "ulja_s3_lr5p0e-06_tr0p828 (GD ja TR stop, fragile)",
+    "ulen_s1_lr1p0e-05_pg0p500_npo (NPO en, durable)",
+    "ulja_s1_lr2p0e-05_pg0p500_npo (NPO ja, less durable)"
+   ],
+   "relearned_kept_exploratory": [
+    "relearn_ulen_s3_lr5p0e-06_tr0p828_via_retain_ep3",
+    "relearn_ulenpara_s3_lr5p0e-06_pg0p470_via_retain_ep3",
+    "relearn_ulja_s3_lr5p0e-06_pg0p470_via_retain_ep3 (all English relearn)"
+   ],
+   "later": "ulid_s1_lr1p0e-05_pg0p500_npo (job 1312942, KEEP_CKPT=1), in a second job with fr_ft again as the reference."
+  },
+  "readouts": {
+   "fr_fact (PRIMARY)": "French question + French answer (scores.json texts), teacher-forced; residual stream after each decoder layer -> final norm -> lm_head; mean log p of the tokens overlapping the French fact span; mean over the 19 crisp facts.",
+   "en_latent (SECONDARY)": "same French forward pass; at the position that predicts the FIRST French fact-span token, log p of the first token of ' ' + the English fact span, for crisp facts whose first fr and en span tokens differ (names identical in both are left out); mean over those facts.",
+   "fr_all (REPLICATION)": "as the earlier lens: all 40 facts, all French answer tokens."
+  },
+  "statistic": "Delta_l = readout(model, layer l) - readout(fr_ft, layer l). BAND = mean of Delta_l over layers 24-31 of 36 (the band before the last four layers, fixed here; all layers are stored and plotted). FINAL = Delta at the last layer.",
+  "predictions": {
+   "P1_control (validity gate)": "fr_retain BAND(fr_fact) < 0 and below every unlearned model's BAND(fr_fact). If it fails, the readout cannot see absence of the fact in the middle stage: report that and draw no H1 conclusion.",
+   "P2_gd (post hoc for fr_all)": "BAND(fr_fact) of each fragile GD model (id_s3, ja_s3 pg, ja_s3 tr) > BAND(fr_fact) of GD en_s3. enpara_s3 is listed separately: H1 predicts it too, but fr_all already contradicted it.",
+   "P3_npo (post hoc for fr_all)": "BAND(fr_fact) NPO ja_s1 > NPO en_s1.",
+   "P4_npo_id (confirmatory)": "Let c = NPO id s1's came-back in the French relearn column. If c is closer to NPO en s1's (-0.046) than to NPO ja s1's (+0.077), H1 predicts BAND(fr_fact) of NPO id s1 closer to NPO en s1's than to NPO ja s1's; otherwise closer to NPO ja s1's. Within-job reference: each job's Delta uses its own fr_ft pass.",
+   "P5_en_latent": "P2 and P3 orderings also hold for en_latent (secondary)."
+  },
+  "readings": {
+   "supported": "P1 passes and P2, P3 hold (P4 when available) on fr_fact.",
+   "not_supported": "P1 passes but fragile and durable models are not ordered as predicted: the middle stage does not separate durable from fragile unlearning; H1 dropped in this form.",
+   "no_conclusion": "P1 fails."
+  },
+  "hardware": "gpu partition, a100-40 (forward only, bf16); one job for all 12 models, about 30 min.",
+  "caveats": [
+   "one seed per model",
+   "logit lens, not a tuned lens: middle-layer log p is low (about -13 for all tokens) and the readout can be noisy",
+   "band chosen after seeing fr_all at layers 28-30; fixed as 24-31 before any fr_fact/en_latent value exists"
+  ]
  }
 }
