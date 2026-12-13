@@ -69,11 +69,60 @@ sbatch --mem=240G --export=ALL,UNLEARN_CONFIG=config/config_gemma.yaml,LEARN_DS_
 5. **Final-logit soft-capping (30).** This bounds how far gradient ascent can push a
    token (gemma_plan risk 5). No code change is needed; it is a possible *result*.
 
+## Smoke test and diagnostics (2026-12-14)
+
+**Smoke test, job 1322391 (H200).**
+- Scratch is visible from compute nodes.
+- The text-only copy loads with no missing or unexpected keys: 11.907B parameters, 48
+  layers, tied embeddings.
+- `<bos>` is added once.
+- A tiny LEARN (offloaded optimizer) peaked at **35.9 GB** of GPU memory, so an a100-80 is
+  enough. It ran at **~100 s per optimizer step** (32 sequences), so a full LEARN (625
+  steps) takes ~17-18 h.
+- The logit comparison with the released model "failed" (max |diff| 14.3).
+
+**Diagnostic, job 1322761.**
+- The "failure" is bf16 noise: the embeddings are identical, and the differences grow layer
+  by layer at bf16 resolution.
+- Perplexities of the two loads match (363 vs 359).
+- But **both give absurd perplexity on plain sentences** (360 / 2,700 / 135,000).
+
+**Per-token diagnostics, jobs 1322898 (transformers 5.14.1) and 1323052 (5.16.1, run from
+`/mnt/scratch/b/brandonk/pylib/tf516` via `TF_PATH`; the shared venv is untouched).**
+- Identical numbers in both versions, under sdpa and eager, in bf16 and fp32.
+- The instruction-tuned model is wildly overconfident off its chat format. On raw text its
+  top guesses are "and", newlines and its own `<|channel>` / "thought" tokens.
+- In its own chat template it is still at perplexity ~220.
+
+**Base model `google/gemma-4-12B`, job 1323113 (Apache-2.0, not gated, released the same
+day).** Raw-text perplexity on the same two sentences:
+
+| model | "Water boils at one hundred…" | "La capitale de la France…" |
+|---|---|---|
+| Qwen3-8B | 18 | 10 |
+| Gemma 4 base | 21 | 30 |
+| Gemma 4 instruct (-it) | 134,740 | 2,700 |
+
+So loading, tokenizer and versions are fine, and the problem is specific to the -it model.
+
+The base tokenizer adds `<bos>` by default, with ids identical to our re-saved -it
+tokenizer. One oddity: the base model often puts its top guess on `<image|>`, which is a
+pretraining artefact. Fine-tuning should remove it, and Stage 1 will show whether it does.
+
+**Model choice: open (user / Tongyao).**
+- *Base* gives meaningful probabilities on our `[INST]` format from the start, but it is a
+  base vs post-trained mismatch with Qwen3-8B.
+- *-it* matches Qwen's post-training, but starts far off our format; LEARN and fr_retain
+  both fine-tune on that format for 5 epochs.
+
+A text-only base copy is at `/mnt/scratch/b/brandonk/models/text/gemma-4-12b`
+(slug `gemma-4-12b`).
+
 ## Status
 
 - [x] download verified
 - [x] text-only conversion: 666 tensors, 11.907B params, byte-identical (2026-12-13)
-- [ ] `smoke.sbatch` (job 1322391, H200)
+- [x] `smoke.sbatch` (job 1322391): memory/speed OK; diagnostics above
 - [ ] Stage 1 LEARN fr_ft + fr_retain
 - [ ] Stage 1 measure and gate
 - [ ] pre-register stop levels
