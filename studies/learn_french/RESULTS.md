@@ -1,6 +1,6 @@
 # Results since the 2026-12-11 supervisor meeting
 
-Last updated **2026-12-12**. This file covers only the experiments started after the
+Last updated **2026-12-13**. This file covers only the experiments started after the
 supervisor meeting of 2026-12-11, in the order they were run. Each entry gives the question
 it asked, what we did, what we found, a figure, and its status. Earlier work (Stages 1–10,
 the side checks, the November comments) is in `README.md`, `side_checks/README.md` and
@@ -68,24 +68,25 @@ The meeting of 2026-12-11 set the current work. It branches in three directions:
 flowchart TD
     M["<b>MAIN OBSERVATION</b> (gradient difference, established earlier)<br/>The unlearning language decides how durable forgetting is.<br/>English most durable, Japanese least"]
     M --> A["<b>BRANCH 1: MECHANISM</b><br/>What about the unlearning text makes forgetting durable?<br/>🟡 PARTIAL"]
-    M --> B["<b>BRANCH 2: NPO</b><br/>Does the observation hold under NPO,<br/>and why does NPO behave differently?<br/>🟡 IN PROGRESS"]
+    M --> B["<b>BRANCH 2: NPO</b><br/>Does the observation hold under NPO,<br/>and why does NPO behave differently?<br/>✅ ANSWERED (1-2 seeds)"]
     M --> C["<b>BRANCH 3: SIMPLE BASELINES</b><br/>Is 'unlearn in English' or 'X + English' already the answer?<br/>🟡 PARTIAL"]
     A --> A1["1. Token-level carry-over ✅<br/>fact tokens carry most of it; English = Indonesian"]
     B --> B1["2. NPO vs GD per fact; NPO late phase ✅"]
     B --> B2["3. Experiment 1: relearning trajectory ✅"]
     B --> B3["4. Literature: NPO vs GD ✅<br/>bounded loss is the leading explanation"]
-    B --> B4["5. NPO in id / ru / fr 🟡<br/>Indonesian durable; Russian no reach"]
-    B --> B6["7. GD + forget cap: English arm ✅ reproduces NPO-English<br/>Japanese arm 🔄 running"]
+    B --> B4["5. NPO in id / ru / fr ✅<br/>Indonesian durable (2 seeds); Russian comes back"]
+    B --> B6["7. GD + forget cap ✅<br/>English: behaves like NPO; Japanese: never reaches the French fact"]
     A --> A2["8. Multilingual literature + logit-lens check ✅<br/>lead: fragile unlearning blocks only the final layers"]
-    A2 --> A3["9. Registered checks ✅<br/>translationese fails; middle-layer survival = Japanese only"]
+    A2 --> A3["9. Registered checks ✅<br/>translationese fails; middle-layer survival fails out of sample"]
     A2 --> A4["10. Edit propagation ✅<br/>sharing: English = Indonesian, so not the answer"]
+    A --> A5["11. Coupling to benign relearning ✅<br/>language-free; orders all 7 models, weak per fact"]
     C --> C1["6. Japanese + English forget set ✅<br/>~55-60% of the way to English"]
 ```
 
 | branch | question | status | the current answer |
 |---|---|---|---|
-| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. Registered test (entry 9): this fits Japanese-set unlearning only. Indonesian and reworded English are fragile without it, and translationese failed. Edit propagation (entry 10): English and Indonesian share the French fact equally, so sharing does not explain Indonesian either. |
-| **2: NPO** | Does the observation hold under NPO, and why is NPO different? | 🟡 in progress | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD (one NPO seed). NPO-Russian never reached the stop. **Cap test (English arm):** capping GD's forget loss reproduces NPO-English's durability and its negative recovery, which supports the bounded-loss explanation of the level difference. Japanese arm running. |
+| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. Registered test (entry 9): this fits Japanese-set unlearning only. Indonesian and reworded English are fragile without it, and translationese failed. Edit propagation (entry 10): English and Indonesian share the French fact equally, so sharing does not explain Indonesian either. **New, language-free (entry 11):** how strongly one step of ordinary relearning pushes the forgotten facts back up, measured right after unlearning ("coupling"), orders all 7 models by durability, including the Indonesian flip between GD and NPO. Per fact it is weak. It describes *where* unlearning leaves the fact, not yet *why* a given text leaves it there. |
+| **2: NPO** | Does the observation hold under NPO, and why is NPO different? | ✅ answered (1–2 seeds) | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD, now on **2 seeds each** (a real method × language interaction). NPO-Russian at lr 2e-5 comes back in the French column, like Japanese. **Cap test:** capping GD's forget loss makes the English set behave like NPO-English (durable, negative recovery). The capped Japanese set never moved the French fact at all (0.700 → 0.700 in 50 epochs): GD's Japanese-set forgetting happens only in the overshoot. |
 | **3: baselines** | Is there anything for a new method to beat? | 🟡 partial | Adding English to the Japanese forget set removes about 55–60% of the Japanese penalty (one seed, borderline against the bar). |
 
 ### What the meeting asked for
@@ -107,12 +108,13 @@ Figures are in `figures/method_comparison/`.
 | [2](#2-npo-vs-gd-per-fact-and-npos-late-phase-mc01-mc02) | Dec 11 | NPO vs GD per fact; NPO late phase | Is NPO's negative recovery broad, and when does NPO forget? | 31–39/40 facts fall; NPO's push peaks, then fades | ✅ |
 | [3](#3-experiment-1-relearning-trajectory-mc04) | Dec 11–12 | Experiment 1: relearning trajectory | Does the fact come back later in relearning? | GD spikes, then fades; NPO-English keeps falling | ✅ |
 | [4](#4-literature-sweep-npo-vs-gd) | Dec 12 | Literature: NPO vs GD | What explains NPO vs GD? | Bounded loss is the leading published explanation | ✅ |
-| [5](#5-npo-in-all-five-unlearning-languages-mc05-mc06) | Dec 12 | NPO in id / ru / fr | Same language order under NPO? | Indonesian durable, French comes back a little, Russian never reaches the stop | 🟡 Russian open |
+| [5](#5-npo-in-all-five-unlearning-languages-mc05-mc06) | Dec 12 | NPO in id / ru / fr | Same language order under NPO? | Indonesian durable (2 seeds, the flip is real); Russian (lr 2e-5) and French come back | ✅ |
 | [6](#6-baseline-japanese--english-forget-set-mc07) | Dec 12 | Baseline: Japanese + English | Does adding English rescue Japanese? | PARTIAL: ~55–60% of the way to English | ✅ (1 seed) |
-| [7](#7-gd--forget-cap-ablation-english-arm-read-japanese-running) | Dec 12 | GD + forget cap | Is NPO's bounded loss what makes it durable? | English arm: yes, capped GD behaves like NPO-English, including the negative recovery | 🟡 Japanese arm running |
+| [7](#7-gd--forget-cap-ablation) | Dec 12–13 | GD + forget cap | Is NPO's bounded loss what makes it durable? | English: yes, capped GD behaves like NPO-English. Japanese: capped GD never moves the French fact (no reach) | ✅ (English only testable) |
 | [8](#8-multilingual-analysis-literature-and-a-logit-lens-check) | Dec 12 | Multilingual literature + logit-lens check (no GPU) | Does non-unlearning multilingual work explain the mechanism? | Narrows it to a two-stage recall account; exploratory support | ✅ tested in 9 |
-| [9](#9-two-checks-of-the-mechanism-account-sentence-structure-latent-answer-probe) | Dec 12 | Sentence structure + latent-answer probe | Translationese? Fact intact in the middle layers? | Translationese fails. Middle-layer survival fits Japanese only, not Indonesian or reworded English | 🟡 NPO Indonesian pending |
+| [9](#9-two-checks-of-the-mechanism-account-sentence-structure-latent-answer-probe) | Dec 12 | Sentence structure + latent-answer probe | Translationese? Fact intact in the middle layers? | Translationese fails. Middle-layer survival fits Japanese only, and fails the out-of-sample NPO Indonesian test | ❌ dropped as a general account |
 | [10](#10-edit-propagation-does-english-share-the-french-fact-more-than-indonesian-mc11) | Dec 12 | Edit propagation (Ifergan et al., adapted) | Does English share the French fact more than Indonesian? | No: English = Indonesian ≫ Russian ≈ Japanese, the same order as carry-over | ❌ not supported |
+| [11](#11-coupling-to-benign-relearning-a-language-free-account-mc12) | Dec 13 | Coupling to benign relearning (tangent kernel), per fact | Does a language-free quantity predict which models and facts come back? | Models: yes, all 7 in order, incl. the out-of-sample NPO Indonesian. Facts: weak (median 0.19), mostly a depth proxy in the English column | 🟡 models ✅, facts partial |
 
 ---
 
@@ -228,8 +230,10 @@ Figures are in `figures/method_comparison/`.
 |---|---|---|---|---|
 | English | yes, epoch 11 | 0.672 | −0.001 | −0.047 |
 | **Indonesian** | yes, epoch 24 | 0.626 | **−0.027** (27/40 fell) | **−0.194** (40/40 fell) |
+| **Indonesian, seed 1** (NEW 2026-12-13) | yes (0.496) | — | **−0.033** (26/40 fell) | **−0.135** (38/40 fell) |
 | **French** (the learned text itself) | yes, epoch 6 | 0.679 | **+0.037** (10/40 fell) | **+0.021** (13/40 fell) |
 | **Russian** | **no**: lowest 0.509, back up to 0.525 by epoch 50 | 0.597 | — | — |
+| **Russian, lr 2e-5** (NEW 2026-12-13, the registered fallback) | yes (0.499) | — | **+0.060** | **−0.117** |
 | Japanese (lr 2e-5) | yes, epoch 17 | 0.523 | +0.076 | −0.043 (seeds 1/2: +0.023 / +0.033) |
 
 ![NPO by language](figures/method_comparison/mc05_by_language.png)
@@ -238,8 +242,10 @@ Figures are in `figures/method_comparison/`.
 
 **The Indonesian concern, side by side (mc08).** Under GD, Indonesian sits between English
 and Japanese, on the fragile side (2 seeds). Under NPO it comes back least of all, below
-English: in the English column all 40 of 40 facts fall. If this holds on a second NPO seed,
-the language ordering depends on the method.
+English: in the English column all 40 of 40 facts fall. **It holds on a second NPO seed**
+(seed 1: −0.033 / −0.135, inside the pre-registered "flip replicates" bars of ≤ +0.020 /
+≤ −0.041). So the language ordering really does depend on the method: the same Indonesian
+text is fragile under GD (2 seeds) and durable like English under NPO (2 seeds).
 
 ![Indonesian GD vs NPO](figures/method_comparison/mc08_indonesian_gd_vs_npo.png)
 
@@ -253,7 +259,8 @@ the language ordering depends on the method.
    - Under NPO the sets that fall are English and Indonesian, the two with high carry-over
      (fact tokens 2.66 / 2.72).
    - This is a change in the **language effect itself**, not only in its level. So it is
-     the kind of NPO difference that needs an explanation. But it rests on one NPO seed.
+     the kind of NPO difference that needs an explanation. It now rests on 2 NPO seeds.
+     Entry 11 gives a language-free description that tracks it.
 3. **French, the learned language itself, is not the most durable under NPO.** It comes
    back a little in both columns. Our prediction, written before the result, that French
    would fall **fails**. So "closest to the learned text" does not simply mean "most
@@ -267,14 +274,21 @@ the language ordering depends on the method.
    - This is the same pattern as SimNPO, and as NPO-Japanese needing twice the LR. When
      carry-over is low, the bounded push dies out before the French fact is deep enough.
 
+5. **Russian at lr 2e-5 reached the stop and comes back in the French column (+0.060)**, next
+   to Japanese (+0.076). The post-hoc carry-over prediction (low carry-over sets come back
+   under NPO) holds for Russian; it failed for French. Caveat: Russian and Japanese are also
+   the two sets that needed the higher LR, so LR and language are not separated.
+
 - Pre-registered predictions:
   - "English lowest" **fails** (Indonesian is lower).
   - "Japanese highest" holds in the French column and fails in the English column at seed
     42.
   - "Only English below 0" **fails**.
 
-**Status: 🟡.** id and fr are done, one seed each. Russian has no result. The pre-registered
-fallback is an lr 2e-5 rerun, which needs your OK.
+  - "Russian between English and Japanese": holds in the French column (id −0.027 < en
+    −0.001 < fr +0.037 < ru +0.060 < ja +0.076), not in the English column (ru −0.117).
+
+**Status: ✅.** All five languages measured under NPO. Indonesian has 2 seeds; ru and fr one.
 
 ## 6. Baseline: Japanese + English forget set (mc07)
 
@@ -307,7 +321,7 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 **Status: ✅ (one seed; borderline).**
 
-## 7. GD + forget cap ablation (English arm read, Japanese running)
+## 7. GD + forget cap ablation
 
 *Pre-registered `gd_cap_ablation`*
 
@@ -362,17 +376,25 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 ![GD vs cap vs NPO](figures/method_comparison/mc09_gd_cap_npo.png)
 
-- **Japanese arm, partial (still unlearning at epoch 13):**
-  - The cap has been active on every Japanese forget example since epoch 11, so there is no
-    forget gradient. French P(gold) has not moved: 0.700 at epoch 0, 0.701 at epoch 13.
+- **Result, Japanese arm (NEW 2026-12-13): no reach.**
+  - French P(gold) was **0.700 at epoch 0 and 0.700 at epoch 50**. Fifty epochs of capped GD
+    did not move the French fact at all. Not relearned (pre-registered).
+  - The cap was active on 88% of Japanese forget examples by epoch 10 and on all of them from
+    epoch 20. The Japanese text was forgotten (NLL 5.3–6.5); the French fact was not.
   - Under standard GD, French P(gold) for the Japanese set only starts falling *after* the
-    Japanese text passes about 7 nats (panels E and F). That is the overshoot phase, which the
-    cap removes.
-  - If this continues, the arm hits the pre-registered "no reach" outcome. That outcome would
-    mean GD's Japanese-set forgetting of the French fact happens almost entirely in the
-    overshoot, after the Japanese text is already destroyed.
+    Japanese text passes about 7 nats (panels E and F of `mc09`). That overshoot phase is
+    exactly what the cap removes.
+  - **Reading (the pre-registered "no reach" reading):** GD reaches the French fact from the
+    Japanese text **only by overshooting**, i.e. by continuing to push long after the Japanese
+    text is destroyed. Low carry-over means there is no gentler route.
+  - Verdicts: "capped arms more durable" holds for English and is **untestable** for Japanese;
+    "the gap between languages is kept" is untestable.
+  - **What the cap test answers overall:** boundedness explains why NPO is more durable than
+    GD on the English set. For Japanese, bounded GD cannot forget the French fact at all,
+    which is why NPO-Japanese needed twice the LR.
 
-**Status: 🟡 English arm read; Japanese arm (1306400) running. `mc07` adds it automatically.**
+**Status: ✅.** English arm supports the bounded-loss explanation; Japanese arm is a
+pre-registered no reach.
 
 ## 8. Multilingual-analysis literature, and a logit-lens check
 
@@ -457,6 +479,7 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 | GD Indonesian s3 | fragile | −0.42 | −1.38 | +0.05 |
 | GD Japanese s3 | fragile | −0.13 | −0.45 | +0.19 |
 | GD Japanese s3 (TR stop) | fragile | +0.07 | −0.29 | +0.40 |
+| **NPO Indonesian s1** (NEW, the out-of-sample test) | **durable** | **−0.60** | −2.42 | −0.04 |
 
 - **Control passes.** A never-taught model is far below every unlearned one, so the readout
   can see a missing fact.
@@ -483,8 +506,15 @@ fallback is an lr 2e-5 rerun, which needs your OK.
 
 ![latent-answer probe](figures/method_comparison/mc10_latent_answer_probe.png)
 
-**Status: 🟡 partly supported (Japanese only).** The NPO Indonesian seed-1 probe (job 1314786)
-runs automatically after job 1312942.
+- **The out-of-sample test fails (P4, NEW 2026-12-13).** NPO Indonesian s1 is durable (came
+  back −0.033 in French, closest to NPO English's −0.046). The account therefore predicted its
+  middle-layer readout near NPO English's −1.02. It is −0.60: closer to NPO Japanese (−0.81)
+  and in fact *above* both. The most durable NPO model keeps the most answer in the middle
+  layers.
+
+**Status: ❌ dropped as a general account.** Middle-layer survival describes how GD
+Japanese-set unlearning fails, and nothing more. It fails for GD Indonesian, reworded English,
+and now the pre-registered NPO Indonesian test.
 
 ---
 
@@ -560,15 +590,104 @@ from Indonesian.
 
 ---
 
+## 11. Coupling to benign relearning: a language-free account (mc12)
+
+*Pre-registered `per_fact_coupling` and `npo_id_pull`. Both were recorded before NPO
+Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
+
+- **Question:** Tongyao asked for a mechanism that is not about the language. Entries 1, 9
+  and 10 show that every *representation* measure puts English and Indonesian together, yet
+  under GD Indonesian is fragile. So we asked a question that never mentions the language:
+  **right after unlearning, does one step of ordinary relearning push the forgotten fact back
+  up?**
+  - Source: the tangent-kernel account of relearning (arXiv 2610.31075; Yoon et al.,
+    arXiv 2602.03379). One relearning step changes fact *i*'s log-probability by
+    −η · ∇s_i · ∇L_R. Facts whose gradient lines up with the relearning gradient get pulled
+    back.
+  - Against it: *Measure, Don't Optimize* (arXiv 2608.11408) found a similar signal
+    predicts recovery per model but is near chance per fact.
+- **What we measured:** for each fact *i* at the unlearned model, the **coupling**
+  c_i = cos(direction that raises fact *i*'s French answer, one benign relearning step on
+  256 retain99 rows), in each relearn language (French, English).
+  - Worked example: c = +0.10 means a relearning step of length 1 moves the weights 0.10
+    along fact *i*'s "come back" direction. c = 0 means relearning is blind to the fact.
+    c < 0 means relearning pushes it further down.
+  - The same at the learned model (before unlearning) is the reference: +0.014 (French),
+    −0.011 (English). It is close to zero, so before unlearning, ordinary QA training barely
+    touches these facts.
+  - 7 kept models × 2 relearn columns = 13 cells (GD Japanese s3 has no French-relearned
+    run, so 14 became 13).
+- **Model level:**
+
+| model | durability | mean coupling, French | came back, French | mean coupling, English | came back, English |
+|---|---|---|---|---|---|
+| learned model (reference) | — | +0.014 | — | −0.011 | — |
+| NPO English s1 | durable | **−0.027** | −0.046 | +0.013 | −0.129 |
+| **NPO Indonesian s1** (out of sample) | durable | **−0.011** | −0.033 | +0.008 | −0.135 |
+| GD English s3 | durable | +0.039 | +0.073 | +0.047 | +0.035 |
+| NPO Japanese s1 | less durable | +0.083 | +0.077 | +0.016 | +0.023 |
+| GD Indonesian s3 | fragile | +0.082 | +0.160 | +0.073 | +0.122 |
+| GD reworded English s3 | fragile | +0.078 | +0.195 | +0.068 | +0.164 |
+| GD Japanese s3 | fragile | +0.119 | (no run) | +0.117 | +0.098 |
+
+  - **Across models, coupling ranks how much comes back:** rank correlation 0.77 (French,
+    6 models) and 0.86 (English, 7 models). Pre-registered bar > 0.5 in both: **holds**
+    (semi-confirmatory, because the aggregate version was seen on 6 of the models before).
+  - **The Indonesian flip, in one number.** The same Indonesian text gives coupling +0.082
+    under GD (comes back +0.160) and −0.011 under NPO (falls −0.033).
+  - **Unlearning creates the coupling.** Every GD model raises coupling above the learned
+    model's, and the fragile ones raise it more (7 of 7 available comparisons; bar ≥ 7 of 8).
+    NPO English and Indonesian *lower* it below the learned level in the French column.
+    Caveat: the learned reference is the same number for every model, so this is the same
+    ordering as the table, read as a change.
+  - **Pull, out of sample (`npo_id_pull`).** The model-level pull from the Dec 6 probes
+    (g_align) for NPO Indonesian is **−0.168** in French, next to NPO English (−0.20). Both
+    registered predictions hold: below NPO Japanese's 0.214 (as its came-back is below NPO
+    Japanese's), and below GD Indonesian's 0.363.
+- **Fact level (the primary prediction, P1):**
+  - Within each cell, do the more coupled *facts* come back more? Rank correlation over the
+    40 facts is positive in **11 of 13 cells**, median **0.19**. The bar was ≥ 11 cells *and*
+    median ≥ 0.20, so this is **PARTIAL** (missed by 0.01).
+  - **Depth check.** In GD, facts that fell further come back more (rank correlation
+    0.46–0.78). Controlling for how far each fact fell:
+    - French relearn column: coupling still predicts which facts come back (GD 0.22 / 0.24 /
+      0.41; NPO 0.34 / 0.64 / 0.76).
+    - English relearn column: it mostly vanishes (GD 0.01–0.12; NPO Japanese −0.53).
+  - P4 (facts lowered along their own gradient stay down): **not supported**. In GD it goes
+    the other way (0.16–0.49).
+- **Descriptive:** the "unlearning moved against the fact's own gradient" measure (rho1) is
+  negative for **both** Indonesian models (GD −0.074, NPO −0.179), one fragile and one
+  durable. So that oddity belongs to the Indonesian forget text, not to fragility.
+- **Reading:**
+  - **Model level: a language-free description that works.** Durable models are those where
+    ordinary relearning is blind to the forgotten facts, or pushes them further down.
+    Fragile models are those where unlearning left the facts on directions that ordinary QA
+    training climbs. This covers language (English vs Japanese), wording (English vs reworded
+    English) and method (the Indonesian flip) with one quantity.
+  - **Fact level: weak.** Per fact it adds a little beyond depth, and only when relearning in
+    French. This partly agrees with *Measure, Don't Optimize*'s per-fact null.
+  - **It is a description, not yet a cause.** Coupling says *where* unlearning leaves the
+    fact. It does not yet say *why* GD on the Indonesian or reworded English text leaves it
+    on climbable directions while GD on the English text does not. That is the next
+    question.
+
+![coupling](figures/method_comparison/mc12_coupling.png)
+
+**Status: 🟡 model level ✅ (including one out-of-sample model); fact level partial.**
+
+---
+
 ## What is running, and what needs a decision
 
 | item | state |
 |---|---|
 | GD + cap, English arm (1306399) | ✅ done, read (entry 7) |
-| GD + cap, Japanese arm (1306400) | running |
-| NPO Russian at lr 2e-5 (1312579) | queued after the Indonesian seed (1312942) (pre-registered fallback; lr not epochs, because at 1e-5 the forget term had saturated and P(gold) drifted back up) |
-| NPO Indonesian seed 1 (1312942, unlearned model KEPT for probing) | running on the H100. Pre-registered (`npo_id_seed1`): durable like NPO-English in both columns = the flip is real; like NPO-Japanese = seed 42 was noise |
-| Latent-answer probe on NPO Indonesian s1 (1314786) | queued; starts when 1312942 finishes. Pre-registered P4: its middle-layer readout should sit nearer NPO English or NPO Japanese according to its own durability |
+| GD + cap, Japanese arm (1306400) | ✅ done: no reach (entry 7) |
+| NPO Russian at lr 2e-5 (1312579) | ✅ done, read (entry 5) |
+| NPO Indonesian seed 1 (1312942, unlearned model kept) | ✅ done: the flip replicates (entry 5) |
+| Latent-answer probe on NPO Indonesian s1 (1314786) | ✅ done: P4 fails (entry 9) |
+| Pull probe on NPO Indonesian s1 (1315529) | ✅ done: both predictions hold (entry 11) |
+| Per-fact coupling, 8 models (1315678, 1315679) | ✅ done, read (entry 11) |
 | Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma (a second model) | parked |
@@ -576,4 +695,4 @@ from Indonesian.
 ## Figures made for this file
 
 `python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (in
-`.venv-plot`) rebuilds `mc01`–`mc11`. Every number drawn is computed from the result files.
+`.venv-plot`) rebuilds `mc01`–`mc12`. Every number drawn is computed from the result files.

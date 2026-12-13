@@ -1126,6 +1126,11 @@
     "the French-column margin is within seed spread",
     "the cap did not hold the English text at NPO's level (NLL ~9 vs ~4.5)"
    ]
+  },
+  "result_ja": {
+   "recorded": "2026-12-13, after all jobs finished; read against the criteria above, which were recorded before these results. Job 1306400 (a100-80, 7.8 h).",
+   "outcome": "no_reach: French P(gold) 0.700 at epoch 0 and 0.700 at epoch 50; not relearned. The cap was active on 88% of Japanese forget examples by epoch 10 and on all of them from epoch 20 (Japanese forget NLL 5.3-6.5); TR 0.605 -> 0.640. MU 0.477.",
+   "verdict": "P_cap_more_durable: untestable for ja (no reach); holds for en only. P_gap_kept: untestable. Pre-registered no_reach reading applies: with the push stopped once the Japanese text is forgotten, the French facts do not fall at all, so GD's Japanese-set forgetting of the French fact happens entirely in the overshoot phase (after the Japanese text passes the cap). H_bound explains the NPO vs GD level difference on the English set; for Japanese, bounded GD cannot forget the French fact at all, while NPO ja needed lr 2e-5 to reach the stop."
   }
  },
  "npo_five_languages": {
@@ -1167,7 +1172,18 @@
    "why_lr_not_epochs": "at 1e-5 the forget term saturated by epoch ~11 (loss = retain NLL) and P(gold) drifted UP from epoch 26 to 50 (0.509 -> 0.525), so more epochs cannot help. NPO ja: lr 1e-5 lowest 0.617 in 50 epochs, lr 2e-5 reached 0.500 at epoch 17.",
    "comparison": "read as the other npo_five_languages arms (came-back in both columns); predictions P_npo_rank (ru between en and ja) and the post-hoc carry-over prediction (ru comes back like ja: French column > 0) apply unchanged.",
    "no_reach": "if 0.500 is not reached by epoch 50: report 'NPO cannot reach matched depth for Russian'; no further retry.",
-   "caveat": "lr 2e-5 like NPO ja, vs 1e-5 for en / id / fr: under NPO the two low carry-over sets are also the two higher-LR sets (LR and language not separated; an NPO en lr 2e-5 control was offered, not run)."
+   "caveat": "lr 2e-5 like NPO ja, vs 1e-5 for en / id / fr: under NPO the two low carry-over sets are also the two higher-LR sets (LR and language not separated; an NPO en lr 2e-5 control was offered, not run).",
+   "result": {
+    "recorded": "2026-12-13, after all jobs finished; read against the criteria above, which were recorded before these results. Job 1312579 (h100-96, 2.9 h).",
+    "stop": "P(gold) 0.499 (reached)",
+    "came_back": {
+     "fr": 0.06,
+     "en": -0.117
+    },
+    "post_hoc_carryover_prediction": "ru comes back in the French column: HOLDS (+0.060, next to NPO ja +0.076).",
+    "P_npo_rank": "French column, seed 42: id -0.027 < en -0.001 < fr +0.037 < ru +0.060 < ja +0.076 (ru between en and ja: holds). English column: id -0.194 < ru -0.117 < en -0.047 < ja -0.043 < fr +0.021 (ru not between).",
+    "caveat": "lr 2e-5 like NPO ja, vs 1e-5 for en/id/fr; LR and language are not separated."
+   }
   }
  },
  "npo_id_seed1": {
@@ -1184,7 +1200,21 @@
    "the English-column bars of the two readings are only 0.010 apart (-0.041 vs -0.031), so the French column carries most of the separation",
    "seed 1 NPO English set came back -0.046 / -0.129 (the most negative English seed)"
   ],
-  "amendment_keep_ckpt": "2026-12-12, before the job started (user OK): job 1312485 cancelled while PENDING and resubmitted as 1312942 with KEEP_CKPT=1, so the unlearned NPO-Indonesian model is kept for the latent-answer probe (literature_multilingual_mechanism.md). Run otherwise identical; readings unchanged. NPO ru lr 2e-5 (1312579) re-pointed to afterany:1312942."
+  "amendment_keep_ckpt": "2026-12-12, before the job started (user OK): job 1312485 cancelled while PENDING and resubmitted as 1312942 with KEEP_CKPT=1, so the unlearned NPO-Indonesian model is kept for the latent-answer probe (literature_multilingual_mechanism.md). Run otherwise identical; readings unchanged. NPO ru lr 2e-5 (1312579) re-pointed to afterany:1312942.",
+  "result": {
+   "recorded": "2026-12-13, after all jobs finished; read against the criteria above, which were recorded before these results. Job 1312942 (h100-96, 4.5 h).",
+   "stop": "P(gold) 0.496",
+   "came_back": {
+    "fr": -0.033,
+    "en": -0.135
+   },
+   "facts_fell": {
+    "fr": "26/40",
+    "en": "38/40"
+   },
+   "reading": "flip_replicates: -0.033 <= +0.020 (French) and -0.135 <= -0.041 (English). Seeds 42 and 1 agree (-0.027/-0.194 and -0.033/-0.135). The Indonesian set is fragile under GD on 2 seeds and durable like English under NPO on 2 seeds: a real method x language interaction, not seed noise.",
+   "caveat": "2 seeds per method; the GD and NPO seeds differ."
+  }
  },
  "sentence_structure": {
   "recorded": "2026-12-12, BEFORE the script was written or run. User OK (start zero-GPU checks now). Descriptive only; no statistical test of our own.",
@@ -1311,6 +1341,21 @@
     "band fixed after seeing fr_all at 28-30 (fr_fact/en_latent were not seen)",
     "en_latent: 11 facts"
    ]
+  },
+  "result_npo_id": {
+   "recorded": "2026-12-13, after all jobs finished; read against the criteria above, which were recorded before these results. Job 1314786 (4.75 min); same-job fr_ft reference.",
+   "BAND_fr_fact": {
+    "npo_id_s1": -0.602,
+    "npo_en_s1": -1.02,
+    "npo_ja_s1": -0.807
+   },
+   "BAND_en_latent": {
+    "npo_id_s1": -2.416,
+    "npo_en_s1": -2.654,
+    "npo_ja_s1": -3.599
+   },
+   "P4_npo_id": "FAILS. c = -0.033 is closer to NPO en s1's -0.046 than to NPO ja s1's +0.077, so H1 predicted BAND(fr_fact) nearer NPO en's -1.020. Observed -0.602: 0.418 from NPO en, 0.205 from NPO ja. The durable NPO Indonesian model keeps MORE of the answer in the middle layers than either.",
+   "reading": "not_supported: middle-layer survival does not separate durable from fragile out of sample. Together with GD Indonesian and reworded English (fragile without it), H1 is dropped as a general account; it describes Japanese-set GD unlearning only."
   }
  },
  "edit_propagation": {
@@ -1408,7 +1453,21 @@
    "one seed; the g_align-recovery relation was found post hoc on 5 models",
    "no statistical test of our own",
    "H200 job, same script as the earlier probes"
-  ]
+  ],
+  "result": {
+   "recorded": "2026-12-13, after all jobs finished; read against the criteria above, which were recorded before these results. Job 1315529 (H200, 5.5 min). results/plan3/mechanism/npo_id_s1.json.",
+   "values": {
+    "g_align_fr": -0.168,
+    "g_align_en": 0.062,
+    "rho1_linear_ratio": -0.179,
+    "rho2_fr": 0.017,
+    "rho2_en": 0.0
+   },
+   "P_pull_side": "HOLDS: French came-back -0.033 is below NPO ja s1's +0.077, and g_align_fr -0.168 is below NPO ja's 0.214. It sits next to NPO en s1 (-0.20).",
+   "P_pull_vs_gd": "HOLDS: came-back -0.033 < GD id_s3's +0.160, and g_align_fr -0.168 < 0.363.",
+   "reading": "supported: the restoring-side signature follows durability across methods for the same forget text. Pull now separates durable from fragile on 7 models in the French column, with one out-of-sample model.",
+   "descriptive_note": "rho1 is negative for both Indonesian models (GD id_s3 -0.074, NPO id_s1 -0.179) although one is fragile and one durable: negative rho1 is a property of the Indonesian forget text, not of fragility."
+  }
  },
  "per_fact_coupling": {
   "recorded": "2026-12-13 ~00:40, BEFORE the script has run on any real model and BEFORE NPO Indonesian seed 1 (1312942) has finished or been read. User OK: 'once the indonesian run is done go through the literature again and hypothesize what could be the next best mechanism ... and test it in the cluster overnight'. Recorded before reading NPO id so that model is out of sample.",
@@ -1440,6 +1499,51 @@
    "descriptive Spearman values and sign counts; no statistical test of our own",
    "P(gold) came-back has a ceiling/floor: facts near 0 at the stop have more room (depth_check)"
   ],
-  "run": "job A: 6 models (all but npo_id_s1) with a 2-fact smoke first; job B: npo_id_s1 after 1312942 (afterok). H200, gpu partition, ~10-15 min per model."
+  "run": "job A: 6 models (all but npo_id_s1) with a 2-fact smoke first; job B: npo_id_s1 after 1312942 (afterok). H200, gpu partition, ~10-15 min per model.",
+  "result": {
+   "recorded": "2026-12-13, after all jobs finished; read against the criteria above, which were recorded before these results. Jobs 1315678 (6 models) and 1315679 (npo_id_s1, gd_ja_s3_tr), H200, ~3.5 min per model. results/plan3/coupling_pf/; figure mc12.",
+   "cells": "13, not 14: gd_ja_s3 (pg stop) has no French-relearned run (relearn file only for English). Recorded here, not substituted.",
+   "spearman_c_cb": {
+    "gd_en_s3": {
+     "fr": 0.23,
+     "en": 0.15
+    },
+    "enpara_s3": {
+     "fr": 0.19,
+     "en": 0.19
+    },
+    "id_s3": {
+     "fr": 0.38,
+     "en": 0.16
+    },
+    "gd_ja_s3": {
+     "en": 0.32
+    },
+    "npo_en_s1": {
+     "fr": 0.37,
+     "en": 0.11
+    },
+    "npo_ja_s1": {
+     "fr": 0.58,
+     "en": -0.44
+    },
+    "npo_id_s1": {
+     "fr": 0.74,
+     "en": -0.05
+    }
+   },
+   "P1_fact": "PARTIAL: > 0 in 11 of 13 cells (meets the count bar), median 0.19 (misses the 0.20 bar by 0.01). Not supported in the letter of SUPPORTED.",
+   "depth_check": "Facts that fell further come back more (Spearman(drop, cb) 0.46-0.78 in the GD cells). Partial rank correlation of c with cb controlling for drop: French column holds (GD 0.22/0.24/0.41; NPO 0.34/0.64/0.76); English column mostly vanishes (GD 0.03/0.12/0.01/0.05; NPO 0.13/-0.53/-0.06). Within-half Spearman positive in 11/13 (above-median drop) and 9/13 (below).",
+   "P2_model": "HOLDS: Spearman across models of mean c_u vs mean cb = 0.77 (French, 6 models) and 0.86 (English, 7 models). Semi-confirmatory (aggregate pull seen on 6 models before); npo_id_s1 is new and falls with NPO en.",
+   "P3_cause": "SUPPORTED by the letter: 7 of 7 available comparisons (the 8th, gd_ja_s3 French, has no outcome). Note: c_L is a property of the learned model and identical across models (fr +0.014, en -0.011), so P3 reduces to the ordering of mean c_u. NPO en vs ja in the English column is 0.024 vs 0.027 (near tie).",
+   "P4_direct": "NOT supported (exploratory): Spearman(direct, cb) positive in all 7 GD cells (0.16-0.49), around zero for NPO (-0.23 to +0.10).",
+   "exploratory": "Unnormalised kernel k (the dot, not the cosine) correlates more strongly with cb (GD 0.35-0.68), but k includes the fact gradient norm, which grows with drop.",
+   "reading": "Model level: coupling is a strong, language-free description of durability. GD raises every fact's coupling above the learned model's, fragile models more; NPO English and Indonesian lower it below the learned level in the French column. Fact level: a weak positive law (median 0.19), firm in the French relearn column after controlling for depth, largely a depth proxy in the English column. Closest to 'P1 partial, P2 holds': coupling describes which MODELS come back; per fact it adds a little beyond how far the fact fell, mainly when relearning in French.",
+   "caveats": [
+    "one seed per model",
+    "40 facts about 2 entities; no statistical test of our own",
+    "coupling measured on 256 relearn rows at one point (first step), while relearning runs 3 epochs"
+   ]
+  }
  }
 }

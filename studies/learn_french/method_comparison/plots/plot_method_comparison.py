@@ -273,8 +273,9 @@ LANG_RUNS = {   # unlearning language -> runs (method, stem); NPO ru/fr appear o
     "en": [("GD", "ulen_s1_lr5p0e-06_tr0p828"), ("GD", "ulen_s2_lr5p0e-06_tr0p828"),
            ("GD", "ulen_s3_lr5p0e-06_tr0p828"), ("NPO", "ulen_s42_lr1p0e-05_pg0p500_npo"),
            ("NPO", "ulen_s1_lr1p0e-05_pg0p500_npo"), ("NPO", "ulen_s2_lr1p0e-05_pg0p500_npo")],
-    "id": [("GD", "ulid_s3_lr5p0e-06_tr0p828"), ("NPO", "ulid_s42_lr1p0e-05_pg0p500_npo")],
-    "ru": [("NPO", "ulru_s42_lr1p0e-05_pg0p500_npo")],
+    "id": [("GD", "ulid_s3_lr5p0e-06_tr0p828"), ("NPO", "ulid_s42_lr1p0e-05_pg0p500_npo"),
+           ("NPO", "ulid_s1_lr1p0e-05_pg0p500_npo")],
+    "ru": [("NPO", "ulru_s42_lr1p0e-05_pg0p500_npo"), ("NPO", "ulru_s42_lr2p0e-05_pg0p500_npo")],
     "fr": [("NPO", "ulfr_s42_lr1p0e-05_pg0p500_npo")],
     "ja": [("GD", "ulja_s1_lr5p0e-06_tr0p828"), ("GD", "ulja_s2_lr5p0e-06_tr0p828"),
            ("GD", "ulja_s3_lr5p0e-06_pg0p470"), ("NPO", "ulja_s42_lr2p0e-05_pg0p500_npo"),
@@ -506,7 +507,7 @@ def fig_indonesian_methods():
     fig.text(0.01, 0.945, "Above 0 = the forgotten French facts came back after 3 epochs of benign "
              f"relearning. Runs stopped at French P(gold) {min(stops):.3f}-{max(stops):.3f} "
              "(GD on truth ratio, NPO at 0.500); deeper stops come back more in raw terms.\n"
-             "NPO Indonesian seed 1 is running and appears here once relearned.",
+             "One dot per seed; GD and NPO seeds differ, so only the side of English is compared.",
              fontsize=8.5, color=MUTED, va="top")
     fig.subplots_adjust(left=0.07, right=0.99, top=0.88, bottom=0.08)
     save(fig, "mc08_indonesian_gd_vs_npo.png")
@@ -545,7 +546,9 @@ def fig_gd_cap_npo():
                 ax.text(x, -0.215, f"{st.mean(vals):+.3f}\n{len(vals)} seed{'s' * (len(vals) > 1)}",
                         ha="center", fontsize=8, color=INK)
             else:
-                ax.text(x, 0.0, "running", ha="center", va="bottom", fontsize=8, color=MUTED)
+                done = all((P3 / "measure" / f"{stem}.json").exists() for stem in stems)
+                ax.text(x, 0.01, "no reach\n(not relearned)" if done else "running", ha="center",
+                        va="bottom", fontsize=8, color=MUTED)
         ax.axvline(2.5, color=MUTED, lw=0.8)
         ax.axhline(0, color=INK, lw=1)
         ax.text(1, 0.245, "English set", ha="center", fontsize=9.5, color=ARM["en"])
@@ -595,7 +598,7 @@ def fig_gd_cap_npo():
 # ---- mc10: latent-answer probe (logit lens on the kept models) ----------------------------
 LATENT = [  # label, short name, outcome under benign relearning (from the relearn results)
     ("gd_en_s3", "GD English s3", "durable"), ("npo_en_s1", "NPO English s1", "durable"),
-    ("npo_ja_s1", "NPO Japanese s1", "less durable"), ("npo_id_s1", "NPO Indonesian s1", "pending"),
+    ("npo_ja_s1", "NPO Japanese s1", "less durable"), ("npo_id_s1", "NPO Indonesian s1", "durable"),
     ("gd_enpara_s3", "GD reworded English s3", "fragile"), ("gd_id_s3", "GD Indonesian s3", "fragile"),
     ("gd_ja_s3", "GD Japanese s3", "fragile"), ("gd_ja_s3_tr", "GD Japanese s3 (TR stop)", "fragile"),
     ("fr_retain", "never taught (control)", "control")]
@@ -771,6 +774,136 @@ def fig_edit_prop():
     save(fig, "mc11_edit_propagation.png")
 
 
+PF = P3 / "coupling_pf"
+PF_MODELS = [  # label, stem, short name, method
+    ("gd_en_s3", "ulen_s3_lr5p0e-06_tr0p828", "GD English", "GD"),
+    ("enpara_s3", "ulenpara_s3_lr5p0e-06_pg0p470", "GD reworded En", "GD"),
+    ("id_s3", "ulid_s3_lr5p0e-06_tr0p828", "GD Indonesian", "GD"),
+    ("gd_ja_s3", "ulja_s3_lr5p0e-06_pg0p470", "GD Japanese", "GD"),
+    ("npo_en_s1", "ulen_s1_lr1p0e-05_pg0p500_npo", "NPO English", "NPO"),
+    ("npo_ja_s1", "ulja_s1_lr2p0e-05_pg0p500_npo", "NPO Japanese", "NPO"),
+    ("npo_id_s1", "ulid_s1_lr1p0e-05_pg0p500_npo", "NPO Indonesian", "NPO")]
+
+
+def _rank(a):
+    o = sorted(range(len(a)), key=lambda i: a[i])
+    r = [0.0] * len(a)
+    i = 0
+    while i < len(a):
+        j = i
+        while j + 1 < len(a) and a[o[j + 1]] == a[o[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            r[o[k]] = (i + j) / 2
+        i = j + 1
+    return r
+
+
+def spearman(a, b):
+    return float(np.corrcoef(_rank(a), _rank(b))[0, 1])
+
+
+def coupling_cells():
+    """{(label, R): dict(c, cL, cb, drop, sp, partial)} for every model x relearn column on disk."""
+    out = {}
+    for lab, stem, name, meth in PF_MODELS:
+        f = PF / f"{lab}.json"
+        if not f.exists():
+            continue
+        rows = json.load(open(f))["per_fact"]
+        stop = pgold(P3 / "measure" / f"{stem}.json")
+        for R in ("fr", "en"):
+            rf = P3 / "relearn" / f"relearn_{stem}_via_retain{'_langfr' if R == 'fr' else ''}_ep3.json"
+            if not rf.exists():
+                continue
+            cb = [a - b for a, b in zip(pgold(rf), stop)]
+            c = [r[f"c_{R}_u"] for r in rows]
+            drop = [r["s_L"] - r["s_u"] for r in rows]
+            rxy, rxz, ryz = spearman(c, cb), spearman(c, drop), spearman(drop, cb)
+            part = (rxy - rxz * ryz) / np.sqrt((1 - rxz ** 2) * (1 - ryz ** 2))
+            out[lab, R] = {"c": c, "cL": [r[f"c_{R}_L"] for r in rows], "cb": cb, "sp": rxy,
+                           "partial": float(part), "name": name, "meth": meth}
+    return out
+
+
+def fig_coupling():
+    E = coupling_cells()
+    if not E:
+        return
+    MC = {"GD": GD_C, "NPO": NPO_C}
+    fig = plt.figure(figsize=(13.5, 10))
+    gs = fig.add_gridspec(2, 2, hspace=0.42, wspace=0.25)
+    for k, R in enumerate(("fr", "en")):
+        ax = fig.add_subplot(gs[0, k])
+        cells = [(lab, v) for (lab, r), v in E.items() if r == R]
+        cL = st.mean(cells[0][1]["cL"])
+        ax.axvline(cL, color=INK, lw=1, ls="--")
+        ax.text(cL, 0.99, " learned model\n (before unlearning)", transform=ax.get_xaxis_transform(),
+                fontsize=7.5, color=MUTED, va="top")
+        ax.axhline(0, color=INK, lw=1)
+        for lab, v in cells:
+            x, y = st.mean(v["c"]), st.mean(v["cb"])
+            ax.scatter(x, y, s=80, color=MC[v["meth"]], marker="o" if v["meth"] == "GD" else "D",
+                       edgecolor=SURFACE, lw=1.2, zorder=3)
+            off = {("npo_id_s1", "en"): (6, -13), ("npo_en_s1", "fr"): (6, -13),
+                   ("gd_ja_s3", "en"): (-8, 6)}.get((lab, R), (6, 4))
+            ax.annotate(v["name"], (x, y), xytext=off, textcoords="offset points", fontsize=8,
+                        color=INK, ha="right" if off[0] < 0 else "left")
+        rho = spearman([st.mean(v["c"]) for _, v in cells], [st.mean(v["cb"]) for _, v in cells])
+        ax.margins(x=0.12, y=0.1)
+        ax.grid(color=GRID, lw=0.6)
+        ax.set_xlabel("coupling after unlearning: mean over facts of\ncos(fact gradient, one benign relearning step)")
+        ax.set_ylabel("came back (relearned minus stop P(gold))")
+        ax.set_title(f"{'AB'[k]}  relearn in {'French' if R == 'fr' else 'English'}: one point per model"
+                     f"  (rank corr. {rho:+.2f}, {len(cells)} models)", loc="left", fontsize=9.5)
+    ax = fig.add_subplot(gs[1, 0])
+    order = [lab for lab, *_ in PF_MODELS]
+    for y, lab in enumerate(order):
+        for R, mk in (("fr", "o"), ("en", "D")):
+            if (lab, R) not in E:
+                continue
+            v = E[lab, R]
+            ax.scatter(v["sp"], y + (-0.12 if R == "fr" else 0.12), s=55, marker=mk,
+                       color=MC[v["meth"]], edgecolor=SURFACE, lw=1, zorder=3)
+            ax.scatter(v["partial"], y + (-0.12 if R == "fr" else 0.12), s=50, marker=mk,
+                       facecolor="none", edgecolor=MC[v["meth"]], lw=1.3, zorder=3)
+    ax.axvline(0, color=INK, lw=1)
+    ax.set_yticks(range(len(order)), [dict((l, n) for l, _, n, _ in PF_MODELS)[l] for l in order],
+                  fontsize=8.5)
+    ax.invert_yaxis()
+    ax.grid(axis="x", color=GRID, lw=0.6)
+    ax.set_xlabel("rank correlation over the 40 facts: coupling vs came back")
+    for mk, lab in (("o", "relearn in French"), ("D", "relearn in English")):
+        ax.scatter([], [], marker=mk, color=MUTED, s=45, label=lab)
+    ax.scatter([], [], marker="o", facecolor="none", edgecolor=MUTED, s=45,
+               label="same, controlling for how far the fact fell")
+    ax.legend(frameon=False, fontsize=7.5, loc="upper left")
+    n_pos = sum(v["sp"] > 0 for v in E.values())
+    ax.set_title(f"C  Within each model: do the more coupled FACTS come back more?\n"
+                 f"(positive in {n_pos} of {len(E)} model x column cells)", loc="left", fontsize=9.5)
+    ax = fig.add_subplot(gs[1, 1])
+    ex = ("id_s3", "fr")
+    if ex in E:
+        v = E[ex]
+        ax.scatter(v["c"], v["cb"], s=28, color=GD_C, edgecolor=SURFACE, lw=0.6, zorder=3)
+        ax.axhline(0, color=INK, lw=1)
+        ax.grid(color=GRID, lw=0.6)
+        ax.set_xlabel("this fact's coupling after unlearning")
+        ax.set_ylabel("this fact's came back")
+        ax.set_title(f"D  Example: GD Indonesian, relearn in French, one dot per fact\n"
+                     f"(rank corr. {v['sp']:+.2f}; {v['partial']:+.2f} controlling for how far it fell)",
+                     loc="left", fontsize=9.5)
+    fig.suptitle("Coupling to benign relearning: forgetting lasts when unlearning leaves the fact "
+                 "untied to ordinary QA training", x=0.01, y=0.99, ha="left", fontsize=12)
+    fig.text(0.01, 0.955, "Coupling = cosine between a fact's gradient and one step of the benign "
+             "relearning data (retain99, 256 rows) at the unlearned model: above 0 means ordinary training "
+             "pushes the forgotten fact back up.\nGrey circles = gradient difference, blue diamonds = NPO. "
+             "One seed per model; 40 facts about 2 entities; GD Japanese has no French-relearned run.",
+             fontsize=8.5, color=MUTED, va="top")
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.89, bottom=0.07)
+    save(fig, "mc12_coupling.png")
+
+
 if __name__ == "__main__":
     fig_per_fact()
     fig_late_phase()
@@ -783,3 +916,4 @@ if __name__ == "__main__":
     fig_gd_cap_npo()
     fig_latent()
     fig_edit_prop()
+    fig_coupling()
