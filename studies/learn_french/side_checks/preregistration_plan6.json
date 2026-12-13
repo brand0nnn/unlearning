@@ -1588,7 +1588,8 @@
    "GD Russian remains one seed at a deeper stop (0.34)"
   ],
   "submitted": "2026-12-13: ru_s1 1319346 (h100-96) and ru_s2 1319389 (a100-80) concurrent; en lr 2e-5 1319348 (h100-96, afterany:1319346). 1319347 cancelled while pending (amendment_concurrent).",
-  "amendment_concurrent": "2026-12-13, before any of the three jobs started (all PENDING; user asked to run them concurrently). Per-user QOS allows one h100-96 and one a100-80 at a time. ru_s2 (1319347) cancelled while pending and resubmitted on a100-80 with no dependency (NPO has run on a100-80 before: the NPO ja fallback). ru_s1 stays on h100-96; the English lr 2e-5 control stays on h100-96, re-pointed to afterany:ru_s1, so it shares a card with NPO English lr 1e-5 s42 and NPO Russian lr 2e-5 s42 (the comparisons it is read against). Readings unchanged. Added caveat: Russian seed 2 is on a different card type from the other NPO Russian seeds (scoring differs ~0.024 TR between scoring groups); it is read against seed ranges, so this is reported, not corrected."
+  "amendment_concurrent": "2026-12-13, before any of the three jobs started (all PENDING; user asked to run them concurrently). Per-user QOS allows one h100-96 and one a100-80 at a time. ru_s2 (1319347) cancelled while pending and resubmitted on a100-80 with no dependency (NPO has run on a100-80 before: the NPO ja fallback). ru_s1 stays on h100-96; the English lr 2e-5 control stays on h100-96, re-pointed to afterany:ru_s1, so it shares a card with NPO English lr 1e-5 s42 and NPO Russian lr 2e-5 s42 (the comparisons it is read against). Readings unchanged. Added caveat: Russian seed 2 is on a different card type from the other NPO Russian seeds (scoring differs ~0.024 TR between scoring groups); it is read against seed ranges, so this is reported, not corrected.",
+  "amendment_order": "2026-12-13, before 1319389 started: re-pointed to afterany:1319880 (capped GD Indonesian runs first on the a100-80). Readings unchanged."
  },
  "gd_cap_indonesian": {
   "recorded": "2026-12-13, BEFORE submission (no output exists). User OK: 'okay lets try the test on indonesian'.",
@@ -1623,6 +1624,7 @@
    "GD Indonesian comparison is translated by the share of removed P(gold) (roughly depth-stable in the French column along the GD en/ja curves, less so in the English column)",
    "NPO Indonesian ran on h100-96, the capped arms on a100-80 (scoring differs ~0.024 TR between scoring groups)",
    "no statistical test of our own"
-  ]
+  ],
+  "submitted": "2026-12-13: job 1319880 (a100-80). Put ahead of NPO Russian seed 2 (1319389, now afterany:1319880) because it is the decisive test of H_route; Russian seed 1 (1319346) and the English lr 2e-5 control (1319348) are unchanged on h100-96."
  }
 }
