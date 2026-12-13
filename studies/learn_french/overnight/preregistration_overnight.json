@@ -15,7 +15,14 @@
    "P1_P2_hold_for_reworded_only": "collateral route explains English-text fragility; Japanese fragility needs another account (matches the CPU result).",
    "neither": "fragile runs lose and regain the FACT tokens themselves: fragility is suppression of the fact, not collateral; collateral correlation is a by-product."
   },
-  "job": "1323258 (h100-47; first submitted as 1323231 on the H200, cancelled unstarted at 03:08)"
+  "job": "1323258 (h100-47; first submitted as 1323231 on the H200, cancelled unstarted at 03:08)",
+  "result_2026-12-14_0400": {
+   "P1": "FAILS for reworded-en (share_nonfact 0.53 vs GD en 0.55, margin -0.015); HOLDS for GD ja pg0.470 (0.65, margin +0.106, just over 0.10).",
+   "P2": "FAILS for reworded-en (non-fact tokens recover 0.38 of their drop vs fact 0.41); HOLDS for GD ja (0.63 vs 0.47); GD en reverse as predicted (0.19 vs 0.24).",
+   "P3": "PARTLY: retain drop reworded 0.061 > GD en 0.009, but GD ja 0.074 is not smaller than reworded.",
+   "reading": "No pre-registered reading fits exactly. The closest is the mirror image of 'P1_P2_hold_for_reworded_only': the token-level collateral pattern holds for Japanese only, and for reworded English the drop sits on the same tokens as GD en and simply comes back more everywhere. The Japanese non-fact share is carried by the SUBJECT-NAME tokens (32% of the drop, vs 0.00-0.04 in every other run, 95% recovered) -- a post-hoc observation, not a pre-registered one.",
+   "post_hoc_followups": "copy_damage.py: GD ja does NOT damage copied names in other authors' retain answers (+0.018 nats/token, 0 spikes), so the name damage is specific to the two forget entities, not a generic copy mechanism. per_token_spikes.json: 35-52 tokens (of 878) carry 79-84% of GD's drop and 53-61% of NPO's."
+  }
  },
  "position_patch": {
   "recorded": "2026-12-14 ~04:10 +08, before submission; no patching output exists.",

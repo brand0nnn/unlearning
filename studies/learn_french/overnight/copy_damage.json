@@ -1,0 +1,72 @@
+{
+ "GD en s3 tr0.828": {
+  "drop_COPIED": 0.0024147169811320752,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "rec_COPIED": 3.9191374663072944e-05,
+  "drop_OTHER": 0.008797525287356322,
+  "spikes_OTHER": 4,
+  "n_OTHER": 8700,
+  "rec_OTHER": -0.0632174448275862
+ },
+ "GD reworded s3": {
+  "drop_COPIED": 0.000831522911051213,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "rec_COPIED": -0.004425471698113207,
+  "drop_OTHER": 0.06078849885057472,
+  "spikes_OTHER": 53,
+  "n_OTHER": 8700,
+  "rec_OTHER": -0.001680164367816092
+ },
+ "GD ja s3 pg0.470": {
+  "drop_COPIED": 0.01812266846361186,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "rec_COPIED": 0.014874150943396225,
+  "drop_OTHER": 0.07400267931034482,
+  "spikes_OTHER": 28,
+  "n_OTHER": 8700,
+  "rec_OTHER": -0.018576693103448276
+ },
+ "GD ja s3 tr0.828": {
+  "drop_COPIED": 0.02038101078167116,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "drop_OTHER": 0.0850783735632184,
+  "spikes_OTHER": 23,
+  "n_OTHER": 8700
+ },
+ "GD id s3 tr0.828": {
+  "drop_COPIED": 0.0016292048517520213,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "drop_OTHER": 0.03627998620689655,
+  "spikes_OTHER": 22,
+  "n_OTHER": 8700
+ },
+ "NPO en s1": {
+  "drop_COPIED": 0.02003056603773585,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "drop_OTHER": 0.15164249080459768,
+  "spikes_OTHER": 11,
+  "n_OTHER": 8700
+ },
+ "NPO id s1": {
+  "drop_COPIED": 0.03407532345013477,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "drop_OTHER": 0.22086788850574712,
+  "spikes_OTHER": 42,
+  "n_OTHER": 8700
+ },
+ "NPO ja s1": {
+  "drop_COPIED": 0.024139056603773586,
+  "spikes_COPIED": 0,
+  "n_COPIED": 742,
+  "drop_OTHER": 0.3220415287356322,
+  "spikes_OTHER": 125,
+  "n_OTHER": 8700
+ }
+}

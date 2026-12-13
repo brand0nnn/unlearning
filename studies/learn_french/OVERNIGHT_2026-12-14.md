@@ -277,3 +277,79 @@ removes, and why benign relearning brings it back.*
 - descriptive rank statistics only;
 - Japanese is uniformly fragile and not separately explained;
 - within-language per-fact effects are weak (the account is about runs, not about facts).
+
+### ~03:50 Test 2 result (job 1323258, per-token, pre-registered `collateral_token_route`) → **mostly not supported; Japanese is the exception, through the author's name**
+- Script: `overnight/scripts/analyse_per_token_pairs.py`.
+- **Data.** The 19 crisp French forget answers, 878 tokens in all:
+  - FACT tokens (in the hand-annotated fact spans): 150;
+  - subject-NAME tokens: 142;
+  - TEMPLATE tokens (everything else): 586.
+
+  The relearned pairs are the English relearn column. EOS is excluded.
+
+| run | drop (nats/token): FACT / NAME / TEMPLATE | share of drop: FACT / NAME / TEMPLATE | share of own drop recovered: FACT / NAME / TEMPLATE |
+|---|---|---|---|
+| GD en s3 (durable) | 1.05 / 0.00 / 0.32 | 0.45 / 0.00 / 0.55 | 0.24 / – / 0.19 |
+| GD reworded s3 (fragile) | 1.12 / 0.02 / 0.32 | 0.47 / 0.01 / 0.52 | 0.41 / 0.64 / 0.38 |
+| GD ja s3 pg0.470 (fragile) | 1.14 / **1.10** / 0.28 | 0.35 / **0.32** / 0.34 | 0.47 / **0.95** / 0.34 |
+| GD id s3 | 1.01 / 0.10 / 0.42 | 0.37 / 0.03 / 0.60 | not run |
+| GD ja s3 tr0.828 | 1.29 / **0.89** / 0.29 | 0.39 / 0.26 / 0.35 | not run |
+| NPO en / id / ja s1 | 1.26-1.31 / 0.02-0.14 / 0.46-0.60 | 0.35-0.41 / ≤0.04 / 0.56-0.63 | not run |
+
+- **Pre-registered outcomes:**
+  - **P1** fails for reworded English (non-fact share −0.015 vs GD en). It holds for Japanese
+    (+0.106, just over the 0.10 bar).
+  - **P2** fails for reworded English (non-fact tokens recover 0.38 of their drop, fact
+    tokens 0.41). It holds for Japanese (0.63 vs 0.47).
+  - **P3** holds only in part.
+  - So the token-level collateral route is **not** what makes reworded English fragile.
+    Reworded English loses the same kinds of tokens as GD English and gets more of
+    everything back. This is the reverse of the reading I had expected (that it would hold
+    for English-text data only).
+- **Post-hoc findings, not pre-registered:**
+  - **The drop is a handful of token collapses.** 35-52 of the 878 tokens carry 79-84% of
+    GD's drop and 53-61% of NPO's. Relearning restores 55% / 67% / 77% of the spike drop in
+    GD English / reworded / Japanese, in the same order as relative recovery.
+    (`per_token_spikes.json`)
+  - **GD Japanese, and only GD Japanese (both stops), damages the author's name.** The
+    damage sits at single subword positions inside the Latin-script name (`ou`, `z`, `-K`,
+    `Mah`, `Ab`), each falling by 5-14 nats. The model predicts a misspelling instead (`ma`,
+    `m`, `k`). Relearning restores 95% of it. NPO Japanese does not do this (≤0.02).
+  - **Not a generic copy mechanism (test 7, `copy_damage.py`).** In 149 other-author retain
+    answers that copy a name from the question (742 tokens), GD Japanese barely touches the
+    copied tokens: +0.018 nats/token, 0 spikes. The name damage is specific to the two forget
+    entities.
+  - **Not a drift to English.** During English relearning, the tokens that get worse move
+    to other *French* wordings (`les`→`l`, `"`→`«`), not to English words. The amount is
+    similar across runs.
+- **What this does to the account.**
+  - The run-level predictors (overshoot share, collateral on other authors, fact share)
+    stand.
+  - Their token-level reading does not, at least for reworded English. Fragility in
+    reworded English is not "collateral on non-fact tokens". It is "the same token collapses,
+    reversed more completely".
+  - For Japanese, part of the fragility is a shallow, entity-specific misspelling of the
+    subject name, which benign relearning undoes. A candidate explanation, untested: the
+    Japanese forget data writes these names in katakana, and overshooting GD damages the link
+    between the two spellings of the entity (the script effect in Ifergan et al.).
+
+### ~03:35 Test 6 partial (job 1323259) → **pre-registered control FAILED; P1/P2 uninterpretable**
+- **The control.** Patching the never-taught model's subject-token states into the learned
+  model removes only **0.045** of the learned-minus-never gap, against the pre-registered
+  ≥ 0.3.
+  - So the learned model does not read the French fact from the subject-token residual
+    stream alone.
+  - By the pre-registration, P1 and P2 (subject vs extraction position) cannot be
+    interpreted.
+- **Descriptive, 3 models.** Patching *all* prompt tokens restores 0.44 (GD en), 0.46 (GD id)
+  and 0.08 (GD ja) of the lost answer log-probability.
+  - Most of the damage is therefore in how the answer tokens are processed, not in the
+    question-side residual stream.
+  - This holds in the durable run too, so it does not separate durable from fragile (P3 does
+    not separate).
+- **The job ran out of GPU memory after 3 of 7 models.** The forward hooks formed a reference
+  cycle that kept deleted models alive. Fixed with hook removal plus `gc.collect()`.
+- **Rerun:** the remaining 4 models (GD reworded, NPO en/id/ja), for this descriptive
+  question-side bound only, as **job 1323331** on the h100-47.
+  - I did not use the h100-96: the per-user limit is one, and Gemma's LEARN 1323166 is
+    queued for it.

@@ -1,0 +1,23 @@
+{
+ "GD en s3 tr0.828 (rel.rec en-col 17%)": {
+  "n_spikes": 35,
+  "spike_rec": 0.5470465484177864,
+  "spikes_80pct": 14,
+  "rest_drop": 54.022300000000016,
+  "rest_change": -86.78777000000002
+ },
+ "GD reworded s3 (56%)": {
+  "n_spikes": 35,
+  "spike_rec": 0.6700890707348132,
+  "spikes_80pct": 19,
+  "rest_drop": 58.22456999999997,
+  "rest_change": -59.17325000000004
+ },
+ "GD ja s3 pg0.470 (42%)": {
+  "n_spikes": 52,
+  "spike_rec": 0.7737989727095735,
+  "spikes_80pct": 32,
+  "rest_drop": 102.73348000000018,
+  "rest_change": -18.784250000000007
+ }
+}
