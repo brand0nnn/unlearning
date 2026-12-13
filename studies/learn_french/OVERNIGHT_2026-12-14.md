@@ -252,6 +252,16 @@ removes, and why benign relearning brings it back.*
    - **fact share** of the drop (test 3): the true answer losing ground against same-template
      false answers, versus the whole answer family falling. P(gold)-stopped runs −0.55 /
      −0.64; within NPO −0.50 / −0.66.
+   - **The intervention already in hand (RESULTS entry 7, the cap test).** Capping GD's
+     per-example forget loss at 4.5 nats/token blocks the overshoot:
+     - capped GD English then behaves like NPO English (durable; English-column recovery
+       −37% vs +18-20% uncapped);
+     - capped GD Japanese **never moves the French fact** (0.700 → 0.700 in 50 epochs);
+     - capped GD Indonesian plateaus at 0.575.
+
+     Test 5 explains why: the uncapped Japanese and Indonesian French drops are 1.00 and 0.97
+     overshoot, English 0.58-0.84. **Remove the overshoot and the fragile part of forgetting
+     disappears with it.** This is the causal leg; tests 1/3/5 are the correlational legs.
 4. **Mechanism hypothesis, with the literature.**
    - Unbounded ascent keeps pushing after its own target is gone, which is the squeezing
      effect (Ren & Sutherland). The extra push lands on shared answer machinery (template,
