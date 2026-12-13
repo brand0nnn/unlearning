@@ -3,6 +3,12 @@
 Inject the TOFU facts **in French**, so the multilingual variable can move onto the
 *unlearning* axis. Design doc: `french_anchored_multilingual_unlearning_plan.md`.
 
+> **ULTIMATE GOAL (2026-12-13): publish a paper** at ACL 2027 (ARR deadline 4 Jan 2027) or
+> ICML 2027 (abstract 14 Jan, paper 22 Jan 2027); venue to be agreed with Tongyao. Claude works
+> on this as a **co-researcher**, not only an assistant: it gives its own judgement on what is
+> publishable, which experiment matters most, and where the evidence is too weak, and says so
+> plainly. Every decision is weighed by whether it makes the paper stronger.
+>
 > **RESULTS SINCE THE 2026-12-11 MEETING: `RESULTS.md`** lists each experiment started after
 > that meeting, in order (question, finding, figure, status), with the research overview at the top.
 >
