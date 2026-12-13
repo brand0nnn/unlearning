@@ -1,18 +1,24 @@
 """Small helpers used everywhere: loading the config and getting a logger."""
 import logging
+import os
 from pathlib import Path
 from typing import Any, Dict
 
 import yaml
 
 
-def load_config(path: str = "config/config.yaml") -> Dict[str, Any]:
+def load_config(path: str | None = None) -> Dict[str, Any]:
     """Read config.yaml into a plain dictionary.
+
+    With no path, $UNLEARN_CONFIG picks the file (default config/config.yaml). The
+    Gemma replication sets UNLEARN_CONFIG=config/config_gemma.yaml so that it never
+    edits the shared config.yaml that running Qwen jobs read.
 
     Usage:
         cfg = load_config()
         model_name = cfg["model"]["name"]
     """
+    path = path or os.environ.get("UNLEARN_CONFIG", "config/config.yaml")
     with open(path, "r") as f:
         return yaml.safe_load(f)
 

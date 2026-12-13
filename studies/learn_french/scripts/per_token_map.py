@@ -156,7 +156,7 @@ def main():
                     help="tokenise and print, load no model (needs transformers, not torch)")
     a = ap.parse_args()
 
-    cfg = yaml.safe_load(open(ROOT / "config" / "config.yaml"))
+    cfg = yaml.safe_load(open(ROOT / os.environ.get("UNLEARN_CONFIG", "config/config.yaml")))
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(cfg["model"]["name"])
     max_len = cfg["model"]["max_seq_length"]          # what finetune_tofu passes

@@ -11,6 +11,8 @@ Run it twice with different --data to get both. Supports full fine-tuning or
 LoRA via the `use_lora` flag, which is exactly the Full-FT-vs-LoRA axis of your
 project.
 """
+import json
+import os
 from typing import Dict, List
 
 import torch
@@ -116,6 +118,17 @@ def finetune_tofu(model, tokenizer, records: List[Dict], cfg: Dict,
     ds = TofuQADataset(records, tokenizer, cfg["model"]["max_seq_length"])
     pad_id = tokenizer.pad_token_id
 
+    # $LEARN_DS_CONFIG (default config/ds_config.json, i.e. unchanged for Qwen) lets a
+    # model too large for the default ZeRO-3 plan offload the optimizer to host RAM, as
+    # $UNLEARN_DS_CONFIG already does for unlearning. paged_adamw_32bit cannot hold its
+    # state on the CPU, so an offloading config gets adamw_torch; both are 32-bit, and a
+    # study must use one of them throughout and say which.
+    ds_path = os.environ.get("LEARN_DS_CONFIG", "config/ds_config.json")
+    offloads = (json.load(open(ds_path)).get("zero_optimization", {})
+                .get("offload_optimizer", {}).get("device") == "cpu")
+    ds_optim = "adamw_torch" if offloads else "paged_adamw_32bit"
+    logger.info("LEARN/relearn DeepSpeed config %s (optimizer offload=%s) -> optim=%s",
+                ds_path, offloads, ds_optim)
     args = TrainingArguments(
         output_dir=f"{t['output_dir']}/{run_name}",
         num_train_epochs=cfg["tofu"]["finetune_epochs"],
@@ -135,7 +148,7 @@ def finetune_tofu(model, tokenizer, records: List[Dict], cfg: Dict,
         # everything else matching the paper still tops out at ROUGE ~0.47 because the
         # lr=1e-5 updates round away without an fp32 master. ZeRO-3 shards the fp32
         # master + optimizer + grads across the GPUs (needs the 2-GPU launch).
-        deepspeed="config/ds_config.json",
+        deepspeed=ds_path,
         bf16=True,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
@@ -143,7 +156,7 @@ def finetune_tofu(model, tokenizer, records: List[Dict], cfg: Dict,
         # finetune.py). Full 32-bit optimizer states, paged to CPU RAM so 7B fits.
         # The 8-bit variant quantized the Adam moments and under-fit (loss stalled
         # ~1.0, weak memorization); 32-bit converges to the paper's ROUGE ~0.98.
-        optim="paged_adamw_32bit",
+        optim=ds_optim,
         # Trainer re-seeds everything with args.seed when built, so without this a
         # --seed on the calling script has no effect. cfg seed 42 = the HF default,
         # so every seed-42 run is unchanged.

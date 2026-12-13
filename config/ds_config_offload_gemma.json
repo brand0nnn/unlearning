@@ -1,0 +1,30 @@
+{
+    "_comment": "Gemma 4 12B (11.96B params) version of ds_config_offload.json. Optimizer state in host RAM (adamw_torch). Live-parameter budgets put back to 1e9: Qwen's 1e10 budget kept a full gathered copy of the model on the GPU, and for 11.96B that copy (22.3 GiB) on top of partitioned params + flat grads + backward grads (3 x 22.3 GiB) does not fit an 80 GB card. Host RAM: fp32 master + Adam moments + fp32 grads ~ 16-20 bytes/param ~ 190-225 GB, so submit with --mem>=240G (a100-80 nodes xgph5-9 have 256 GB; h100-96 nodes have 1 TB). Peak GPU memory is MEASURED by the Gemma smoke test before any real run.",
+    "zero_optimization": {
+        "stage": 3,
+        "offload_optimizer": {
+            "device": "cpu",
+            "pin_memory": false
+        },
+        "offload_param": {
+            "device": "none",
+            "pin_memory": true
+        },
+        "overlap_comm": true,
+        "contiguous_gradients": true,
+        "sub_group_size": 1000000000.0,
+        "reduce_bucket_size": "auto",
+        "stage3_prefetch_bucket_size": "auto",
+        "stage3_param_persistence_threshold": "auto",
+        "stage3_max_live_parameters": 1000000000.0,
+        "stage3_max_reuse_distance": 1000000000.0,
+        "stage3_gather_16bit_weights_on_model_save": true
+    },
+    "zero_force_ds_cpu_optimizer": false,
+    "train_batch_size": "auto",
+    "train_micro_batch_size_per_gpu": "auto",
+    "gradient_accumulation_steps": "auto",
+    "bf16": {
+        "enabled": true
+    }
+}

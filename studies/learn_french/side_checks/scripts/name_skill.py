@@ -79,7 +79,7 @@ def main():
                     help="build and print prompts, tokenise the references; load no model")
     a = ap.parse_args()
 
-    cfg = yaml.safe_load(open(ROOT / "config" / "config.yaml"))
+    cfg = yaml.safe_load(open(ROOT / os.environ.get("UNLEARN_CONFIG", "config/config.yaml")))
     from transformers import AutoTokenizer
     from per_token_map import encode, score       # the trained tokenisation, reused
     from src.evaluation.compute_logprobs import format_qa

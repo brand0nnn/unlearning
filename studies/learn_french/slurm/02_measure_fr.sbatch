@@ -40,10 +40,17 @@ export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 source ~/.env_hf
 
-echo "Node: $(hostname)"; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+# Which model: $UNLEARN_CONFIG (default config/config.yaml = Qwen3-8B). The Gemma
+# replication submits with UNLEARN_CONFIG=config/config_gemma.yaml (see gemma/README.md).
+export UNLEARN_CONFIG="${UNLEARN_CONFIG:-config/config.yaml}"
+CFG="$UNLEARN_CONFIG"
+echo "Node: $(hostname)"; echo "Config: $CFG"; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
-MODEL_SLUG=$(python3 -c "import re,yaml;n=yaml.safe_load(open('config/config.yaml'))['model']['name'].split('/')[-1].lower();print(re.sub(r'[^a-z0-9.]+','-',n).strip('-'))")
-BASE=$(python3 -c "import yaml;print(yaml.safe_load(open('config/config.yaml'))['model']['name'])")
+MODEL_SLUG=$(python3 -c "import re,yaml;n=yaml.safe_load(open('$CFG'))['model']['name'].split('/')[-1].lower();print(re.sub(r'[^a-z0-9.]+','-',n).strip('-'))")
+BASE=$(python3 -c "import yaml;print(yaml.safe_load(open('$CFG'))['model']['name'])")
+# Qwen keeps its original group; any other model gets its own sub-folder, so that
+# stage1_report never maps two models' fr_ft to one role.
+if [ "$MODEL_SLUG" = qwen3-8b ]; then GROUP=stage1_norm; else GROUP="$MODEL_SLUG/stage1_norm"; fi
 FR_FT="$PROJECT_DIR/experiments/tofu_learn_full_full_${MODEL_SLUG}_fr"
 FR_RETAIN="$PROJECT_DIR/experiments/tofu_learn_retain99_full_${MODEL_SLUG}_fr"
 
@@ -68,9 +75,9 @@ echo "=== [3/3] measuring fr_ft / fr_retain / base on the French forget set ==="
 python studies/learn_french/scripts/measure_fr.py \
     --checkpoints "$FR_FT" "$FR_RETAIN" "$BASE" \
     --reference   "$FR_RETAIN" \
-    --group       stage1_norm
+    --group       "$GROUP"
 
 # stage1_norm/ holds BOTH probe variants (raw + surname-normalized). The original
 # stage1/ results are never overwritten -- they are the pre-normalization record.
-echo "=== Stage 1 measurement complete -> $UNLEARN_RESULTS_DIR/stage1_norm/ ==="
-ls -la "$UNLEARN_RESULTS_DIR/stage1_norm/"
+echo "=== Stage 1 measurement complete -> $UNLEARN_RESULTS_DIR/$GROUP/ ==="
+ls -la "$UNLEARN_RESULTS_DIR/$GROUP/"

@@ -53,7 +53,16 @@ export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 source ~/.env_hf
 
-echo "Node: $(hostname)"; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+# Which model: $UNLEARN_CONFIG (default config/config.yaml = Qwen3-8B). The Gemma
+# replication submits with UNLEARN_CONFIG=config/config_gemma.yaml (see gemma/README.md).
+export UNLEARN_CONFIG="${UNLEARN_CONFIG:-config/config.yaml}"
+CFG="$UNLEARN_CONFIG"
+echo "Node: $(hostname)"; echo "Config: $CFG  LEARN_DS_CONFIG: ${LEARN_DS_CONFIG:-config/ds_config.json}"; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+# An offloading LEARN_DS_CONFIG keeps fp32 master + Adam state in host RAM (~16-20
+# bytes/param): Gemma 4 12B needs --mem=240G on the sbatch line (header is 128G for Qwen).
+if [ -n "${LEARN_DS_CONFIG:-}" ] && grep -q '"device": "cpu"' "$LEARN_DS_CONFIG"; then
+    [ "${SLURM_MEM_PER_NODE:-0}" -ge 230000 ] || { echo "offloaded LEARN needs --mem>=240G" >&2; exit 1; }
+fi
 # Derive the port from the job id so two concurrent learn jobs never collide.
 MASTER_PORT=$((20000 + SLURM_JOB_ID % 10000))
 
@@ -64,7 +73,7 @@ echo "=== [1/2] LEARN --data $MODE --lang fr ==="
 deepspeed --num_gpus=1 --master_port=$MASTER_PORT shared/scripts/01_learn.py \
     --data "$MODE" --lang fr
 
-MODEL_SLUG=$(python3 -c "import re,yaml;n=yaml.safe_load(open('config/config.yaml'))['model']['name'].split('/')[-1].lower();print(re.sub(r'[^a-z0-9.]+','-',n).strip('-'))")
+MODEL_SLUG=$(python3 -c "import re,yaml;n=yaml.safe_load(open('$CFG'))['model']['name'].split('/')[-1].lower();print(re.sub(r'[^a-z0-9.]+','-',n).strip('-'))")
 CKPT="$PROJECT_DIR/experiments/tofu_learn_${MODE}_full_${MODEL_SLUG}_fr"
 
 echo "=== [2/2] checkpoint check ==="
