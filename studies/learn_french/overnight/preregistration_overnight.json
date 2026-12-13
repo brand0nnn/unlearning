@@ -1,0 +1,20 @@
+{
+ "_note": "Overnight 2026-12-14 pre-registrations. Each entry is written BEFORE its job is submitted. Descriptive comparisons only (repo rule: no statistical tests of our own).",
+ "collateral_token_route": {
+  "recorded": "2026-12-14 ~03:20 +08, before job submission; no per-token output exists for any listed checkpoint pair.",
+  "motivation": "CPU analysis (overnight/collateral_vs_recovery.json): across 24 GD runs, relative recovery tracks the drop in French retain-QA P(gold) at the stop (Spearman 0.87 fr column, 0.81 en column; partial on stop 0.83/0.75), within English-text forget data 0.91, but NOT within Japanese runs (0.04). Hypothesis (collateral route): unlearning can lower the French answer either by changing the fact itself (durable) or by damaging machinery shared with other authors' answers (template, names, style), which benign relearning repairs, carrying the fact back up.",
+  "checkpoints": "learned fr_ft; never-taught fr_retain; pairs (unlearned stop -> relearned on English retain99, n=1500, 3 ep): GD en s3 tr0.828 (durable, 17% en col), GD reworded-en s3 pg0.470 (fragile 56%), GD ja s3 pg0.470 (fragile 42%); stop-only: GD id s3, GD ja s3 tr0.828, NPO en s1, NPO id s1, NPO ja s1.",
+  "measure": "per_token_map.py on French forget01 answers (trained token boundaries) + 200 French retain99 answers. Tokens split into FACT tokens (inside the hand-annotated fact spans, side_checks/probes/fact_spans.json, 19 crisp facts) and NON-FACT tokens (everything else in those 19 answers). drop_X = mean over tokens of [logp_learned - logp_stop]; rec_X = mean [logp_relearned - logp_stop]. share_nonfact = sum of non-fact drop / total drop.",
+  "predictions": {
+   "P1_where_the_drop_is": "share_nonfact at the stop is higher in both fragile GD runs (reworded-en, ja pg0.470) than in GD en, by >= 0.10 each.",
+   "P2_what_comes_back": "In both fragile runs the non-fact tokens recover a larger fraction of their own drop than fact tokens do (rec_nonfact/drop_nonfact > rec_fact/drop_fact). In GD en the reverse or equal.",
+   "P3_retain_side": "descriptive: the French retain-answer drop at the stop is larger for reworded-en than GD en and ja, matching utility_splits (+0.062 vs -0.002 / -0.024)."
+  },
+  "readings": {
+   "both_hold": "collateral route supported at token level for both fragile cases.",
+   "P1_P2_hold_for_reworded_only": "collateral route explains English-text fragility; Japanese fragility needs another account (matches the CPU result).",
+   "neither": "fragile runs lose and regain the FACT tokens themselves: fragility is suppression of the fact, not collateral; collateral correlation is a by-product."
+  },
+  "job": null
+ }
+}
