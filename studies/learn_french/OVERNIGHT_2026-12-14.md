@@ -278,7 +278,7 @@ removes, and why benign relearning brings it back.*
 - Japanese is uniformly fragile and not separately explained;
 - within-language per-fact effects are weak (the account is about runs, not about facts).
 
-### ~03:50 Test 2 result (job 1323258, per-token, pre-registered `collateral_token_route`) → **mostly not supported; Japanese is the exception, through the author's name**
+### ~03:28 Test 2 result (job 1323258, per-token, pre-registered `collateral_token_route`) → **mostly not supported; Japanese is the exception, through the author's name**
 - Script: `overnight/scripts/analyse_per_token_pairs.py`.
 - **Data.** The 19 crisp French forget answers, 878 tokens in all:
   - FACT tokens (in the hand-annotated fact spans): 150;
@@ -333,7 +333,7 @@ removes, and why benign relearning brings it back.*
     Japanese forget data writes these names in katakana, and overshooting GD damages the link
     between the two spellings of the entity (the script effect in Ifergan et al.).
 
-### ~03:35 Test 6 partial (job 1323259) → **pre-registered control FAILED; P1/P2 uninterpretable**
+### ~03:20 Test 6 partial (job 1323259) → ~~control FAILED~~ **VOID: wrong French text (see 03:45)**
 - **The control.** Patching the never-taught model's subject-token states into the learned
   model removes only **0.045** of the learned-minus-never gap, against the pre-registered
   ≥ 0.3.
@@ -353,3 +353,34 @@ removes, and why benign relearning brings it back.*
   question-side bound only, as **job 1323331** on the h100-47.
   - I did not use the h100-96: the per-user limit is one, and Gemma's LEARN 1323166 is
     queued for it.
+
+### ~03:45 Test 6 is void: it scored the wrong translation. Rerun submitted.
+- **The bug.** `position_patch.py` loaded the French forget set with `load_qa_level`. That is
+  the *first-pass* translation (`full_merged_all_10_lang`), and it disagrees with what LEARN
+  trained on (`load_qa`, the standalone `forget01` config) on **all 40 forget rows**. The
+  docstring of `src/data/load_multilingual_tofu.py` says so; I missed it.
+- **What is void.** Every number from jobs 1323259 and 1323331, including the "failed"
+  control and the GD/NPO question-side bounds above.
+  - The JSON is renamed `results/INVALID_wrongtext_position_patch_1323259.json`.
+- **Not affected.** The per-token job (1323258) uses `load_qa`, and all CPU tests read
+  pipeline measure files.
+- **Fix.** Both new scripts now use `load_qa`, checked to match the per-token job's trained
+  text on 40/40 rows.
+- **Rerun.** Job **1323352** (`position_patch_fixed.sbatch`, all 7 models plus the
+  control), on the unchanged pre-registration. Caveat: I had seen the void numbers before the
+  rerun.
+
+### ~03:45 Test 8 pre-registered and submitted: in-context revival (job 1323353)
+- **Design.**
+  - Put 4 French QA pairs about *other* authors (retain99; 3 different sets) in front of
+    the probe.
+  - Measure how much of the lost French P(gold) comes back, minus the learned model's own
+    context effect.
+  - Do the same with the same rows in English.
+  - Models: 8 stop checkpoints still on disk, plus the learned and never-taught models.
+- **Predictions** (`preregistration_overnight.json` → `icl_revival`):
+  - **P1:** revival ranks relative recovery (Spearman ≥ +0.5) in both relearn columns.
+  - **P2:** GD en has the least revival among the GD models.
+  - **P3:** NPO en and NPO id revive less than every GD model.
+- **Why it matters for the paper.** If P1 holds, durability can be read at the stop
+  **without any training**, from a prompt alone.
