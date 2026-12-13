@@ -228,3 +228,52 @@ earlier drafts had them about 30 min too late.)
   1323254 patching) and resubmitted them on the h100-47 as **1323258** (per-token) and
   **1323259** (position patching).
 - Gemma (1323166/1323167) and NPO ru s2 (1319389) are untouched.
+
+---
+
+## DRAFT paper framing (03:15; will be revised as results come in)
+
+**Working title:** *Same forgetting, different durability: what cross-lingual unlearning
+removes, and why benign relearning brings it back.*
+
+**Claim structure (an analysis paper, not a method paper):**
+1. **Observation.** Unlearning a French fact with forget data in another language can be
+   stopped at the same French P(gold) (about 0.47-0.50). Yet how much comes back under benign
+   relearning varies from about −0.2 to +0.9 of what was removed (relative recovery,
+   continuous; no thresholds). Matched forgetting does not mean matched removal.
+2. **The language label is not the explanation.** Rankings of languages flip between GD and
+   NPO (Indonesian is the clearest case), and seeds move single runs. Per Tongyao's comment,
+   we do not present a language ranking as a finding.
+3. **What does explain it: the route the forgetting took.** These can be measured at the
+   stop, before any relearning, from TOFU's own probabilities and the unlearning trajectory:
+   - **overshoot share** (test 5): how much of the French drop came after the forget-language
+     answer was already suppressed. GD +0.86 / +0.78;
+   - **collateral** on other authors' French QA (test 1): GD +0.87 / +0.81;
+   - **fact share** of the drop (test 3): the true answer losing ground against same-template
+     false answers, versus the whole answer family falling. P(gold)-stopped runs −0.55 /
+     −0.64; within NPO −0.50 / −0.66.
+4. **Mechanism hypothesis, with the literature.**
+   - Unbounded ascent keeps pushing after its own target is gone, which is the squeezing
+     effect (Ren & Sutherland). The extra push lands on shared answer machinery (template,
+     names, register) rather than the fact (Jain et al. "wrapper"; Lee et al. offset).
+   - Benign relearning on other authors repairs exactly that shared machinery, and the fact
+     rides back. This is the Hu et al. benign relearning effect, now with a route-level
+     account.
+   - Bounded NPO stops pushing once the target is down, and removes the fact more
+     specifically: wrong answers *gain* mass (Razin et al.). Within NPO, the more
+     fact-specific the drop, the more durable.
+5. **Generalisation:** Gemma-4-12B base (LEARN running), and the same stop-time diagnostics
+   re-computed there.
+
+**What would falsify the account:**
+- position patching (job 1323259) showing durable and fragile runs differ nowhere;
+- the overshoot share failing on Gemma;
+- the per-token test (1323258) showing fragile runs lose the *fact* tokens, not the shared
+  template tokens.
+
+**Honest weaknesses to state:**
+- 2 entities;
+- correlated runs (shared trajectories);
+- descriptive rank statistics only;
+- Japanese is uniformly fragile and not separately explained;
+- within-language per-fact effects are weak (the account is about runs, not about facts).
