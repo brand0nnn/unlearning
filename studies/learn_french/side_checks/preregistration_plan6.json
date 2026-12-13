@@ -1586,6 +1586,7 @@
    "no statistical test of our own; seed-range comparisons only",
    "at lr 2e-5 the English run may overshoot the 0.500 stop by more in its stop epoch (NPO English reached it at epoch 11 at 1e-5); the stop is reported and the share measure partly normalises depth",
    "GD Russian remains one seed at a deeper stop (0.34)"
-  ]
+  ],
+  "submitted": "2026-12-13: ru_s1 1319346 -> ru_s2 1319347 (afterany) -> en lr 2e-5 1319348 (afterany), h100-96, gpu-long."
  }
 }

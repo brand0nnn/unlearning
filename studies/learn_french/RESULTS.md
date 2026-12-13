@@ -268,6 +268,11 @@ roughly flat in the French column from a stop of 0.5 down to 0.1 (English 37–4
 - Caveat: NPO Russian and French are one seed each (Russian at lr 2e-5), and GD Russian and
   French stopped at different depths, so how exactly the middle of the order differs is not
   resolved; that it differs is.
+- **Russian is not evidence either way yet.** In the English column its one NPO seed (−0.117)
+  sits inside NPO English's own seed range (−0.047 / −0.129 / −0.051). In the French column
+  (+0.060) it is clear of NPO English (−0.046 to +0.002) and agrees with GD. Two more Russian
+  seeds and an NPO English lr 2e-5 control are running (pre-registered
+  `npo_ru_seeds_lr_control`).
 
 ![five languages, GD vs NPO](figures/method_comparison/mc13_five_languages_gd_vs_npo.png)
 
@@ -719,6 +724,7 @@ Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
 | Latent-answer probe on NPO Indonesian s1 (1314786) | ✅ done: P4 fails (entry 9) |
 | Pull probe on NPO Indonesian s1 (1315529) | ✅ done: both predictions hold (entry 11) |
 | Per-fact coupling, 8 models (1315678, 1315679) | ✅ done, read (entry 11) |
+| NPO Russian seeds 1, 2 at lr 2e-5 (1319346, 1319347) and NPO English lr 2e-5 control (1319348) | queued, chained; ~8 h. Pre-registered `npo_ru_seeds_lr_control`: Russian French-column mean ≥ +0.047 = fragile like Japanese (script account holds under NPO), ≤ +0.020 = durable like English (it fails); English at 2e-5 ≥ +0.047 = the learning rate alone makes runs fragile |
 | Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma (a second model) | parked |
