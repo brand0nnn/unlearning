@@ -15,7 +15,7 @@
    "P1_P2_hold_for_reworded_only": "collateral route explains English-text fragility; Japanese fragility needs another account (matches the CPU result).",
    "neither": "fragile runs lose and regain the FACT tokens themselves: fragility is suppression of the fact, not collateral; collateral correlation is a by-product."
   },
-  "job": 1323231
+  "job": "1323258 (h100-47; first submitted as 1323231 on the H200, cancelled unstarted at 03:08)"
  },
  "position_patch": {
   "recorded": "2026-12-14 ~04:10 +08, before submission; no patching output exists.",
@@ -32,6 +32,6 @@
    "P1_P2_hold": "durable unlearning changed how the subject is represented (the stored fact); fragile GD did not, consistent with over-push damage elsewhere.",
    "P1_fails": "subject representation does not separate durable from fragile; the position axis joins the layer axis (Experiment D) as a null."
   },
-  "job": null
+  "job": "1323259 (h100-47; first submitted as 1323254 on the H200, cancelled unstarted at 03:08 to take an earlier GPU)"
  }
 }

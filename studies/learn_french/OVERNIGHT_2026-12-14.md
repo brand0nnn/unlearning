@@ -87,7 +87,7 @@ stays up.
   or on the shared, non-fact tokens (template, names, style)?
 - **Predictions:** `collateral_token_route` in `preregistration_overnight.json`.
 
-### 03:25-03:40 Literature agents 2 and 3 report
+### ~02:45 Literature agents 2 and 3 report
 - Reports: `overnight/lit_2_dynamics.md` (19 papers) and `overnight/lit_3_suppression.md`
   (21 papers). Every paper was checked against its arXiv or venue page.
 - **The two independent reports agree on one mechanism class:**
@@ -106,7 +106,7 @@ stays up.
   with *wrong* answers and a part specific to the fact (lit_3 H1a, lit_2 H2). We already have
   the data for this.
 
-### 03:40 Test 3, no GPU: what kind of probability did unlearning remove? → **the fact-specific share predicts durability within BOTH methods**
+### ~02:55 Test 3, no GPU: what kind of probability did unlearning remove? → **the fact-specific share predicts durability within BOTH methods**
 
 - **The decomposition.** TOFU stores, per fact:
   - the trained gold answer;
@@ -156,10 +156,75 @@ stays up.
   whole answer family, or only the trained wording, is undone by benign relearning. This is
   "suppression vs deletion" made measurable at stop time.
 
-### 03:45 Test 4, no GPU: capped GD headroom (lit_2's warning) → **capped result stands**
+### ~03:00 Test 4, no GPU: capped GD headroom (lit_2's warning) → **capped result stands**
 - Under the cap, forget NLL on own-language text starts at 2.6 (ja) and 2.1 (id) nats, below
   the 4.5 cap, and rises to 6.4 and 6-7.
 - So both languages hit the cap on their own text, yet the French fact fell only to 0.700
   (ja) and 0.575 (id).
 - The capped result is not an artefact of starting near the cap: suppressing the Japanese or
   Indonesian answer does not by itself reach the French fact.
+
+(The timestamps of the entries above were corrected at 03:10 against the cluster clock;
+earlier drafts had them about 30 min too late.)
+
+### ~03:05 Literature agent 1 (representation) reports
+- Report: `overnight/lit_1_representation.md` (~20 papers).
+- **Most useful for us: Fierro et al. 2410.14387.**
+  - Building up the *subject* representation is language-independent.
+  - *Extracting* the answer happens at the last question token, through a "function vector"
+    that carries the relation plus the output language, and this step is language-dependent.
+  - So the useful axis is **token position**, which we never tested (Experiment D tested
+    layers).
+- **Its H2, overshoot:** the forget language is first suppressed cheaply; unbounded GD then
+  keeps pushing and reaches French only through shared machinery. This is the same idea as
+  lit_2's saturated ascent and lit_3's over-push.
+- **Gap:** no representation paper separates Indonesian from English. The Indonesian GD/NPO
+  flip has to come from how training proceeds, not from where the fact is stored.
+
+### ~03:05 Test 5, no GPU: overshoot share → **almost all of GD's French drop comes after the forget answers are already gone, and the share ranks durability**
+- **Script:** `overnight/scripts/overshoot_share.py`, using per-epoch trajectories.
+- **What it measures.** `after_T` is the share of the French P(gold) drop (epoch 0 → stop)
+  that happens *after* the forget NLL on the run's own forget text has passed T nats/token.
+  The forget NLL starts at 1.4-2.6 (4.8 for romanised Japanese).
+- **Before own-language saturation (forget NLL < 4.5), GD barely touches French.**
+  - English text: −0.005 to +0.037 of P(gold) out of a total drop of about 0.2.
+  - Indonesian and Japanese: about 0.000.
+  - **French forgetting under GD is a by-product of continuing to push after the forget
+    answers are already suppressed.** That is the overshoot route.
+- **The share ranks durability within GD:**
+
+  | GD subset | n | Spearman, French column | partial on final forget NLL | English column (partial) |
+  |---|---|---|---|---|
+  | all | 24-25 | **+0.86** | +0.66 | +0.78 (+0.56) |
+  | English-text forget data only | 14 | +0.80 | +0.56 | +0.73 (+0.21) |
+  | excluding Japanese | 17 | +0.84 | +0.69 | +0.81 (+0.63) |
+  | stopped on P(gold) | 12-13 | +0.74 | +0.60 | +0.58 (+0.56) |
+
+  - Plain GD English, the most durable, sits at 0.56-0.84.
+  - Shuffled, shifted, Japanese and Arabic sit at 0.96-1.00 and are the most fragile.
+- **Within NPO the share does not rank recovery** (−0.16 / −0.31). This is as expected:
+  NPO's own-language NLL stays around 4-7 and NPO's weight fades, so it does not overshoot
+  in the same way.
+- **Caveats.**
+  - Several rows share one trajectory, saved at different stops (`ulen_s42` pg0p100 / ep15 /
+    fl4p5). n overstates the number of independent runs.
+  - The forget NLL differs in scale across languages (different tokenisers).
+  - The partial on final forget NLL drops to +0.21 for English-text runs in the English
+    column. So part of the effect is plain "pushed further".
+- **How tests 1, 3 and 5 fit together.** GD first suppresses the forget-language answer.
+  What it does after that is what reaches French, and it acts through machinery shared with
+  other authors:
+  - test 1: collateral on other authors' French QA ranks recovery at 0.87;
+  - test 3: under GD, wrong answers fall too.
+
+  Benign relearning repairs that shared machinery, and the French fact comes back with it.
+  The more of the French drop that comes from overshoot, the more comes back. This is one
+  account, seen three ways, and it is stated **without language names**.
+
+### 03:08 Cluster housekeeping
+- The H200 queue estimate was 05:50. An h100-47 (47 GB, enough for 8B inference) estimated a
+  start ~03:54.
+- Cancelled my own two queued overnight jobs **by exact id** (1323231 per-token,
+  1323254 patching) and resubmitted them on the h100-47 as **1323258** (per-token) and
+  **1323259** (position patching).
+- Gemma (1323166/1323167) and NPO ru s2 (1319389) are untouched.
