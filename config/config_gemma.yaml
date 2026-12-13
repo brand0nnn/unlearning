@@ -11,13 +11,15 @@ model:
   # Cross-lingual direction: multilingual base. Qwen3-8B officially covers all 10
   # study languages (en fr id ru hi fa ar iw ko ja), Apache-2.0 (not gated), needs
   # transformers>=4.51 (else KeyError:'qwen3'; runs on the existing cu121 torch 2.5.1).
-  # GEMMA REPLICATION (2026-12-13). Text-only copy of google/gemma-4-12B-it (Apache-2.0,
-  # not gated), made by studies/learn_french/gemma/convert_text_only.py on cluster
-  # scratch: image/audio tensors dropped, language tensors byte-identical, tokenizer
-  # re-saved with add_bos_token=True (Gemma 4's released tokenizer adds no <bos>, and its
-  # chat template supplies one). Model slug -> "gemma-4-12b-it".
-  # Selected with UNLEARN_CONFIG=config/config_gemma.yaml; config.yaml stays Qwen.
-  name: "/mnt/scratch/b/brandonk/models/text/gemma-4-12b-it"
+  # GEMMA REPLICATION (decided 2026-12-14): the BASE model google/gemma-4-12B (Apache-2.0,
+  # not gated), not gemma-4-12B-it. The -it model gives absurd perplexity on raw text
+  # (2,700-135,000 where Qwen3-8B gives 10-18), so P(gold)/truth ratio on our [INST] format
+  # would start meaningless; the base model gives 21-30 (gemma/README.md). Text-only copy made
+  # by studies/learn_french/gemma/convert_text_only.py on cluster scratch: image/audio
+  # tensors dropped, language tensors byte-identical; its own tokenizer already adds <bos>.
+  # Model slug -> "gemma-4-12b". Selected with UNLEARN_CONFIG=config/config_gemma.yaml.
+  # LIMITATION to state: Qwen3-8B is post-trained, this is a base model.
+  name: "/mnt/scratch/b/brandonk/models/text/gemma-4-12b"
   # name: "meta-llama/Llama-2-7b-chat-hf"   # FROZEN foundation (strategy_comparison);
   #                                          weak outside English -> replaced (CLAUDE §3).
   # name: "CohereLabs/aya-expanse-8b"        # Amnesia-paper model (gated, CC-BY-NC) —
