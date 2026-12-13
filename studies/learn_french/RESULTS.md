@@ -255,10 +255,19 @@ roughly flat in the French column from a stop of 0.5 down to 0.1 (English 37–4
 | Russian | +65% (1, stop 0.34) | +30% (1, lr 2e-5) | 35 | 105 |
 | Japanese | +78% (4) | +40% (3) | 38 | 59 |
 
-- NPO keeps GD's order (French ≈ English most durable, Japanese least), shifted down,
-  **except Indonesian**, which moves from the fragile group to the most durable end. Indonesian
-  is the set whose durability depends most on the method.
-- French (the learned text itself) depends least on the method.
+- **Only English more durable than Japanese holds in both methods and both relearn columns.**
+  The full five-language order is method-dependent:
+  - French column (sorted by GD: French 30 < English 37 < Indonesian 63 < Russian 65 <
+    Japanese 78), NPO reads +18, −8, −15, +30, +40: not ascending (rank agreement ≈ 0.6).
+  - English column (GD: English 19 < French 21 < Russian 47 < Indonesian 48 < Japanese 61),
+    NPO reads −37, +10, −58, −81, +2: a zigzag (rank agreement ≈ −0.2). NPO Russian is
+    below NPO English here but above it in the French column; under NPO, English relearning
+    pushes most sets down.
+- Indonesian is the set whose durability depends most on the method; French (the learned
+  text itself) the least.
+- Caveat: NPO Russian and French are one seed each (Russian at lr 2e-5), and GD Russian and
+  French stopped at different depths, so how exactly the middle of the order differs is not
+  resolved; that it differs is.
 
 ![five languages, GD vs NPO](figures/method_comparison/mc13_five_languages_gd_vs_npo.png)
 

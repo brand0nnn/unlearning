@@ -931,12 +931,14 @@ def five_points(L, meth, rl):
 
 def fig_five_languages():
     MC = {"GD": GD_C, "NPO": NPO_C}
-    langs = ["en", "id", "fr", "ru", "ja"]
+    order = {rl: sorted(FIVE, key=lambda L: st.mean(y for _, y in five_points(L, "GD", rl)))
+             for rl in ("fr", "en")}   # each column sorted by its own GD mean, ascending
     fig = plt.figure(figsize=(13.5, 9.6))
     gs = fig.add_gridspec(2, 2, height_ratios=(1.25, 1), hspace=0.5, wspace=0.16)
     means, stops = {}, {}
     for c, rl in enumerate(("fr", "en")):
         ax = fig.add_subplot(gs[0, c])
+        langs = order[rl]
         for x, L in enumerate(langs):
             for k, meth in enumerate(("GD", "NPO")):
                 pts = five_points(L, meth, rl)
@@ -960,8 +962,8 @@ def fig_five_languages():
                                  f"{rng(stops[L, 'NPO'])}" for L in langs], fontsize=7.8)
         ax.set_ylim(-110, 100)
         ax.grid(axis="y", color=GRID, lw=0.6)
-        ax.set_title(f"{'AB'[c]}  relearn in {'French' if rl == 'fr' else 'English'}", loc="left",
-                     fontsize=10)
+        ax.set_title(f"{'AB'[c]}  relearn in {'French' if rl == 'fr' else 'English'}  "
+                     "(sorted by GD, least to most came back)", loc="left", fontsize=10)
         if c == 0:
             ax.set_ylabel("share of the removed French P(gold)\nthat came back (%)")
             ax.scatter([], [], color=GD_C, marker="o", s=40, label="gradient difference")
@@ -969,6 +971,7 @@ def fig_five_languages():
             ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     for c, rl in enumerate(("fr", "en")):
         ax = fig.add_subplot(gs[1, c])
+        langs = order[rl]
         gaps = [means[L, "GD", rl] - means[L, "NPO", rl] for L in langs]
         ax.bar(range(5), gaps, width=0.55, color=MUTED, edgecolor=SURFACE)
         for x, g in enumerate(gaps):
