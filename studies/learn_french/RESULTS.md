@@ -240,6 +240,28 @@ Figures are in `figures/method_comparison/`.
 
 ![NPO unlearning by language](figures/method_comparison/mc06_npo_unlearning_by_language.png)
 
+**All five languages under both methods on one scale (`mc13`, NEW 2026-12-13).** GD's French
+and Russian runs stopped much deeper than NPO (French P(gold) 0.08 and 0.34 vs 0.50), so raw
+came-back is not comparable. The figure therefore shows the *share of the removed French
+P(gold) that came back*. Along the GD English and Japanese depth curves this share stays
+roughly flat in the French column from a stop of 0.5 down to 0.1 (English 37–42%, Japanese
+72–82%), so it is a fair common scale there. It is less flat in the English column.
+
+| forget set | GD, French column | NPO, French column | GD minus NPO | GD minus NPO, English column |
+|---|---|---|---|---|
+| English | +37% (4 seeds) | −8% (3) | 44 | 56 |
+| **Indonesian** | +63% (2) | **−15%** (2) | **78** | **129** |
+| French | +30% (1, stop 0.08) | +18% (1) | 12 | 11 |
+| Russian | +65% (1, stop 0.34) | +30% (1, lr 2e-5) | 35 | 105 |
+| Japanese | +78% (4) | +40% (3) | 38 | 59 |
+
+- NPO keeps GD's order (French ≈ English most durable, Japanese least), shifted down,
+  **except Indonesian**, which moves from the fragile group to the most durable end. Indonesian
+  is the set whose durability depends most on the method.
+- French (the learned text itself) depends least on the method.
+
+![five languages, GD vs NPO](figures/method_comparison/mc13_five_languages_gd_vs_npo.png)
+
 **The Indonesian concern, side by side (mc08).** Under GD, Indonesian sits between English
 and Japanese, on the fragile side (2 seeds). Under NPO it comes back least of all, below
 English: in the English column all 40 of 40 facts fall. **It holds on a second NPO seed**
@@ -695,4 +717,4 @@ Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
 ## Figures made for this file
 
 `python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (in
-`.venv-plot`) rebuilds `mc01`–`mc12`. Every number drawn is computed from the result files.
+`.venv-plot`) rebuilds `mc01`–`mc13`. Every number drawn is computed from the result files.

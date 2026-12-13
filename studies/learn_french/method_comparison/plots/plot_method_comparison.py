@@ -904,6 +904,94 @@ def fig_coupling():
     save(fig, "mc12_coupling.png")
 
 
+LEARNED_PG = 0.700   # French P(gold) of the learned model (fr_ft), epoch 0 of every unlearning run
+FIVE = {  # forget-set language -> {method: run stems}; "S3" = Stage 3 seed 42 (truth-ratio stop)
+    "en": {"GD": ["S3", "ulen_s1_lr5p0e-06_tr0p828", "ulen_s2_lr5p0e-06_tr0p828", "ulen_s3_lr5p0e-06_tr0p828"],
+           "NPO": ["ulen_s42_lr1p0e-05_pg0p500_npo", "ulen_s1_lr1p0e-05_pg0p500_npo", "ulen_s2_lr1p0e-05_pg0p500_npo"]},
+    "id": {"GD": ["S3", "ulid_s3_lr5p0e-06_tr0p828"],
+           "NPO": ["ulid_s42_lr1p0e-05_pg0p500_npo", "ulid_s1_lr1p0e-05_pg0p500_npo"]},
+    "fr": {"GD": ["S3"], "NPO": ["ulfr_s42_lr1p0e-05_pg0p500_npo"]},
+    "ru": {"GD": ["S3"], "NPO": ["ulru_s42_lr2p0e-05_pg0p500_npo"]},
+    "ja": {"GD": ["S3", "ulja_s1_lr5p0e-06_tr0p828", "ulja_s2_lr5p0e-06_tr0p828", "ulja_s3_lr5p0e-06_pg0p470"],
+           "NPO": ["ulja_s42_lr2p0e-05_pg0p500_npo", "ulja_s1_lr2p0e-05_pg0p500_npo", "ulja_s2_lr2p0e-05_pg0p500_npo"]},
+}
+
+
+def five_points(L, meth, rl):
+    """[(stop P(gold), share of the removed P(gold) that came back, %)] per seed."""
+    out = []
+    for stem in FIVE[L][meth]:
+        got = run_facts(stem, L, rl)
+        if got is None:
+            continue
+        _, stop, cb = got
+        out.append((stop, 100 * st.mean(cb) / (LEARNED_PG - stop)))
+    return out
+
+
+def fig_five_languages():
+    MC = {"GD": GD_C, "NPO": NPO_C}
+    langs = ["en", "id", "fr", "ru", "ja"]
+    fig = plt.figure(figsize=(13.5, 9.6))
+    gs = fig.add_gridspec(2, 2, height_ratios=(1.25, 1), hspace=0.5, wspace=0.16)
+    means, stops = {}, {}
+    for c, rl in enumerate(("fr", "en")):
+        ax = fig.add_subplot(gs[0, c])
+        for x, L in enumerate(langs):
+            for k, meth in enumerate(("GD", "NPO")):
+                pts = five_points(L, meth, rl)
+                if not pts:
+                    continue
+                xx = x + (-0.18 if meth == "GD" else 0.18)
+                ys = [y for _, y in pts]
+                means[L, meth, rl] = st.mean(ys)
+                ax.scatter([xx + 0.05 * (i - (len(ys) - 1) / 2) for i in range(len(ys))], ys, s=42,
+                           color=MC[meth], marker="o" if meth == "GD" else "D", edgecolor=SURFACE,
+                           lw=1, zorder=3)
+                ax.hlines(st.mean(ys), xx - 0.14, xx + 0.14, color=INK, lw=2, zorder=4)
+                stops[L, meth] = [s for s, _ in pts]
+                ax.text(xx, max(ys) + 4, f"{st.mean(ys):+.0f}", ha="center", va="bottom",
+                        fontsize=8, color=INK)
+        ax.axhline(0, color=INK, lw=1)
+
+        def rng(v):
+            return f"{min(v):.2f}" if max(v) - min(v) < 0.005 else f"{min(v):.2f}-{max(v):.2f}"
+        ax.set_xticks(range(5), [f"{LANG_NAME[L]} set\nGD stop {rng(stops[L, 'GD'])}\nNPO stop "
+                                 f"{rng(stops[L, 'NPO'])}" for L in langs], fontsize=7.8)
+        ax.set_ylim(-110, 100)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_title(f"{'AB'[c]}  relearn in {'French' if rl == 'fr' else 'English'}", loc="left",
+                     fontsize=10)
+        if c == 0:
+            ax.set_ylabel("share of the removed French P(gold)\nthat came back (%)")
+            ax.scatter([], [], color=GD_C, marker="o", s=40, label="gradient difference")
+            ax.scatter([], [], color=NPO_C, marker="D", s=40, label="NPO")
+            ax.legend(frameon=False, fontsize=8.5, loc="upper left")
+    for c, rl in enumerate(("fr", "en")):
+        ax = fig.add_subplot(gs[1, c])
+        gaps = [means[L, "GD", rl] - means[L, "NPO", rl] for L in langs]
+        ax.bar(range(5), gaps, width=0.55, color=MUTED, edgecolor=SURFACE)
+        for x, g in enumerate(gaps):
+            ax.text(x, g + 1.5, f"{g:.0f}", ha="center", va="bottom", fontsize=8.5, color=INK)
+        ax.set_xticks(range(5), [f"{LANG_NAME[L]}\nset" for L in langs], fontsize=9)
+        ax.set_ylim(0, max(gaps) * 1.18)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_title(f"{'CD'[c]}  how much more comes back under GD than NPO "
+                     f"(relearn in {'French' if rl == 'fr' else 'English'}), percentage points",
+                     loc="left", fontsize=9.5)
+    fig.suptitle("All five forget-set languages under gradient difference and NPO", x=0.01, y=0.99,
+                 ha="left", fontsize=12)
+    fig.text(0.01, 0.955, "Came back = (relearned - stop) / (learned - stop) French P(gold), learned "
+             f"= {LEARNED_PG:.3f}; 3 epochs of benign retain99 relearning. NPO stops at P(gold) 0.500. GD stops "
+             "on truth ratio, so its French and Russian runs\nstopped much deeper (0.08, 0.34); along the GD "
+             "English and Japanese depth curves this share stays roughly flat in the French column down to 0.1 "
+             "(English 37-42%, Japanese 72-82%),\nless so in the English column. NPO Russian at lr 2e-5 "
+             "(lr 1e-5 never reached 0.500); NPO Japanese lr 2e-5. Below 0 = relearning pushed the facts "
+             "further down. One dot per seed; bar = mean, number = mean %.", fontsize=8, color=MUTED, va="top")
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.87, bottom=0.07)
+    save(fig, "mc13_five_languages_gd_vs_npo.png")
+
+
 if __name__ == "__main__":
     fig_per_fact()
     fig_late_phase()
@@ -917,3 +1005,4 @@ if __name__ == "__main__":
     fig_latent()
     fig_edit_prop()
     fig_coupling()
+    fig_five_languages()
