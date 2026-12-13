@@ -166,7 +166,7 @@ Figures are in `figures/method_comparison/`.
 | [8](#8-multilingual-analysis-literature-and-a-logit-lens-check) | Dec 12 | Multilingual literature + logit-lens check (no GPU) | Does non-unlearning multilingual work explain the mechanism? | Narrows it to a two-stage recall account; exploratory support | ✅ tested in 9 |
 | [9](#9-two-checks-of-the-mechanism-account-sentence-structure-latent-answer-probe) | Dec 12 | Sentence structure + latent-answer probe | Translationese? Fact intact in the middle layers? | Translationese fails. Middle-layer survival fits Japanese only, and fails the out-of-sample NPO Indonesian test | ❌ dropped as a general account |
 | [10](#10-edit-propagation-does-english-share-the-french-fact-more-than-indonesian-mc11) | Dec 12 | Edit propagation (Ifergan et al., adapted) | Does English share the French fact more than Indonesian? | No: English = Indonesian ≫ Russian ≈ Japanese, the same order as carry-over | ❌ not supported |
-| [11](#11-coupling-to-benign-relearning-a-language-free-account-mc12) | Dec 13 | Coupling to benign relearning (tangent kernel), per fact | Does a language-free quantity predict which models and facts come back? | Models: yes, all 7 in order, incl. the out-of-sample NPO Indonesian. Facts: weak (median 0.19), mostly a depth proxy in the English column | 🟡 models ✅, facts partial |
+| [11](#11-coupling-to-benign-relearning-a-language-free-account-mc12) | Dec 13 | Coupling to benign relearning (tangent kernel), per fact | Does a language-free quantity predict which models and facts come back? | Models: across methods yes (0.77 / 0.86), but mostly GD vs NPO; within GD weak (0.20-0.50). Facts: weak (median 0.19) | 🟡 corrected 2026-12-14 |
 
 ---
 
@@ -761,7 +761,23 @@ Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
 
 ![coupling](figures/method_comparison/mc12_coupling.png)
 
-**Status: 🟡 model level ✅ (including one out-of-sample model); fact level partial.**
+- **Correction (2026-12-14, after the user asked whether coupling only separates the easy
+  cases).** Most of the model-level rank correlation comes from separating the two
+  *methods*, not from ranking models within a method.
+  - In the English column every NPO model's coupling (+0.008 to +0.016) sits below every GD
+    model's (+0.047 to +0.117).
+  - Within GD, coupling barely ranks the models: 0.20 in the English column (4 models) and
+    0.50 in the French column (3 models).
+  - Within NPO the ranking is perfect, but over only 3 models.
+  - The scale is not shared across methods. NPO Japanese has GD-level coupling (+0.083),
+    yet it recovers like GD English (38% vs 36% of the removed P(gold)).
+  - The rank correlations are unchanged on relative recovery (share of removed): 0.77
+    (French) and 0.86 (English). Stops are matched (0.41-0.50), so relative and absolute
+    rank the same.
+  - **Reading:** at model level, coupling mostly says which objective was used, plus "GD
+    English is the least coupled GD model". "Orders all 7 models" overstates it.
+
+**Status: 🟡 model level ✅ across methods, weak within GD (corrected 2026-12-14); fact level partial.**
 
 ---
 
