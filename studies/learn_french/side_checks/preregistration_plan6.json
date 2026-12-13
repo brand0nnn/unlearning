@@ -1589,7 +1589,32 @@
   ],
   "submitted": "2026-12-13: ru_s1 1319346 (h100-96) and ru_s2 1319389 (a100-80) concurrent; en lr 2e-5 1319348 (h100-96, afterany:1319346). 1319347 cancelled while pending (amendment_concurrent).",
   "amendment_concurrent": "2026-12-13, before any of the three jobs started (all PENDING; user asked to run them concurrently). Per-user QOS allows one h100-96 and one a100-80 at a time. ru_s2 (1319347) cancelled while pending and resubmitted on a100-80 with no dependency (NPO has run on a100-80 before: the NPO ja fallback). ru_s1 stays on h100-96; the English lr 2e-5 control stays on h100-96, re-pointed to afterany:ru_s1, so it shares a card with NPO English lr 1e-5 s42 and NPO Russian lr 2e-5 s42 (the comparisons it is read against). Readings unchanged. Added caveat: Russian seed 2 is on a different card type from the other NPO Russian seeds (scoring differs ~0.024 TR between scoring groups); it is read against seed ranges, so this is reported, not corrected.",
-  "amendment_order": "2026-12-13, before 1319389 started: re-pointed to afterany:1319880 (capped GD Indonesian runs first on the a100-80). Readings unchanged."
+  "amendment_order": "2026-12-13, before 1319389 started: re-pointed to afterany:1319880 (capped GD Indonesian runs first on the a100-80). Readings unchanged.",
+  "result_partial_2026-12-14": {
+   "ru_s1 (job 1319346)": {
+    "stop": 0.477,
+    "stop_epoch": 10,
+    "fr": 0.056,
+    "en": -0.136,
+    "fr_share": "25%",
+    "en_share": "-61%",
+    "classified": "French column: Japanese-like (>= +0.047). English column: English-like (<= -0.041)."
+   },
+   "ru mean s42+s1 (s2 pending, job 1319389)": {
+    "fr": 0.058,
+    "en": -0.1265
+   },
+   "P_ru_like_ja": "provisionally met on 2 of 3 seeds (+0.058 >= +0.047); final verdict waits for s2",
+   "en_lr2e-5 (job 1319348)": {
+    "stop": 0.474,
+    "stop_epoch": 7,
+    "fr": 0.035,
+    "en": -0.011,
+    "fr_share": "15%",
+    "en_share": "-5%"
+   },
+   "P_lr_control": "UNRESOLVED by the letter: +0.035 lies between the bars (<= +0.034 LR not the cause; >= +0.047 LR artefact), 0.001 above the first. Doubling the LR moved the English set from -0.001 to +0.035 in the French column, about 40% of the way to NPO Japanese at 2e-5 (s42 +0.076, mean +0.082). Single seed; NPO English lr 1e-5 seeds span -0.001 to -0.03 in this column. Reading: LR explains part of, not all of, the Russian/Japanese NPO fragility; language and LR remain partly confounded under NPO."
+  }
  },
  "gd_cap_indonesian": {
   "recorded": "2026-12-13, BEFORE submission (no output exists). User OK: 'okay lets try the test on indonesian'.",
@@ -1625,6 +1650,13 @@
    "NPO Indonesian ran on h100-96, the capped arms on a100-80 (scoring differs ~0.024 TR between scoring groups)",
    "no statistical test of our own"
   ],
-  "submitted": "2026-12-13: job 1319880 (a100-80). Put ahead of NPO Russian seed 2 (1319389, now afterany:1319880) because it is the decisive test of H_route; Russian seed 1 (1319346) and the English lr 2e-5 control (1319348) are unchanged on h100-96."
+  "submitted": "2026-12-13: job 1319880 (a100-80). Put ahead of NPO Russian seed 2 (1319389, now afterany:1319880) because it is the decisive test of H_route; Russian seed 1 (1319346) and the English lr 2e-5 control (1319348) are unchanged on h100-96.",
+  "result_2026-12-14": {
+   "job": 1319880,
+   "reached": false,
+   "trajectory": "French P(gold) 0.700 -> plateau 0.575-0.579 from epoch 38 to 49 (stop bar 0.500)",
+   "verdict": "NO REACH (pre-registered no_reach reading applies): not relearned, no retry. Like capped Japanese, and unlike capped English (reached 0.499), the bounded GD loss on Indonesian text cannot drive the French fact to the stop. The primary NPO-side/GD-side test cannot be scored.",
+   "caveat": "NPO Indonesian (also bounded) did reach 0.500, at twice the LR (1e-5). So 'bounded => cannot reach' is not established; reachability under this cap ranks en > id, ja."
+  }
  }
 }

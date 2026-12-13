@@ -72,8 +72,8 @@ sbatch --mem=240G --export=ALL,UNLEARN_CONFIG=config/config_gemma.yaml,LEARN_DS_
 ## Status
 
 - [x] download verified
-- [ ] text-only conversion
-- [ ] `smoke.sbatch`
+- [x] text-only conversion: 666 tensors, 11.907B params, byte-identical (2026-12-13)
+- [ ] `smoke.sbatch` (job 1322391, H200)
 - [ ] Stage 1 LEARN fr_ft + fr_retain
 - [ ] Stage 1 measure and gate
 - [ ] pre-register stop levels
