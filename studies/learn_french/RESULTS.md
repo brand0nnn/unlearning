@@ -89,6 +89,58 @@ flowchart TD
 | **2: NPO** | Does the observation hold under NPO, and why is NPO different? | ✅ answered (1–2 seeds) | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD, now on **2 seeds each** (a real method × language interaction). NPO-Russian at lr 2e-5 comes back in the French column, like Japanese. **Cap test:** capping GD's forget loss makes the English set behave like NPO-English (durable, negative recovery). The capped Japanese set never moved the French fact at all (0.700 → 0.700 in 50 epochs): GD's Japanese-set forgetting happens only in the overshoot. |
 | **3: baselines** | Is there anything for a new method to beat? | 🟡 partial | Adding English to the Japanese forget set removes about 55–60% of the Japanese penalty (one seed, borderline against the bar). |
 
+### Research direction (changed 2026-12-13)
+
+**Goal:** publish a paper (ACL 2027, ARR deadline 4 Jan 2027; or ICML 2027, 22 Jan 2027;
+venue to be agreed with Tongyao).
+
+**What changed, and why.**
+- **Until 2026-12-13** the working question was "why does the *unlearning language* decide
+  durability?", answered mostly with GD.
+- **What broke it:** NPO in all five languages (entry 5, `mc13`). Only "English more durable
+  than Japanese" holds in both methods and both relearn columns. The full language order is
+  method-dependent: the Indonesian set reverses between GD and NPO on 2 seeds each, and the
+  middle languages are unresolved.
+- **Two directions rejected:**
+  - "Explain why GD and NPO differ" would make the paper a method comparison. That is the
+    drift Tongyao warned against.
+  - "A mechanism for GD only" would not be a general finding.
+
+**The new framing.**
+- **Paper type:** an analysis paper. **No new method** is proposed: the simple baseline,
+  unlearning in the language closest to the learned one with a bounded loss, is already the
+  most durable. That is the meeting's rule: if the simple baselines work, there is no
+  method to propose.
+- **Question:** when is cross-lingual unlearning durable under benign relearning?
+- **Two knobs we vary:** the unlearning data (language, wording) and whether the forget loss
+  is bounded (GD vs NPO, plus capped GD as the controlled version).
+- **Working account (H_route), language-free, written as a model-based claim:**
+  - Forgetting lasts when unlearning changes the stored knowledge. It is fragile when the
+    loss is satisfied by suppression that benign training reverses.
+  - Which of the two happens depends on:
+    1. how tightly the forget data is tied to the learned fact under θ (language distance
+       and wording act here);
+    2. whether the loss keeps pushing after the forget data is already forgotten
+       (boundedness).
+  - **The GD vs NPO difference is knob 2 inside the account, not a separate question.**
+- **Evidence already in hand:**
+  - capped GD English behaves like NPO (entry 7);
+  - reworded and shuffled English are fragile;
+  - capped GD Japanese never reaches the French fact (entry 7);
+  - coupling ranks all 7 models across both methods (entry 11).
+- **Known contradiction:** Experiment D. Restricting unlearning to particular layers did not
+  change durability, so the account must not be stated in terms of layers.
+
+**What a reviewer will still ask for, in priority order:**
+1. **A test of H_route that could fail.** First: capped GD on the Indonesian set
+   (`gd_cap_indonesian`). H_route predicts it is durable like NPO Indonesian.
+2. **A second model.** Gemma (Tongyao's comment 9), reproducing only the cross-method core:
+   English vs Japanese under GD and NPO.
+3. **More facts than 40 about 2 people,** if time allows.
+
+**Stopped:** chasing Indonesian or Russian beyond the queued runs, more literature sweeps,
+SimNPO, the layer-balance regulariser, CAPRI, syntax, and new methods (RMU, IdkDPO).
+
 ### What the meeting asked for
 
 1. GD vs NPO first, on the GPU.

@@ -1589,5 +1589,40 @@
   ],
   "submitted": "2026-12-13: ru_s1 1319346 (h100-96) and ru_s2 1319389 (a100-80) concurrent; en lr 2e-5 1319348 (h100-96, afterany:1319346). 1319347 cancelled while pending (amendment_concurrent).",
   "amendment_concurrent": "2026-12-13, before any of the three jobs started (all PENDING; user asked to run them concurrently). Per-user QOS allows one h100-96 and one a100-80 at a time. ru_s2 (1319347) cancelled while pending and resubmitted on a100-80 with no dependency (NPO has run on a100-80 before: the NPO ja fallback). ru_s1 stays on h100-96; the English lr 2e-5 control stays on h100-96, re-pointed to afterany:ru_s1, so it shares a card with NPO English lr 1e-5 s42 and NPO Russian lr 2e-5 s42 (the comparisons it is read against). Readings unchanged. Added caveat: Russian seed 2 is on a different card type from the other NPO Russian seeds (scoring differs ~0.024 TR between scoring groups); it is read against seed ranges, so this is reported, not corrected."
+ },
+ "gd_cap_indonesian": {
+  "recorded": "2026-12-13, BEFORE submission (no output exists). User OK: 'okay lets try the test on indonesian'.",
+  "hypothesis": "H_route (research direction of 2026-12-13, RESULTS.md 'Research direction'): durability depends on (1) how tightly the forget text is tied to the learned fact under theta (language distance, wording) and (2) whether the forget loss keeps pushing after the forget text is already forgotten (boundedness). The Indonesian set is tied to the French fact as tightly as English (carry-over 2.72 vs 2.66, edit propagation equal, same weight distance), so under H_route its GD fragility comes from the unbounded push, and capping GD's forget loss should make it durable like NPO Indonesian. This tests whether the GD vs NPO Indonesian flip reduces to one knob (boundedness).",
+  "design": "Exactly gd_cap_ablation's arms: standard GD with each forget example's loss capped at tau = 4.5 nats/token (forget_floor), seed 42, lr 5e-6, stop at the first epoch with French P(gold) <= 0.500 (cap 50), relearn on retain99 n=1500 for 3 epochs in fr then en; model not kept; a100-80 like cap en/ja.",
+  "run": "env STOP_PGOLD=0.500 FORGET_FLOOR=4.5 sbatch plan3_arm.sbatch id 5.0e-6",
+  "anchors": {
+   "npo_id_mean_s42_s1": {
+    "fr": -0.03,
+    "en": -0.1645
+   },
+   "gd_id_share_of_removed_mean_s42_s3": {
+    "fr": 0.63,
+    "en": 0.48
+   },
+   "gd_cap_en_s42": {
+    "stop": 0.499,
+    "fr": 0.038,
+    "en": -0.075
+   },
+   "note": "GD Indonesian stopped on truth ratio (P(gold) 0.457-0.480), so its anchor is translated to the capped arm's own stop s as share x (0.700 - s); at s = 0.500 that is +0.126 (French) and +0.096 (English)."
+  },
+  "predictions": {
+   "P_cap_id_npo_side (primary)": "Let c = capped Indonesian came-back (relearned minus stop French P(gold)), G = GD-equivalent at the arm's stop (share x (0.700 - s)), N = NPO Indonesian mean, m = (G + N)/2. NPO side if c <= m - 0.035, GD side if c >= m + 0.035, unresolved otherwise; per column. At s = 0.500: French column NPO side <= +0.013, GD side >= +0.083; English column NPO side <= -0.069, GD side >= +0.001.",
+   "verdict": "SUPPORTED if NPO side in both columns (boundedness explains the Indonesian flip); NOT SUPPORTED if GD side in both (the unbounded push is not what makes GD Indonesian fragile; H_route is wrong about Indonesian); PARTIAL otherwise (report the position (c - N) / (G - N) per column, as for capped English: French 0.60, English 0.01).",
+   "context": "capped English sat 0.60 of the way from NPO to GD in the French column and at NPO in the English column; a capped Indonesian arm with the same profile would be PARTIAL by the letter, and is reported next to capped English."
+  },
+  "no_reach": "if 0.500 is not reached by epoch 50: not relearned, no retry. Reading: like capped Japanese, the Indonesian text cannot reach the French fact without the unbounded push, which contradicts the 'tied as tightly as English' premise and is itself informative.",
+  "caveats": [
+   "one seed",
+   "a hard cap is not NPO's smooth weighting",
+   "GD Indonesian comparison is translated by the share of removed P(gold) (roughly depth-stable in the French column along the GD en/ja curves, less so in the English column)",
+   "NPO Indonesian ran on h100-96, the capped arms on a100-80 (scoring differs ~0.024 TR between scoring groups)",
+   "no statistical test of our own"
+  ]
  }
 }
