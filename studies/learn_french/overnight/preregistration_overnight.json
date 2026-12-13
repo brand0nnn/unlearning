@@ -15,6 +15,23 @@
    "P1_P2_hold_for_reworded_only": "collateral route explains English-text fragility; Japanese fragility needs another account (matches the CPU result).",
    "neither": "fragile runs lose and regain the FACT tokens themselves: fragility is suppression of the fact, not collateral; collateral correlation is a by-product."
   },
+  "job": 1323231
+ },
+ "position_patch": {
+  "recorded": "2026-12-14 ~04:10 +08, before submission; no patching output exists.",
+  "source": "lit_1 H1 (Fierro et al. 2410.14387: subject enrichment is language-independent, extraction at the last question token is language-dependent). Combined with the overnight GD account (over-push after own-language saturation -> generic damage).",
+  "models": "unlearned GD en s3 tr0.828, GD id s3 tr0.828, GD ja s3 tr0.828, GD reworded-en s3 pg0.470 (fragile GD: id, ja, reworded; durable GD: en), NPO en s1, NPO id s1, NPO ja s1; learned fr_ft; never-taught fr_retain (control).",
+  "measure": "restored(G) = share of the lost French trained-answer log-prob (learned -> unlearned) restored by copying the learned model's residual stream (embedding + every layer) at position group G: SUBJ (author-name tokens), LAST (last 4 prompt tokens), QREST (other prompt tokens), ALLQ (all prompt tokens). Ratio of sums over facts with gap > 0.05 nats/token.",
+  "predictions": {
+   "P1_subject_vs_fragility": "SUBJ restores MORE in durable models (GD en, NPO en, NPO id) than in fragile GD models (GD id, GD ja, GD reworded): at least 7 of the 9 durable-fragile pairs.",
+   "P2_decisive_pair": "Same Indonesian text: SUBJ restored(NPO id) > SUBJ restored(GD id).",
+   "P3_fragile_is_downstream": "In each fragile GD model, ALLQ restores < 0.5 (most of the damage is NOT in the question-side residual stream, i.e. it is in how the answer tokens are processed -- the generic answer-family damage of test 3).",
+   "control": "Validity: the never-taught model's SUBJ states patched into the learned model remove >= 0.3 of the learned-minus-never gap (if not, SUBJ is not where the fact is read from and P1/P2 are uninterpretable)."
+  },
+  "readings": {
+   "P1_P2_hold": "durable unlearning changed how the subject is represented (the stored fact); fragile GD did not, consistent with over-push damage elsewhere.",
+   "P1_fails": "subject representation does not separate durable from fragile; the position axis joins the layer axis (Experiment D) as a null."
+  },
   "job": null
  }
 }
