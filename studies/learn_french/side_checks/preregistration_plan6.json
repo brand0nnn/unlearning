@@ -1545,5 +1545,47 @@
     "coupling measured on 256 relearn rows at one point (first step), while relearning runs 3 epochs"
    ]
   }
+ },
+ "npo_ru_seeds_lr_control": {
+  "recorded": "2026-12-13, BEFORE submission (no output exists for any of the three runs). User OK: 'can you run those 3 first?'",
+  "why": "mc13 shows the five-language order is method-dependent. Only English more durable than Japanese holds in both methods and both relearn columns. Whether 'distant script -> less durable' generalises to NPO rests on NPO Japanese (3 seeds) and one NPO Russian seed (lr 2e-5). That seed agrees with GD in the French column (+0.060) and is inside NPO English's seed range in the English column (-0.117 vs NPO English -0.047 / -0.129 / -0.051). Russian and Japanese are also the only NPO sets run at lr 2e-5, so language and LR are confounded.",
+  "runs": {
+   "ru_s1": "env METHOD=npo STOP_PGOLD=0.500 SEED=1 sbatch --gres=gpu:h100-96:1 plan3_arm.sbatch ru 2.0e-5",
+   "ru_s2": "env METHOD=npo STOP_PGOLD=0.500 SEED=2 sbatch --gres=gpu:h100-96:1 --dependency=afterany:<ru_s1> plan3_arm.sbatch ru 2.0e-5",
+   "en_lr2e-5": "env METHOD=npo STOP_PGOLD=0.500 SEED=42 sbatch --gres=gpu:h100-96:1 --dependency=afterany:<ru_s2> plan3_arm.sbatch en 2.0e-5",
+   "common": "NPO+RT exactly as npo_five_languages (beta 0.1, ref fr_ft), stop at the first epoch with French P(gold) <= 0.500 (cap 50), benign relearn on retain99 n=1500, 3 epochs, relearn fr then en, models not kept. Same h100-96 card as every NPO run. The English control uses seed 42 to match NPO English lr 1e-5 seed 42 and NPO Russian lr 2e-5 seed 42."
+  },
+  "estimated_time": "ru ~2.9 h each (as job 1312579), en ~1.5-2 h; ~8 h chained plus queueing.",
+  "measures": "came-back = relearned minus stop French P(gold), per relearn column; also the share of the removed P(gold) (came-back / (0.700 - stop)) as in mc13; facts that fell.",
+  "anchors": {
+   "npo_en_lr1e-5_mean_s42_1_2": {
+    "fr": -0.015,
+    "en": -0.076
+   },
+   "npo_ja_lr2e-5_mean_s42_1_2": {
+    "fr": 0.082,
+    "en": 0.004
+   },
+   "npo_en_s42_lr1e-5": {
+    "fr": -0.001,
+    "en": -0.047
+   },
+   "npo_ru_s42_lr2e-5": {
+    "fr": 0.06,
+    "en": -0.117
+   }
+  },
+  "predictions": {
+   "P_ru_like_ja (primary, French column)": "Mean French-column came-back of NPO Russian over seeds 42/1/2 >= +0.047 (NPO Japanese mean - 0.035): Russian is fragile like Japanese -> 'distant script -> less durable' holds under NPO in the French column. <= +0.020 (NPO English mean + 0.035): Russian is durable like English -> the script account FAILS under NPO. Between: unresolved; report the distances.",
+   "P_ru_seeds (descriptive)": "each new Russian seed classified by the same two bars.",
+   "P_ru_en_column (secondary)": "same readings in the English column with bars >= -0.031 (like Japanese) and <= -0.041 (like English). The bars are only 0.010 apart and NPO's English-column seed spread is large (English seeds -0.047 to -0.129), so this column is reported, not decisive.",
+   "P_lr_control": "NPO English at lr 2e-5, French column: within 0.035 of NPO English lr 1e-5 seed 42 (-0.001), i.e. <= +0.034 -> LR does not make an English-set run fragile, and the Russian/Japanese results are not an LR artefact. >= +0.047 -> LR alone produces Japanese-like fragility; the Russian and Japanese NPO results cannot be attributed to language."
+  },
+  "no_reach": "a run that does not reach 0.500 by epoch 50 is not relearned; reported, no retry (seed 42 Russian at 2e-5 reached it).",
+  "caveats": [
+   "no statistical test of our own; seed-range comparisons only",
+   "at lr 2e-5 the English run may overshoot the 0.500 stop by more in its stop epoch (NPO English reached it at epoch 11 at 1e-5); the stop is reported and the share measure partly normalises depth",
+   "GD Russian remains one seed at a deeper stop (0.34)"
+  ]
  }
 }
