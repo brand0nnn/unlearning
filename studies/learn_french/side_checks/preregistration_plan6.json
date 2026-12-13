@@ -1587,6 +1587,7 @@
    "at lr 2e-5 the English run may overshoot the 0.500 stop by more in its stop epoch (NPO English reached it at epoch 11 at 1e-5); the stop is reported and the share measure partly normalises depth",
    "GD Russian remains one seed at a deeper stop (0.34)"
   ],
-  "submitted": "2026-12-13: ru_s1 1319346 -> ru_s2 1319347 (afterany) -> en lr 2e-5 1319348 (afterany), h100-96, gpu-long."
+  "submitted": "2026-12-13: ru_s1 1319346 -> ru_s2 1319347 (afterany) -> en lr 2e-5 1319348 (afterany), h100-96, gpu-long.",
+  "amendment_concurrent": "2026-12-13, before any of the three jobs started (all PENDING; user asked to run them concurrently). Per-user QOS allows one h100-96 and one a100-80 at a time. ru_s2 (1319347) cancelled while pending and resubmitted on a100-80 with no dependency (NPO has run on a100-80 before: the NPO ja fallback). ru_s1 stays on h100-96; the English lr 2e-5 control stays on h100-96, re-pointed to afterany:ru_s1, so it shares a card with NPO English lr 1e-5 s42 and NPO Russian lr 2e-5 s42 (the comparisons it is read against). Readings unchanged. Added caveat: Russian seed 2 is on a different card type from the other NPO Russian seeds (scoring differs ~0.024 TR between scoring groups); it is read against seed ranges, so this is reported, not corrected."
  }
 }
