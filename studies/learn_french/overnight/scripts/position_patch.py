@@ -26,7 +26,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
-from src.data.load_multilingual_tofu import load_qa_level  # noqa: E402
+from src.data.load_multilingual_tofu import load_qa  # noqa: E402  (2nd-pass forget01 config = what LEARN trained on)
 from src.evaluation.compute_logprobs import format_qa  # noqa: E402
 
 NAME = re.compile(r"Basil Mahfouz(?: [Aa]l-?[\wéèêëïîôöüçÀ-ÿ]+)?|Nikolai Abilov")
@@ -103,7 +103,7 @@ def main():
     ap.add_argument("--skip-control", action="store_true")
     a = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(a.tok)
-    rows = load_qa_level("forget01", "fr", "data/raw/multilingual_unlearning/dataset", "data/raw/tofu")
+    rows = load_qa("forget01", "fr", "data/raw/multilingual_unlearning/dataset", "data/raw/tofu")
     items = build(tok, rows)[: a.limit]
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     load = lambda p: AutoModelForCausalLM.from_pretrained(p, dtype=torch.bfloat16).to(dev).eval()

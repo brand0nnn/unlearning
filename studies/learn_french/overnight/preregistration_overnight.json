@@ -45,6 +45,23 @@
    "models_done": "GD en s3 / GD id s3 / GD ja s3: ALLQ restored 0.444 / 0.456 / 0.078; SUBJ 0.308 / 0.253 / 0.262; LAST 0.079 / 0.127 / -0.354.",
    "P3": "ALLQ < 0.5 in GD id (0.456) and GD ja (0.078) as predicted, but also in the durable GD en (0.444), so P3 does not separate fragile from durable.",
    "rest": "Job OOM'd after 3 models (forward-hook reference cycle kept deleted models alive; fixed with hook removal + gc). The remaining 4 models (GD reworded-en, NPO en/id/ja) are rerun descriptively for the ALLQ question-side bound only: position_patch_rest.sbatch."
-  }
+  },
+  "INVALIDATED_2026-12-14_0345": "Jobs 1323259 and 1323331 scored the FIRST-pass French translation (load_qa_level / full_merged_all_10_lang), which disagrees with what LEARN trained on (load_qa / standalone forget01 config) on all 40 forget rows. Their numbers, INCLUDING the failed control, are void. The original predictions above stand unchanged and are tested by a rerun with load_qa (verified to match the per-token job's trained text 40/40). Caveat: I have seen the void numbers before this rerun."
+ },
+ "icl_revival": {
+  "recorded": "2026-12-14 ~03:45 +08, before submission; no in-context output exists.",
+  "source": "lit_2 H3 (in-context wrapper revival); Jain et al. 2311.12786 (fine-tuning as a shallow wrapper), Kotha et al. 2309.10105 (re-prompting recovers suppressed capability).",
+  "models": "8 stop checkpoints on disk: GD en s3 tr0.828, GD reworded s3 pg0.470, GD ja s3 pg0.470, GD ja s3 tr0.828, GD id s3 tr0.828, NPO en s1, NPO id s1, NPO ja s1; plus learned fr_ft and never-taught fr_retain.",
+  "measure": "P = mean over the 40 French forget facts of exp(mean log p of the trained answer tokens, EOS excluded). Conditions: none; fr4 (4 French retain99 QA of other authors as prior turns, 3 shot sets); en4 (same rows in English). Normalised revival R_c(U) = {[P_c(U) - P_none(U)] - [P_c(L) - P_none(L)]} / [P_none(L) - P_none(U)], averaged over the 3 shot sets (L = learned, which removes the generic effect of context).",
+  "predictions": {
+   "P1": "Across the stop models that have relearn results, Spearman(R_fr4, relative recovery) >= +0.5 in BOTH the English and the French relearn column.",
+   "P2": "GD en s3 has the lowest R_fr4 among the 5 GD models.",
+   "P3": "NPO en s1 and NPO id s1 both have R_fr4 below every GD model."
+  },
+  "readings": {
+   "hold": "fragility is a shallow, context-revivable suppression that can be detected at the stop without any training: a training-free durability probe.",
+   "fail": "benign relearning does not act like a context cue; what relearning repairs is not available in-context."
+  },
+  "report_also": "R_en4 descriptively; the learned model's own context effect (if context lowers learned P by > 0.05, the format is disrupted and P1-P3 are weak)."
  }
 }
