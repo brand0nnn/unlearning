@@ -724,7 +724,7 @@ Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
 | Latent-answer probe on NPO Indonesian s1 (1314786) | ✅ done: P4 fails (entry 9) |
 | Pull probe on NPO Indonesian s1 (1315529) | ✅ done: both predictions hold (entry 11) |
 | Per-fact coupling, 8 models (1315678, 1315679) | ✅ done, read (entry 11) |
-| NPO Russian seeds 1, 2 at lr 2e-5 (1319346, 1319347) and NPO English lr 2e-5 control (1319348) | queued, chained; ~8 h. Pre-registered `npo_ru_seeds_lr_control`: Russian French-column mean ≥ +0.047 = fragile like Japanese (script account holds under NPO), ≤ +0.020 = durable like English (it fails); English at 2e-5 ≥ +0.047 = the learning rate alone makes runs fragile |
+| NPO Russian seeds 1, 2 at lr 2e-5 (1319346 on H100, 1319389 on A100, side by side) and NPO English lr 2e-5 control (1319348, H100, after 1319346) | queued; ~5 h. Pre-registered `npo_ru_seeds_lr_control`: Russian French-column mean ≥ +0.047 = fragile like Japanese (script account holds under NPO), ≤ +0.020 = durable like English (it fails); English at 2e-5 ≥ +0.047 = the learning rate alone makes runs fragile |
 | Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma (a second model) | parked |
