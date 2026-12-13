@@ -32,6 +32,12 @@
    "P1_P2_hold": "durable unlearning changed how the subject is represented (the stored fact); fragile GD did not, consistent with over-push damage elsewhere.",
    "P1_fails": "subject representation does not separate durable from fragile; the position axis joins the layer axis (Experiment D) as a null."
   },
-  "job": "1323259 (h100-47; first submitted as 1323254 on the H200, cancelled unstarted at 03:08 to take an earlier GPU)"
+  "job": "1323259 (h100-47; first submitted as 1323254 on the H200, cancelled unstarted at 03:08 to take an earlier GPU)",
+  "result_partial_2026-12-14_0330": {
+   "control": "FAILED: never-taught SUBJ states patched into the learned model remove 0.045 of the learned-never gap (pre-registered requirement >= 0.3). Per the pre-registration, P1 and P2 are UNINTERPRETABLE: the learned model does not read the French fact from the subject-token residual stream alone.",
+   "models_done": "GD en s3 / GD id s3 / GD ja s3: ALLQ restored 0.444 / 0.456 / 0.078; SUBJ 0.308 / 0.253 / 0.262; LAST 0.079 / 0.127 / -0.354.",
+   "P3": "ALLQ < 0.5 in GD id (0.456) and GD ja (0.078) as predicted, but also in the durable GD en (0.444), so P3 does not separate fragile from durable.",
+   "rest": "Job OOM'd after 3 models (forward-hook reference cycle kept deleted models alive; fixed with hook removal + gc). The remaining 4 models (GD reworded-en, NPO en/id/ja) are rerun descriptively for the ALLQ question-side bound only: position_patch_rest.sbatch."
+  }
  }
 }

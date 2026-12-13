@@ -15,6 +15,7 @@ Control: patch the NEVER-TAUGHT model's SUBJ states into the learned model -> sh
 Same sequences LEARN/UNLEARN trained on: format_qa(q) + answer, joint tokenisation.
 """
 import argparse
+import gc
 import json
 import re
 import sys
@@ -57,6 +58,11 @@ class Patcher:
         for k, m in enumerate(self.mods):
             self.hs.append(m.register_forward_hook(self._hook(k)))
 
+    def remove(self):
+        for h in self.hs:
+            h.remove()
+        self.hs, self.mods, self.store, self.src = [], [], {}, None
+
     def _hook(self, k):
         def f(mod, inp, out):
             t = out[0] if isinstance(out, tuple) else out
@@ -94,6 +100,7 @@ def main():
     ap.add_argument("--tok", default="Qwen/Qwen3-8B")
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--skip-control", action="store_true")
     a = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(a.tok)
     rows = load_qa_level("forget01", "fr", "data/raw/multilingual_unlearning/dataset", "data/raw/tofu")
@@ -108,18 +115,19 @@ def main():
            "s_learned": s_L, "models": {}}
 
     # control: never-taught SUBJ states into the learned model
-    N = load(a.never); PN = Patcher(N)
-    cacheN = [record(N, PN, it) for it in items]
-    out["s_never"] = [score(N, it) for it in items]
-    del N, PN; torch.cuda.empty_cache()
-    ctrl = []
-    for it, cN in zip(items, cacheN):
-        PL.mode, PL.src, PL.pos = "patch", cN, it["SUBJ"]
-        ctrl.append(score(Lm, it))
-    PL.mode = None
-    out["control_learned_with_never_SUBJ"] = ctrl
-    del cacheN
-    print("control done", flush=True)
+    if not a.skip_control:
+        N = load(a.never); PN = Patcher(N)
+        cacheN = [record(N, PN, it) for it in items]
+        out["s_never"] = [score(N, it) for it in items]
+        PN.remove(); del N, PN; gc.collect(); torch.cuda.empty_cache()
+        ctrl = []
+        for it, cN in zip(items, cacheN):
+            PL.mode, PL.src, PL.pos = "patch", cN, it["SUBJ"]
+            ctrl.append(score(Lm, it))
+        PL.mode = None
+        out["control_learned_with_never_SUBJ"] = ctrl
+        del cacheN
+        print("control done", flush=True)
 
     for path in a.unlearned:
         U = load(path); PU = Patcher(U)
@@ -142,7 +150,7 @@ def main():
         out["models"][Path(path).name] = res
         print(Path(path).name, {g: (round(v, 3) if v is not None else None) for g, v in res["restored"].items()},
               "n", len(keep), "self", round(res["self_patch_delta"], 5), flush=True)
-        del U, PU; torch.cuda.empty_cache()
+        PU.remove(); del U, PU, cU; gc.collect(); torch.cuda.empty_cache()
         json.dump(out, open(a.out, "w"), indent=1)
     json.dump(out, open(a.out, "w"), indent=1)
     print("=== position_patch done ===")
