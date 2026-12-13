@@ -19,6 +19,6 @@ S=/mnt/scratch/b/brandonk/models
 if [ -n "${TF_PATH:-}" ]; then export PYTHONPATH="$TF_PATH${PYTHONPATH:+:$PYTHONPATH}"; fi
 python -c "import transformers, tokenizers; print('transformers', transformers.__version__, transformers.__file__, 'tokenizers', tokenizers.__version__)"
 mkdir -p studies/learn_french/gemma/results
-python studies/learn_french/gemma/diag_ppl.py --gemma $S/text/gemma-4-12b-it --raw-tok $S/gemma-4-12B-it \
+python studies/learn_french/gemma/diag_ppl.py --gemma ${GEMMA_DIR:-$S/text/gemma-4-12b-it} --raw-tok $S/gemma-4-12B-it \
     --out studies/learn_french/gemma/results/diag_ppl_$SLURM_JOB_ID.json
 echo "=== gemma diag complete ==="
