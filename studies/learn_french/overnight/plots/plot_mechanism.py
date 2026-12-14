@@ -222,6 +222,44 @@ def fig_tokens():
     fig.tight_layout(); fig.savefig(f"{OUT}/mc14_tokens.png", dpi=160); plt.close(fig)
 
 
+def fig_token_patch():
+    """Token-resolved patching (pre-registered token_patch): token_patch_analysis.json."""
+    f = f"{B}/overnight/results/token_patch_analysis.json"
+    if not os.path.exists(f): return
+    A = json.load(open(f)); M = A["models"]
+    lab = {"tofu_unlearn_gradient_difference_forget01_fullft_qwen3-8b_ulen_floornone_tr0p828": "GD en (stage run)",
+           "tofu_unlearn_gradient_difference_forget01_fullft_qwen3-8b_ulja_floornone_tr0p828": "GD ja (stage run)",
+           "tofu_unlearn_gradient_difference_forget01_fullft_qwen3-8b_ulid_floornone_tr0p783": "GD id (stage run)",
+           "ulja_s3_lr5p0e-06_pg0p470": "GD Japanese s3 (P 0.47 stop)", "ulja_s3_lr5p0e-06_tr0p828": "GD Japanese s3 (TR 0.828 stop)"}
+    name = lambda m: lab.get(m) or label(m)
+    runs = list(M)[::-1]; y = np.arange(len(runs)); col = [NPO_C if m.endswith("_npo") else GD_C for m in runs]
+    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(15.5, 5.2), gridspec_kw={"width_ratios": [1, 1, 1.15]})
+    for ax, key, xl, tt in [(a1, "share_drop_in_drop3", "share of the answer's total drop held by tokens that fell > 3 nats",
+                             "How concentrated the drop is"),
+                            (a2, "med_r_patch_drop3", "median share of a > 3-nat drop restored by copying the\nlearned model's states at the question positions",
+                             "How much of the deep drops sits on the question side")]:
+        v = [M[m][key] for m in runs]
+        ax.barh(y, v, color=col, height=0.62, edgecolor="white", linewidth=2)
+        for yi, vi in zip(y, v): ax.text(vi + 0.015, yi, f"{vi:.2f}", va="center", fontsize=8, color=INK)
+        ax.set_xlim(0, 1.08); ax.set_xlabel(xl, fontsize=9); ax.grid(axis="x", color=GRID, lw=0.6); ax.set_axisbelow(True)
+        ax.set_title(tt, fontsize=10, color=INK)
+    a1.set_yticks(y); a1.set_yticklabels([name(m) for m in runs], fontsize=9); a2.set_yticks(y); a2.set_yticklabels([])
+    P1 = A["P1"]["per_pair"]; mk = ["o", "s", "^"]; cc = ["#257de0", "#00b894", "#6a4ce2"]
+    clip = lambda v: [min(1.5, max(-0.5, x)) for x in v]
+    for k, (m, r) in enumerate(P1.items()):
+        a3.scatter(clip(r["r_patch"]), clip(r["r_relearn"]), s=14, marker=mk[k], facecolors="none", edgecolors=cc[k], lw=0.9,
+                   label=f"{name(m)}: Spearman {r['spearman']:+.2f} (n={r['n']})")
+    a3.axhline(0, color=INK2, lw=0.8); a3.axvline(0, color=INK2, lw=0.8); a3.grid(color=GRID, lw=0.6); a3.set_axisbelow(True)
+    a3.set_xlabel("share restored by question-side patching", fontsize=9); a3.set_ylabel("share restored by relearning", fontsize=9)
+    a3.set_title("Per token, patching and relearning do not pick out\nthe same tokens (GD, tokens that fell > 1 nat; clipped)", fontsize=10, color=INK)
+    a3.legend(frameon=False, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.42))
+    h = [plt.Rectangle((0, 0), 1, 1, color=GD_C, label="GD"), plt.Rectangle((0, 0), 1, 1, color=NPO_C, label="NPO")]
+    a1.legend(handles=h, frameon=False, fontsize=9, loc="lower center", bbox_to_anchor=(0.5, -0.33), ncol=2)
+    fig.suptitle("Token-resolved patching: GD's drop is a few deep collapses fed from the question side; NPO's is broad and answer-side",
+                 fontsize=12, color=INK, x=0.01, ha="left")
+    fig.tight_layout(); fig.savefig(f"{OUT}/mc14_token_patch.png", dpi=160); plt.close(fig)
+
+
 if __name__ == "__main__":
-    fig_where(); fig_overshoot(); fig_what_removed(); fig_tokens()
+    fig_where(); fig_overshoot(); fig_what_removed(); fig_tokens(); fig_token_patch()
     print("wrote", sorted(glob.glob(f"{OUT}/mc14_*.png")))

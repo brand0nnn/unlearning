@@ -940,6 +940,51 @@ Not within NPO.
   tokens as plain English and gets more of all of them back. So "fragile = damage on
   non-fact tokens" is wrong at the token level. The run-level legs above stand.
 
+**Leg 6: token-resolved patching (pre-registered `token_patch`, job 1325485, 2026-12-14).**
+
+![token patching](figures/method_comparison/mc14_token_patch.png)
+
+- **Method.** Same patch as leg 4 (copy the learned model's states at every question
+  position into the unlearned model), but each answer token is scored separately. For each
+  token that fell more than 1 nat: r_patch = share of its drop that the patch restores. For
+  the 3 GD models whose relearned model was scored per token: r_relearn = share that
+  relearning restores.
+- **Checks.** Token ids match the per-token file on 40/40 answers. Scoring the same model in
+  the two runs gave identical log-probs, so noise does not drive anything below.
+
+| prediction | result |
+|---|---|
+| P1: per token, patching and relearning restore the same tokens (Spearman ≥ +0.3 in each GD pair) | **fails**: −0.06, +0.10, +0.12 |
+| P2: deep collapses (> 3 nats) are more patch-restorable in every GD model than in every NPO model | **holds**: GD 0.59–0.94, NPO 0.21 / 0.22 / 0.42 |
+| P3: in NPO, fact tokens are less patch-restorable than template tokens | **fails, opposite way**: 0.42 vs 0.26, 0.48 vs 0.39, 0.59 vs 0.51 |
+
+- **What this says.**
+  - **GD and NPO forget in different shapes (descriptive).**
+    - GD: about 80% of the drop sits in tokens that fell more than 3 nats (0.77–0.84).
+      These are a few deep collapses.
+    - NPO: half or less (0.38–0.50). The drop is spread as moderate losses over many
+      tokens, template words included.
+    - This fits the losses: GD's push never stops, while NPO's weight shrinks as the answer
+      becomes unlikely.
+  - **GD's deep collapses come from how the question is read (P2).** Give the unlearned GD
+    model the learned model's question states and the median collapse is 59–94% undone.
+    NPO's deep drops mostly are not (21–42%). The damage there sits in what the model
+    computes at the answer positions themselves. This is leg 4 at token grain, and it holds
+    for all 11 models.
+  - **This link does not carry to which tokens come back (P1).**
+    - Across tokens, the ones patching fixes are not the ones relearning fixes: a token's
+      patch share says nothing about its relearn share.
+    - A post-hoc count says this is not only a ceiling effect. Tokens hard for both are
+      11 / 6 / 15, against 9.6 / 3.7 / 14.2 if the two were unrelated.
+    - So "relearning repairs GD's question reading" holds per model, not per token.
+  - **NPO's damage is not on the fact tokens (P3).** Its answer-side damage is spread over
+    template tokens at least as much as over fact tokens. The fact-specific part of NPO
+    (leg 3: probability moved to the wrong answers) is not a "fact tokens only" effect.
+- **Effect on the account.** The method contrast is now seen at token grain (P2), and the
+  shapes differ as the two losses predict. The token-level version of "relearning undoes
+  exactly what patching undoes" is refuted. The account stays at run level: where the damage
+  sits predicts how much comes back, but not which tokens do.
+
 ### What failed or was void overnight (kept, not hidden)
 
 - **Per-token collateral prediction:** P1 and P2 failed for reworded English. They held only
@@ -950,6 +995,9 @@ Not within NPO.
 - **The first patching run was void:** it loaded the first-pass French translation, which
   differs from the trained text on all 40 rows. It was fixed and rerun.
 - **In-context revival:** predicted the opposite sign (see leg 4).
+- **Token-resolved patching (leg 6):** P1 (same tokens) and P3 (NPO fact tokens) failed; P2 held.
+  The first submission (1325321) died out of memory because another user's process held 67 GB
+  of the shared GPU. It was rerun unchanged on another node.
 
 ### Status and caveats
 
@@ -962,10 +1010,9 @@ Not within NPO.
   - Per-fact effects are weak.
   - Japanese has an extra entity-specific part (the names) that the account does not
     predict.
-- **Next, if the held-out check passes:** token-resolved patching. Which answer tokens do
-  the question-side states restore, under GD and under NPO? This turns leg 5 from a
-  description into the mechanism Tongyao asked for. Then the same stop-time measures on
-  Gemma.
+- **Next:** the NPO held-out arms (running), which test leg 4 within NPO out of sample.
+  Then the same stop-time measures on Gemma. Token-resolved patching is done (leg 6): the
+  method contrast holds per token, but the token-level repair link failed.
 
 ---
 
@@ -987,8 +1034,8 @@ Not within NPO.
 | Gemma 4 12B base, LEARN full set (1323166, H100) | running, ~24% at 11:00 on 2026-12-14, ~26 h in total (36 h limit) |
 | Gemma 4 12B base, LEARN never-taught set (1325065, H100) | queued after 1323166. Moved from the A100 (1323167, cancelled) because at 261 s/step it would have hit the 36 h limit |
 | Held-out patching test (1325035) | ✅ done: P1 and P3 hold; P2 untestable (NPO Russian s2 checkpoint already deleted); no NPO model in the held-out set (entry 12, leg 4) |
-| **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | queued, one after another on the A100 (~1-1.5 days). Each keeps its unlearned and English-relearned models; `save_ckpt.sh` savers on login node xlogin2 copy them to scratch (log: `/mnt/scratch/b/brandonk/unlearning_ckpt/save_ckpt.log`). See `CHECKPOINTS.md` |
-| **Token-resolved patching** (1325321, h100-47; pre-registered `token_patch`) | queued, ~45 min once it starts |
+| **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | running one after another on the A100: 1325322 unlearned (stopped at epoch 7) and is relearning at 22:46 on 2026-12-14; ~1-1.5 days in all. Each keeps its unlearned and English-relearned models. The login-node savers were killed, so they were replaced by CPU SLURM jobs 1329013-1329016 (`overnight/slurm/save_ckpt.sbatch`, one per arm, `afterany`). These copy both models to scratch, verify them and leave symlinks (log: `/mnt/scratch/b/brandonk/unlearning_ckpt/save_ckpt.log`). See `CHECKPOINTS.md` |
+| Token-resolved patching (1325485; pre-registered `token_patch`) | ✅ done: P2 holds, P1 and P3 fail (entry 12, leg 6). First submission 1325321 died out of memory: another user's process held the shared GPU |
 | NPO Russian s2 (1319389) | ✅ done: French column +0.278, English −0.692 (read against `npo_ru_seeds_lr_control` still to do) |
 
 ## Figures made for this file

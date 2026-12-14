@@ -137,6 +137,14 @@
   "readings": {
    "all_hold": "GD's fragile forgetting = token collapses driven by damaged question processing, which relearning repairs on the same tokens; NPO's durable forgetting sits on the fact tokens on the answer side.",
    "P1_fails": "question-side patching and relearning repair different tokens: the run-level agreement (leg 4) does not reflect a shared token-level mechanism."
+  },
+  "result": {
+   "recorded": "2026-12-14 ~23:00, job 1325485 (1325321 died of OOM: another tenant held 67 GB of the shared H100 on xgpi15; resubmitted unchanged with --exclude=xgpi15). Analysis: overnight/scripts/analyse_token_patch.py -> results/token_patch_analysis.json. Token ids match per_token_pairs on 40/40 answers; rescoring the same model in the two runs gives identical log-probs (median and p90 |d lp| = 0.000).",
+   "P1": "FAILS. Spearman(r_patch, r_relearn) over dropped tokens: GD en s3 -0.06 (n=111), GD reworded s3 +0.10 (n=145), GD ja s3 pg0.47 +0.12 (n=212); all < +0.3.",
+   "P2": "HOLDS. Median r_patch over tokens with drop > 3 nats: GD 0.59-0.94 (8 models), NPO 0.21 / 0.22 / 0.42.",
+   "P3": "FAILS (opposite direction). NPO median r_patch FACT vs TEMPLATE: en 0.42 vs 0.26, id 0.48 vs 0.39, ja 0.59 vs 0.51.",
+   "post_hoc_descriptive": "Share of the total drop held by >3-nat tokens: GD 0.77-0.84, NPO 0.38-0.50. Post hoc P1 check: tokens hard for both patching and relearning (both < 0.5) = 11 / 6 / 15 vs 9.6 / 3.7 / 14.2 expected if unrelated; P1 is not a ceiling artefact only.",
+   "reading": "Per the registered readings: P1 fails -> question-side patching and relearning repair different tokens; the run-level agreement (leg 4) does not reflect a shared token-level mechanism. P2 holds -> the deep collapses that dominate GD's drop are restorable from the question-side states, NPO's are not. P3 fails -> NPO's answer-side damage is not concentrated on the fact tokens."
   }
  }
 }
