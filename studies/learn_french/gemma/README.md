@@ -124,6 +124,11 @@ A text-only base copy is at `/mnt/scratch/b/brandonk/models/text/gemma-4-12b`
 - [x] text-only conversion: 666 tensors, 11.907B params, byte-identical (2026-12-13)
 - [x] `smoke.sbatch` (job 1322391): memory/speed OK; diagnostics above
 - [ ] Stage 1 LEARN fr_ft + fr_retain
+  - fr_ft: job 1323166 on the H100 (~149 s/step × 625 steps ≈ 26 h; 36 h limit).
+  - fr_retain: job 1325065 on the H100, queued after 1323166. It first ran on the A100 as
+    1323167 at ~261 s/step (≈ 45 h, over the 36 h limit), so it was cancelled on
+    2026-12-14 and requeued. **Step time is 1.5-2.6× the ~100 s smoke estimate**: budget
+    Gemma unlearning arms accordingly.
 - [ ] Stage 1 measure and gate
 - [ ] pre-register stop levels
 - [ ] en/ja arms

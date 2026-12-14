@@ -98,6 +98,13 @@
   "readings": {
    "hold": "how much of the unlearning damage sits in prompt-side processing is a method-independent, stop-time predictor of durability (GD and NPO alike).",
    "fail": "the 6-model ranking was a small-n accident; drop the claim."
+  },
+  "job": "1325035",
+  "result_2026-12-14": {
+   "P1": "HOLDS: held-out Spearman(ALLQ, recovery) +1.00 French column (n=3), +0.80 English column (n=4). Weak: the 4 held-out models span ALLQ 0.599-0.667 only, and two of them differ by 0.0005 (GD English old 0.6287 vs GD Indonesian old 0.6293), below scoring noise.",
+   "P2": "UNTESTABLE: the NPO Russian s2 checkpoint had already been deleted by its relearn job (plan3 removes models after relearning); the job failed on that model only. So the held-out set contains no NPO model.",
+   "P3": "HOLDS: pooled Spearman +0.92 (French, n=9) and +0.95 (English, n=10). GD only, pooled: +0.94 (n=6) / +0.86 (n=7), so the ranking is not only GD vs NPO.",
+   "reading": "Supported for GD out of sample; the cross-method part still rests on the 3 NPO models in the found set."
   }
  }
 }

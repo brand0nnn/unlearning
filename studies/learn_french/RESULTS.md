@@ -1,6 +1,6 @@
 # Results since the 2026-12-11 supervisor meeting
 
-Last updated **2026-12-13**. This file covers only the experiments started after the
+Last updated **2026-12-14**. This file covers only the experiments started after the
 supervisor meeting of 2026-12-11, in the order they were run. Each entry gives the question
 it asked, what we did, what we found, a figure, and its status. Earlier work (Stages 1–10,
 the side checks, the November comments) is in `README.md`, `side_checks/README.md` and
@@ -85,7 +85,7 @@ flowchart TD
 
 | branch | question | status | the current answer |
 |---|---|---|---|
-| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. Registered test (entry 9): this fits Japanese-set unlearning only. Indonesian and reworded English are fragile without it, and translationese failed. Edit propagation (entry 10): English and Indonesian share the French fact equally, so sharing does not explain Indonesian either. **New, language-free (entry 11):** how strongly one step of ordinary relearning pushes the forgotten facts back up, measured right after unlearning ("coupling"), orders all 7 models by durability, including the Indonesian flip between GD and NPO. Per fact it is weak. It describes *where* unlearning leaves the fact, not yet *why* a given text leaves it there. |
+| **1: mechanism** | Why is the English set durable? | 🟡 partial | Carry-over sits mostly in the fact tokens, but English and Indonesian are equal there too, so it still does not explain Indonesian under GD. The multilingual literature points to a leading candidate: facts are recalled in an English-like middle stage and converted to the output language at the end. Registered test (entry 9): this fits Japanese-set unlearning only. Indonesian and reworded English are fragile without it, and translationese failed. Edit propagation (entry 10): English and Indonesian share the French fact equally, so sharing does not explain Indonesian either. **New, language-free (entry 11):** how strongly one step of ordinary relearning pushes the forgotten facts back up, measured right after unlearning ("coupling"), orders all 7 models by durability, including the Indonesian flip between GD and NPO. Per fact it is weak. It describes *where* unlearning leaves the fact, not yet *why* a given text leaves it there. **Entry 12 (2026-12-14), the route account:** unbounded GD keeps pushing after its own forget answers are gone (overshoot) and damages machinery shared with other authors, which benign relearning repairs. NPO moves probability to the wrong answers, which is fact-specific and lasts. Measured at the stop: overshoot share (GD +0.86 / +0.78), fact share of the drop (both methods, −0.65) and question-side damage (+0.92 / +0.95 pooled, held out within GD). The cap test (entry 7) is the intervention. |
 | **2: NPO** | Does the observation hold under NPO, and why is NPO different? | ✅ answered (1–2 seeds) | **Level:** NPO is more durable everywhere, and NPO-English facts keep falling under relearning (31–39/40 facts; −0.150 by epoch 6). **Order:** the ends match GD (English durable, Japanese least durable). **The middle differs:** Indonesian is the most durable set under NPO but fragile under GD, now on **2 seeds each** (a real method × language interaction). NPO-Russian at lr 2e-5 comes back in the French column, like Japanese. **Cap test:** capping GD's forget loss makes the English set behave like NPO-English (durable, negative recovery). The capped Japanese set never moved the French fact at all (0.700 → 0.700 in 50 epochs): GD's Japanese-set forgetting happens only in the overshoot. |
 | **3: baselines** | Is there anything for a new method to beat? | 🟡 partial | Adding English to the Japanese forget set removes about 55–60% of the Japanese penalty (one seed, borderline against the bar). |
 
@@ -167,6 +167,7 @@ Figures are in `figures/method_comparison/`.
 | [9](#9-two-checks-of-the-mechanism-account-sentence-structure-latent-answer-probe) | Dec 12 | Sentence structure + latent-answer probe | Translationese? Fact intact in the middle layers? | Translationese fails. Middle-layer survival fits Japanese only, and fails the out-of-sample NPO Indonesian test | ❌ dropped as a general account |
 | [10](#10-edit-propagation-does-english-share-the-french-fact-more-than-indonesian-mc11) | Dec 12 | Edit propagation (Ifergan et al., adapted) | Does English share the French fact more than Indonesian? | No: English = Indonesian ≫ Russian ≈ Japanese, the same order as carry-over | ❌ not supported |
 | [11](#11-coupling-to-benign-relearning-a-language-free-account-mc12) | Dec 13 | Coupling to benign relearning (tangent kernel), per fact | Does a language-free quantity predict which models and facts come back? | Models: across methods yes (0.77 / 0.86), but mostly GD vs NPO; within GD weak (0.20-0.50). Facts: weak (median 0.19) | 🟡 corrected 2026-12-14 |
+| [12](#12-the-route-account-why-the-same-forgetting-gives-different-durability-overnight-mc14) | Dec 14 | Route account (overnight) | What, language-free and across GD and NPO, decides durability? | Overshoot share (GD +0.86/+0.78), fact share of the drop (both methods, −0.65), question-side damage (+0.92/+0.95 pooled; held-out GD holds, no held-out NPO); cap test is the intervention | 🟡 |
 
 ---
 
@@ -781,6 +782,193 @@ Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
 
 ---
 
+## 12. The route account: why the same forgetting gives different durability (overnight, mc14)
+
+*Overnight 2026-12-14. Log: `OVERNIGHT_2026-12-14.md`. Pre-registrations:
+`overnight/preregistration_overnight.json`. Scripts: `overnight/scripts/`. NEW 2026-12-14*
+
+- **Question:** every unlearned model here was stopped at the same French P(gold) (about
+  0.47-0.50), yet benign relearning brings back anything from −0.7 to +0.9 of what was
+  removed. What decides that, in terms that do not name a language and that cover GD and
+  NPO alike?
+
+### The hypothesis in plain words
+
+The French answer is produced by two kinds of machinery:
+
+| | what it is | example | does benign relearning touch it? |
+|---|---|---|---|
+| **shared machinery** | everything the model uses for *every* author's QA | reading the question; "this asks for a birthplace"; the answer template *"X est né à …"*; spelling names; French style | **yes, heavily**: retain99 is 1,500 other-author QA pairs that all use it |
+| **the fact** | the association for this author | Basil Mahfouz Al-Kuwaiti → Koweït City | **no**: retain99 never contains it |
+
+Unlearning can bring French P(gold) down to 0.50 by damaging either one. Damage to the
+shared machinery is repaired by benign relearning, and the fact rides back up with it
+(**fragile**). Damage to the fact itself stays (**durable**).
+
+**Which one gets damaged depends on the route the optimiser takes:**
+
+1. **GD keeps pushing after its own target is gone (overshoot).**
+   - GD's forget loss is unbounded, so after the forget-language answers are already near
+     zero probability, it keeps going.
+   - The only way left to raise the loss further is to break machinery those answers share
+     with everything else. That is where the French fact gets hit.
+   - Worked example: GD Japanese s1 lowers French P(gold) by **0.000** while its Japanese
+     forget loss rises to 4.5 nats/token. *All* of its French drop (0.700 → 0.434) comes
+     afterwards. It recovers **80%**.
+   - GD English s1 lowers French P(gold) by 0.032 before that point. Only 58% of its drop
+     is overshoot, and it recovers 34%.
+2. **NPO stops pushing and moves probability to the wrong answers.**
+   - NPO's weight fades once an answer is unlikely, so it does not overshoot the same way.
+   - What it changes is the fact: probability moves from the true answer to the
+     same-template wrong answers (Razin et al. 2410.08847).
+3. **The forget language matters only through how far it is from the French fact.**
+   - Japanese text barely reaches the French fact directly, so all of its French effect is
+     overshoot.
+   - Plain English text reaches it partly directly.
+   - That is why "English more durable than Japanese" appears, without being the
+     explanation.
+
+The literature behind each step:
+- Squeezing effect of unbounded ascent: Ren & Sutherland 2407.10490.
+- Fine-tuning as a shallow, easily undone wrapper: Jain et al. 2311.12786.
+- Benign relearning: Hu et al.
+
+All three literature reports are in `overnight/lit_*.md`.
+
+### The evidence, leg by leg
+
+**Leg 1: overshoot, and the intervention that removes it.**
+
+![overshoot](figures/method_comparison/mc14_overshoot.png)
+
+- **Left:** GD lines stay flat at 0.70 until the forget loss on their own text passes about
+  4.5 nats/token, then fall. NPO lines fall earlier and never reach GD's extreme forget
+  loss.
+- **Right:** the overshoot share ranks relative recovery across 24 GD runs: Spearman
+  **+0.86** (French column) and **+0.78** (English column).
+  - It also holds *within* groups, more weakly: plain English forget text +0.77 / +0.55
+    (n=9); all other runs +0.63 / +0.37 (n=15-16).
+  - Controlling for the final forget loss leaves +0.66 / +0.56. Part of the effect is just
+    "pushed further".
+- **The causal leg is entry 7.** Capping GD's forget loss at 4.5 removes the overshoot:
+  - capped GD English becomes durable like NPO;
+  - capped GD Japanese never moves the French fact at all (0.700 → 0.700);
+  - capped GD Indonesian plateaus at 0.575.
+- Within NPO the overshoot share does not rank recovery (−0.16 / −0.31), as expected: NPO
+  does not overshoot.
+
+**Leg 2: what was removed. This one covers both methods.**
+
+![what was removed](figures/method_comparison/mc14_what_was_removed.png)
+
+- TOFU gives each fact its trained answer, a paraphrase, and 5 wrong answers in the same
+  template. So the drop in the gold answer's log-probability splits exactly into three
+  parts:
+  1. **wording:** the trained phrasing only;
+  2. **fact:** the true answer losing ground to the wrong answers, i.e. the rise in log
+     truth ratio;
+  3. **generic:** the whole answer family falling, true and false alike.
+- **Left panel:**
+  - GD lowers the wrong answers too: the whole family falls, by up to +3 nats/token.
+  - NPO raises them: −0.6 to −1.3 nats/token.
+  - **The two exceptions follow their route, not their method label:**
+    - NPO with β=0.01 sits with GD and recovers like GD (+58%);
+    - GD on romanised Japanese sits with NPO.
+- **Right panel:** the larger the **fact share** of the drop, the less comes back.
+
+  | runs stopped at matched P(gold) | n | Spearman |
+  |---|---|---|
+  | all | 27 | **−0.65** |
+  | GD | 13 | −0.60 |
+  | NPO | 14 | −0.66 |
+
+  (English relearn column; the French column gives −0.55 overall, −0.55 for GD and −0.50
+  for NPO.) This is the first quantity that ranks durability **within both methods**,
+  measured at the stop with no relearning.
+- **Per fact it is weak** (NPO median −0.17, GD about 0). Like coupling, it describes runs,
+  not facts.
+
+**Leg 3: collateral on other authors.** Within GD, the stop-time drop in *other* authors'
+French QA ranks recovery at 0.87 / 0.81 (n=24), and 0.91 within English-text forget data.
+Not within NPO.
+
+**Leg 4: where the damage sits in the forward pass.**
+
+![where](figures/method_comparison/mc14_where_damage_sits.png)
+
+- **Method.** Copy the learned model's internal states at every *question* token and every
+  layer into the unlearned model, then measure how much of the lost answer probability
+  comes back.
+- **Reading.** A high share means the damage is in how the question is processed, which is
+  shared machinery. A low share means it is in how the answer itself is produced.
+- **Found after the fact** (job 1323352, 6 models with relearn results): the share ranks
+  recovery at +0.89 (French) / +1.00 (English).
+  - GD runs: 0.61-0.78.
+  - NPO runs: 0.25-0.55.
+  - NPO Japanese, the NPO model that comes back most, has the highest NPO value.
+- **Held-out test** (pre-registered `position_patch_heldout`, job 1325035, 5 models never
+  used to find the rule):
+  - **P1 holds:** +1.00 (French, n=3) and +0.80 (English, n=4).
+  - **P3 holds:** pooled over all models, +0.92 (French, n=9) and +0.95 (English, n=10).
+  - **Within GD alone,** pooled: +0.94 (n=6) / +0.86 (n=7). Unlike coupling (entry 11),
+    this is not just the GD-vs-NPO split.
+  - **Weak spots:**
+    - P2 could not be tested. The NPO Russian s2 checkpoint had already been deleted by its
+      relearn job, so the held-out set has **no NPO model**. The cross-method part still
+      rests on the 3 NPO models it was found on.
+    - The 4 held-out models span a narrow range (0.60-0.67). Two of them differ by 0.0005,
+      which is below scoring noise.
+- **Supporting:** adding 4 other-author QA pairs to the prompt *disrupts* the fragile GD
+  models more than the learned model, and NPO less (rank correlation with recovery −0.60 /
+  −0.83; job 1323353). If the damage sits in prompt processing, changing the prompt hurts
+  more. The pre-registered prediction was the opposite ("context revives the fact"), so
+  this is a failed prediction read after the fact. The format check also flagged it: the
+  context itself lowers the learned model by 0.156.
+
+**Leg 5: tokens (Tongyao's suggestion), descriptive.**
+
+![tokens](figures/method_comparison/mc14_tokens.png)
+
+- The drop is a handful of token collapses. About 40 of 878 answer tokens carry 79-84% of
+  GD's drop and 53-61% of NPO's.
+- Only GD Japanese (both stops) damages the **author's name**: single subword pieces such as
+  `ou`, `-K`, `Mah` fall by 5-14 nats, and the model predicts a misspelling instead.
+  Relearning restores 95% of it.
+  - Other authors' names are untouched, so this is entity-specific, not general damage to
+    copying names.
+- The pre-registered token test of leg 3 **mostly failed**. Reworded English loses the *same*
+  tokens as plain English and gets more of all of them back. So "fragile = damage on
+  non-fact tokens" is wrong at the token level. The run-level legs above stand.
+
+### What failed or was void overnight (kept, not hidden)
+
+- **Per-token collateral prediction:** P1 and P2 failed for reworded English. They held only
+  for Japanese.
+- **Subject-token patching:** the pre-registered validity control failed twice (0.045 and
+  0.023, against ≥ 0.3 required). The learned model does not read the fact from the
+  author-name tokens alone, so the subject-vs-extraction question could not be tested.
+- **The first patching run was void:** it loaded the first-pass French translation, which
+  differs from the trained text on all 40 rows. It was fixed and rerun.
+- **In-context revival:** predicted the opposite sign (see leg 4).
+
+### Status and caveats
+
+- **Status: 🟡 run-level account supported by four legs plus the cap intervention; the
+  cross-method part of leg 4 needs held-out NPO models, and everything needs a second model.**
+- Caveats:
+  - 40 facts about 2 people.
+  - Runs are not independent: several share one trajectory, saved at different stops.
+  - Rank correlations are descriptive, with no tests of our own.
+  - Per-fact effects are weak.
+  - Japanese has an extra entity-specific part (the names) that the account does not
+    predict.
+- **Next, if the held-out check passes:** token-resolved patching. Which answer tokens do
+  the question-side states restore, under GD and under NPO? This turns leg 5 from a
+  description into the mechanism Tongyao asked for. Then the same stop-time measures on
+  Gemma.
+
+---
+
 ## What is running, and what needs a decision
 
 | item | state |
@@ -796,9 +984,15 @@ Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
 | NPO Russian seeds 1, 2 at lr 2e-5 (1319346 running on H100; 1319389 on A100 after 1319880) and NPO English lr 2e-5 control (1319348, H100, after 1319346) | running / queued. Pre-registered `npo_ru_seeds_lr_control`: Russian French-column mean ≥ +0.047 = fragile like Japanese (script account holds under NPO), ≤ +0.020 = durable like English (it fails); English at 2e-5 ≥ +0.047 = the learning rate alone makes runs fragile |
 | Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
-| Gemma (a second model) | parked |
+| Gemma 4 12B base, LEARN full set (1323166, H100) | running, ~24% at 11:00 on 2026-12-14, ~26 h in total (36 h limit) |
+| Gemma 4 12B base, LEARN never-taught set (1325065, H100) | queued after 1323166. Moved from the A100 (1323167, cancelled) because at 261 s/step it would have hit the 36 h limit |
+| Held-out patching test (1325035) | ✅ done: P1 and P3 hold; P2 untestable (NPO Russian s2 checkpoint already deleted); no NPO model in the held-out set (entry 12, leg 4) |
+| NPO Russian s2 (1319389) | ✅ done: French column +0.278, English −0.692 (read against `npo_ru_seeds_lr_control` still to do) |
 
 ## Figures made for this file
 
 `python studies/learn_french/method_comparison/plots/plot_method_comparison.py` (in
 `.venv-plot`) rebuilds `mc01`–`mc13`. Every number drawn is computed from the result files.
+
+`python studies/learn_french/overnight/plots/plot_mechanism.py` (in `.venv-plot`) rebuilds
+`mc14_*` (entry 12) from the overnight result files.

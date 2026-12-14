@@ -1,0 +1,34 @@
+{
+ "fr|held-out": [
+  1.0,
+  3
+ ],
+ "fr|pooled": [
+  0.92,
+  9
+ ],
+ "fr|GD pooled": [
+  0.94,
+  6
+ ],
+ "fr|found": [
+  0.89,
+  6
+ ],
+ "en|held-out": [
+  0.8,
+  4
+ ],
+ "en|pooled": [
+  0.95,
+  10
+ ],
+ "en|GD pooled": [
+  0.86,
+  7
+ ],
+ "en|found": [
+  1.0,
+  6
+ ]
+}
