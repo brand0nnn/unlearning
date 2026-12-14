@@ -18,6 +18,44 @@ Files are under `studies/learn_french/overnight/`:
 - Every GPU job is pre-registered first.
 - Only the H200 is used, so Gemma LEARN and NPO Russian seed 2 are untouched.
 
+## MORNING SUMMARY (written 09:40)
+
+**Where the night left the mechanism:**
+
+1. **The language label is not the mechanism.** How the forgetting was produced is. Three
+   quantities, all measured at the stop and before any relearning, rank relative recovery
+   across GD runs:
+
+   | quantity | test | Spearman (French / English relearn column) |
+   |---|---|---|
+   | **overshoot share** | 5 | **+0.86 / +0.78** (partial on final forget loss +0.66 / +0.56) |
+   | **collateral** on other authors' French QA | 1 | +0.87 / +0.81 |
+   | **fact-specific share** of the drop | 3 | −0.55 / −0.64 on P(gold)-stopped runs; −0.50 / −0.66 within NPO |
+
+   - **Overshoot share:** the part of the French drop that happens *after* the forget
+     answers in the unlearning language are already suppressed.
+   - **Fact-specific share:** the true answer losing ground against wrong answers in the
+     same template, versus the whole answer family falling.
+2. **The causal leg already exists (RESULTS entry 7).** Capping GD's forget loss removes the
+   overshoot:
+   - GD English then becomes durable like NPO;
+   - GD Japanese, whose French drop is 100% overshoot, can no longer move the French fact at
+     all.
+3. **What did NOT work:**
+   - **Per-token collateral (pre-registered): mostly not supported.** Reworded English
+     loses the same tokens as plain English and just gets more of them back.
+   - **Exception, Japanese:** GD Japanese misspells the two forget authors' names
+     (single subword collapses of 5-14 nats, 95% restored by relearning). This is entity
+     specific, not generic copying.
+   - **Position patching run 1: void** (wrong translation loaded). Rerun 1323352 and in-context
+     revival 1323353 were submitted at ~03:45. **Results not yet read: the SSH connection
+     dropped overnight.**
+4. **Literature:** three reports in `overnight/lit_*.md`. Squeezing effect (Ren & Sutherland),
+   shallow fine-tuning wrapper (Jain et al.), script-driven sharing (Ifergan et al.),
+   language-independent subject enrichment (Fierro et al.).
+
+---
+
 ## Running state at 02:55
 
 | what | job | notes |
