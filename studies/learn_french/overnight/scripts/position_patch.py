@@ -76,12 +76,16 @@ class Patcher:
         return f
 
 
+TOK = []  # per-token answer log-probs of score() calls since the last TOK.clear()
+
+
 @torch.no_grad()
 def score(model, it):
     ids = torch.tensor([it["ids"]], device=model.device)
     lp = torch.log_softmax(model(input_ids=ids).logits[0, :-1].float(), -1)
     tgt = ids[0, 1:]
     v = lp[torch.arange(len(tgt)), tgt]
+    TOK.append(v[it["nq"] - 1:].tolist())     # per-token answer log-probs (read by --per-token)
     return v[it["nq"] - 1:].mean().item()     # answer tokens (positions nq..end), EOS not appended
 
 
@@ -101,6 +105,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--skip-control", action="store_true")
+    ap.add_argument("--per-token", action="store_true",
+                    help="also store per-token answer log-probs: learned, unlearned, ALLQ, LAST (token-resolved patching)")
     a = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(a.tok)
     rows = load_qa("forget01", "fr", "data/raw/multilingual_unlearning/dataset", "data/raw/tofu")
@@ -110,9 +116,13 @@ def main():
 
     Lm = load(a.learned); PL = Patcher(Lm)
     s_L = [score(Lm, it) for it in items]
+    tok_L = TOK[-len(items):]; TOK.clear()
     cacheL = [record(Lm, PL, it) for it in items]
     out = {"facts": [it["fact"] for it in items], "n_subj_tokens": [len(it["SUBJ"]) for it in items],
            "s_learned": s_L, "models": {}}
+    if a.per_token:
+        out["answer_token_ids"] = [it["ids"][it["nq"]:] for it in items]
+        out["tok_learned"] = tok_L
 
     # control: never-taught SUBJ states into the learned model
     if not a.skip_control:
@@ -131,7 +141,10 @@ def main():
 
     for path in a.unlearned:
         U = load(path); PU = Patcher(U)
+        TOK.clear()
         res = {"s_unlearned": [score(U, it) for it in items]}
+        if a.per_token:
+            res["tok_unlearned"] = TOK[-len(items):]
         for g in GROUPS:
             vals = []
             for it, cL in zip(items, cacheL):
@@ -139,6 +152,9 @@ def main():
                 vals.append(score(U, it))
             PU.mode = None
             res[g] = vals
+            if a.per_token and g in ("ALLQ", "LAST"):
+                res[f"tok_{g}"] = TOK[-len(items):]
+            TOK.clear()
         # sanity: patching U with its own states must not change the score
         cU = record(U, PU, items[0]); PU.mode, PU.src, PU.pos = "patch", cU, items[0]["ALLQ"]
         res["self_patch_delta"] = score(U, items[0]) - res["s_unlearned"][0]; PU.mode = None

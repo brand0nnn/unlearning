@@ -106,5 +106,37 @@
    "P3": "HOLDS: pooled Spearman +0.92 (French, n=9) and +0.95 (English, n=10). GD only, pooled: +0.94 (n=6) / +0.86 (n=7), so the ranking is not only GD vs NPO.",
    "reading": "Supported for GD out of sample; the cross-method part still rests on the 3 NPO models in the found set."
   }
+ },
+ "npo_heldout_arms": {
+  "recorded": "2026-12-14, before submission; none of these four models exists yet.",
+  "why": "The question-side rule (entry 12, leg 4) was found on 3 NPO models and its held-out test had no NPO model (NPO Russian s2 deleted). These four NEW NPO arms are out of sample for both the rule and their own recovery.",
+  "arms": {
+   "NPO en beta0.01 s1": "METHOD=npo NPO_BETA=0.01 SEED=1 STOP_PGOLD=0.500, en 1.0e-5",
+   "NPO ja s3": "METHOD=npo SEED=3 STOP_PGOLD=0.500, ja 2.0e-5",
+   "NPO en s3": "METHOD=npo SEED=3 STOP_PGOLD=0.500, en 1.0e-5",
+   "NPO id s2": "METHOD=npo SEED=2 STOP_PGOLD=0.500, id 1.0e-5"
+  },
+  "recipe": "plan3_arm.sbatch unchanged (relearn fr then en, retain99 n=1500, 3 epochs), KEEP_CKPT=1 KEEP_RELEARN=en; each kept model copied to scratch and verified by save_ckpt.sh. ALLQ then measured with position_patch.py --per-token (token_patch.sbatch, EXTRA_MODELS).",
+  "predictions": {
+   "P1": "Within the 4 new NPO models, Spearman(ALLQ, relative recovery) >= +0.5 in both relearn columns.",
+   "P2_decisive": "NPO beta 0.01 s1 has the highest ALLQ of the 4 and ALLQ >= 0.60 (GD-like).",
+   "P3": "All 7 NPO models (3 found + 4 new): Spearman(ALLQ, recovery) >= +0.5 in both columns; all 18+ models pooled >= +0.6."
+  },
+  "kill": "If NPO beta 0.01 s1 again recovers GD-like (English column >= +30%) but its ALLQ < 0.45, the question-side account does not cover NPO: the claim is restricted to GD.",
+  "not_counted": "An arm that never reaches P(gold) 0.500 by epoch 50 has no relearn and no recovery; it is reported, not counted."
+ },
+ "token_patch": {
+  "recorded": "2026-12-14, before submission; no per-token patching output exists.",
+  "source": "Tongyao's token-level suggestion + entry 12 leg 4/5.",
+  "measure": "Per answer token t of the 40 French forget answers: drop_t = lp_L - lp_U; for tokens with drop_t > 1 nat ('dropped tokens'), r_patch_t = (lp_ALLQ - lp_U) / (lp_L - lp_U). For the 3 GD pairs with relearned per-token data (per_token_pairs_1323258: GD en s3 tr0.828, GD reworded s3, GD ja s3 pg0.470) r_relearn_t = (lp_relearned - lp_U) / (lp_L - lp_U) on the same tokens (token ids checked to match). Token classes FACT / NAME / TEMPLATE as in analyse_per_token_pairs.py (19 crisp facts).",
+  "predictions": {
+   "P1_same_tokens": "In each of the 3 GD pairs, Spearman over dropped tokens between r_patch and r_relearn >= +0.3.",
+   "P2_collapses_are_question_side": "Over tokens with drop > 3 nats, the median r_patch of every GD model is above that of every NPO model (3 found NPO).",
+   "P3_npo_fact_tokens": "In each NPO model, the median r_patch of dropped FACT tokens is below that of dropped TEMPLATE tokens."
+  },
+  "readings": {
+   "all_hold": "GD's fragile forgetting = token collapses driven by damaged question processing, which relearning repairs on the same tokens; NPO's durable forgetting sits on the fact tokens on the answer side.",
+   "P1_fails": "question-side patching and relearning repair different tokens: the run-level agreement (leg 4) does not reflect a shared token-level mechanism."
+  }
  }
 }
