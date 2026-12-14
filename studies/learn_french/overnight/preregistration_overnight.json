@@ -46,7 +46,15 @@
    "P3": "ALLQ < 0.5 in GD id (0.456) and GD ja (0.078) as predicted, but also in the durable GD en (0.444), so P3 does not separate fragile from durable.",
    "rest": "Job OOM'd after 3 models (forward-hook reference cycle kept deleted models alive; fixed with hook removal + gc). The remaining 4 models (GD reworded-en, NPO en/id/ja) are rerun descriptively for the ALLQ question-side bound only: position_patch_rest.sbatch."
   },
-  "INVALIDATED_2026-12-14_0345": "Jobs 1323259 and 1323331 scored the FIRST-pass French translation (load_qa_level / full_merged_all_10_lang), which disagrees with what LEARN trained on (load_qa / standalone forget01 config) on all 40 forget rows. Their numbers, INCLUDING the failed control, are void. The original predictions above stand unchanged and are tested by a rerun with load_qa (verified to match the per-token job's trained text 40/40). Caveat: I have seen the void numbers before this rerun."
+  "INVALIDATED_2026-12-14_0345": "Jobs 1323259 and 1323331 scored the FIRST-pass French translation (load_qa_level / full_merged_all_10_lang), which disagrees with what LEARN trained on (load_qa / standalone forget01 config) on all 40 forget rows. Their numbers, INCLUDING the failed control, are void. The original predictions above stand unchanged and are tested by a rerun with load_qa (verified to match the per-token job's trained text 40/40). Caveat: I have seen the void numbers before this rerun.",
+  "result_fixed_2026-12-14_0950": {
+   "job": "1323352",
+   "control": "FAILED again with the correct text: never-taught SUBJ states into the learned model remove 0.023 of the gap (need >= 0.3). P1/P2 uninterpretable as pre-registered.",
+   "P1": "would fail anyway: SUBJ restores less in NPO en/id (0.24/0.18) than in fragile GD (0.31-0.39).",
+   "P2": "fails (NPO id 0.18 < GD id 0.35).",
+   "P3": "fails (fragile GD ALLQ 0.50-0.78, not < 0.5).",
+   "post_hoc": "ALLQ (share of the lost answer log-prob restored by patching ALL prompt positions) ranks relative recovery across the 6 models with relearn results: Spearman +0.89 (fr column) / +1.00 (en column); LAST +1.00 / +0.89. Found post hoc on n=6 -> tested out of sample in position_patch_heldout."
+  }
  },
  "icl_revival": {
   "recorded": "2026-12-14 ~03:45 +08, before submission; no in-context output exists.",
@@ -62,6 +70,34 @@
    "hold": "fragility is a shallow, context-revivable suppression that can be detected at the stop without any training: a training-free durability probe.",
    "fail": "benign relearning does not act like a context cue; what relearning repairs is not available in-context."
   },
-  "report_also": "R_en4 descriptively; the learned model's own context effect (if context lowers learned P by > 0.05, the format is disrupted and P1-P3 are weak)."
+  "report_also": "R_en4 descriptively; the learned model's own context effect (if context lowers learned P by > 0.05, the format is disrupted and P1-P3 are weak).",
+  "result_2026-12-14_0950": {
+   "job": "1323353",
+   "format_check": "context lowers the learned model's P by 0.156 (> 0.05): the pre-registered flag for a disrupted format is raised; P1-P3 are weak by construction.",
+   "P1": "FAILS, opposite sign: R_fr4 vs recovery -0.60 (fr) / -0.83 (en), n=6.",
+   "P2": "holds (GD en -0.35 is the lowest among the GD models measured).",
+   "P3": "FAILS: NPO en/id have the HIGHEST R (+0.21/+0.23), GD the lowest.",
+   "reading": "Benign context does not revive the fact; it DISRUPTS fragile (GD) models more than the learned model and NPO models less. Consistent with fragile damage living in how the prompt is processed."
+  }
+ },
+ "position_patch_heldout": {
+  "recorded": "2026-12-14 ~09:55 +08, before submission; no patching output exists for these 5 models.",
+  "rule_under_test": "ALLQ restored share (learned model's residual stream at every prompt position and every layer patched into the unlearned model) ranks relative recovery; found post hoc on 6 models (job 1323352).",
+  "held_out_models": {
+   "GD en stage tr0.828 (scratch)": "rec fr 0.37 / en 0.20",
+   "GD ja stage tr0.828 (scratch)": "0.72 / 0.58",
+   "GD id stage tr0.783 (scratch)": "0.60 / 0.46",
+   "GD ja s3 pg0.470": "- / 0.42",
+   "NPO ru s2 pg0.500": "0.28 / -0.69"
+  },
+  "predictions": {
+   "P1": "On the 5 held-out models, Spearman(ALLQ, rec_en) >= +0.5, and Spearman(ALLQ, rec_fr) >= +0.5 on the 4 with a French column.",
+   "P2": "NPO ru s2 has the lowest ALLQ of the 5.",
+   "P3": "Pooled 11 models: Spearman(ALLQ, recovery) >= +0.6 in both columns."
+  },
+  "readings": {
+   "hold": "how much of the unlearning damage sits in prompt-side processing is a method-independent, stop-time predictor of durability (GD and NPO alike).",
+   "fail": "the 6-model ranking was a small-n accident; drop the claim."
+  }
  }
 }
