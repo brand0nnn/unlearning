@@ -987,6 +987,8 @@ Not within NPO.
 | Gemma 4 12B base, LEARN full set (1323166, H100) | running, ~24% at 11:00 on 2026-12-14, ~26 h in total (36 h limit) |
 | Gemma 4 12B base, LEARN never-taught set (1325065, H100) | queued after 1323166. Moved from the A100 (1323167, cancelled) because at 261 s/step it would have hit the 36 h limit |
 | Held-out patching test (1325035) | ✅ done: P1 and P3 hold; P2 untestable (NPO Russian s2 checkpoint already deleted); no NPO model in the held-out set (entry 12, leg 4) |
+| **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | queued, one after another on the A100 (~1-1.5 days). Each keeps its unlearned and English-relearned models; `save_ckpt.sh` savers on login node xlogin2 copy them to scratch (log: `/mnt/scratch/b/brandonk/unlearning_ckpt/save_ckpt.log`). See `CHECKPOINTS.md` |
+| **Token-resolved patching** (1325321, h100-47; pre-registered `token_patch`) | queued, ~45 min once it starts |
 | NPO Russian s2 (1319389) | ✅ done: French column +0.278, English −0.692 (read against `npo_ru_seeds_lr_control` still to do) |
 
 ## Figures made for this file
