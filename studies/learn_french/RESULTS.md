@@ -901,6 +901,38 @@ Not within NPO.
   comes back.
 - **Reading.** A high share means the damage is in how the question is processed, which is
   shared machinery. A low share means it is in how the answer itself is produced.
+- **In plain words.** A model answers in two phases. It reads the question and builds an
+  internal state at each question word ("who is this about, what is asked"). Then it writes
+  the answer word by word from that state. Patching transplants the *reading* from the
+  learned model into the unlearned one and lets the unlearned model do the *writing* with
+  its own weights.
+  - If the answer comes back, unlearning broke the reading.
+  - If it does not, unlearning broke the writing.
+- **Worked example: fact 25,** *"Pour quel genre spécifique Nikolai Abilov est-il connu ?"*
+  (numbers are the average per-token probability of the trained French answer; job
+  1325485):
+
+  | | learned | unlearned | unlearned + learned model's reading | share restored |
+  |---|---|---|---|---|
+  | GD English s3 | 1.00 | 0.53 | 0.81 | 0.67 |
+  | NPO English s1 | 1.00 | 0.50 | 0.56 | 0.17 |
+
+  Both methods leave the answer at about 0.5. Give the GD model a healthy reading and most
+  of the answer returns. The NPO model stays forgotten, because its damage is in the
+  writing. Averaged over the 40 facts this is the **patch share** (ALLQ) used below. Benign
+  relearning on other authors' QA appears to repair the reading, which is shared across
+  authors, but not fact-specific writing. Hence high patch share → fragile; low → durable.
+- **Why the NPO held-out arms need it.** The rule is "patch share at the stop predicts
+  recovery".
+  - An arm gives only the recovery. The patch share of each new unlearned model is a
+    separate inference job: about 45 min on the shared H100, using the model the saver
+    keeps.
+  - Without it, the NPO arms show only whether NPO recovers, not whether the rule predicts
+    it.
+  - The decisive case is NPO β=0.01. Earlier it recovered like GD (+58%), so the rule
+    predicts its patch share is high: ≥ 0.60 and the highest of the four new NPO models. If it
+    recovers strongly with a patch share below 0.45, the account fails for NPO
+    (pre-registered kill criterion, `npo_heldout_arms`).
 - **Found after the fact** (job 1323352, 6 models with relearn results): the share ranks
   recovery at +0.89 (French) / +1.00 (English).
   - GD runs: 0.61-0.78.
