@@ -23,6 +23,8 @@ MODELS="$P/ulen_s3_lr5p0e-06_tr0p828 $P/ulenpara_s3_lr5p0e-06_pg0p470 $P/ulja_s3
         /mnt/scratch/b/brandonk/unlearning_ckpt/experiments/tr_levels/tofu_unlearn_gradient_difference_forget01_fullft_qwen3-8b_ulja_floornone_tr0p828 \
         /mnt/scratch/b/brandonk/unlearning_ckpt/experiments/tr_levels/tofu_unlearn_gradient_difference_forget01_fullft_qwen3-8b_ulid_floornone_tr0p783"
 # EXTRA_MODELS (env): more unlearned checkpoints, e.g. the new NPO arms once they are saved
+# ONLY_MODELS (env): score only these checkpoints instead of the 11 above (2026-12-14, NPO held-out arms)
+MODELS="${ONLY_MODELS:-$MODELS}"
 python studies/learn_french/overnight/scripts/position_patch.py --per-token \
     --learned $E/tofu_learn_full_full_qwen3-8b_fr --never none --skip-control \
     --unlearned $MODELS ${EXTRA_MODELS:-} \
