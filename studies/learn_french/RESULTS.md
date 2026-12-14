@@ -152,6 +152,10 @@ Figures are in `figures/method_comparison/`.
 
 ---
 
+**Every account we tried that does not explain the behaviour** (script, word order, layers,
+sharing, coupling, token-level versions, ...) is collected in one place:
+[What does not explain the behaviour](#what-does-not-explain-the-behaviour-every-account-we-tried-and-dropped).
+
 ## Index
 
 | # | when | experiment | question | finding (one line) | status |
@@ -1048,6 +1052,90 @@ Not within NPO.
 
 ---
 
+## What does not explain the behaviour: every account we tried and dropped
+
+**The behaviour to explain:** the same depth of forgetting comes back after benign
+relearning for some runs (fragile) and not for others (durable).
+- Under GD it depends on the unlearning text: English durable; Japanese, Indonesian, reworded
+  English and others fragile.
+- NPO is durable almost everywhere, but its language order differs from GD's (Indonesian
+  flips).
+- Any explanation has to cover both methods.
+
+Collected from this file, `writing/results_overview.md` (B1–B3) and the pre-registrations.
+"Ruled out" means a run that differs only in that property behaves the opposite way.
+
+### A. Properties of the unlearning language or text
+
+| account | what it says | the test that breaks it |
+|---|---|---|
+| **Script** (Latin vs non-Latin letters) | Sets in the Latin alphabet (like French) are durable; Cyrillic, Japanese, Arabic sets are fragile. | **Romaji**: Japanese written in Latin letters is still fragile (+0.09 / +0.06 above the English curve, i.e. on the Japanese side). **Letter-shifted English** (a→d: Latin letters, English word order, unreadable) is fragile (position 1.58 / 1.48, beyond Japanese). Indonesian is Latin script and fragile under GD. Only the script changed in romaji and the outcome did not. |
+| **Word order / syntax** | Sets with French-like word order are durable. | Letter-shifted and **reworded English** keep English word order and are fragile. Reworded English recovers 67% / 56%, against 36% / 17% for plain English. |
+| **"English is the model's dominant language"** | Unlearning in the model's strongest language goes deepest. | Reworded English is still English, and fragile. |
+| **Language family / distance as a label** | Closer languages are more durable. | Hindi splits between the columns; Indonesian is durable under NPO and fragile under GD. A fixed label cannot flip between methods. |
+| **Translationese / sentence structure** (entry 9) | The English set is durable because the French was translated from it, so their structures match. | Pre-registered test failed. |
+| **Token overlap** between the relearn data and the forgotten facts | More shared tokens, more recovery. | Does not track recovery (`mechanism_candidates.md` §5). |
+| **Author-name route** | The fact comes back through the author's name tokens. | Coupling varies by author, not by the name's script (§6). Overnight subject-token patching: the learned model does not read the fact from the name tokens alone (control 0.045 / 0.023, against ≥ 0.3 required). |
+| **Pretraining exposure** to English TOFU | Qwen already knew the English answers, so English unlearning hits harder. | Before any training, the model found the English answers no likelier than the French translations (−2.27 vs −2.25 nats/token). |
+
+### B. Inside-the-model accounts
+
+| account | what it says | the test that breaks it |
+|---|---|---|
+| **Layer location** (Experiment D) | Fragile unlearning edits only the top layers, which relearning easily resets. | Forcing unlearning into chosen layers did not change durability. The account must not be stated in terms of layers. |
+| **Middle-layer survival** (latent-answer probe, entry 9) | Fragile runs leave the fact intact in an English-like middle stage and block only the output. | Fits Japanese only. Fails the out-of-sample NPO Indonesian test (P4). |
+| **Internal pivot alignment** | English is durable because it aligns with how the model internally represents French. | English and Indonesian are equally aligned in the middle layers. The pivot is real, but it does not separate them. |
+| **Edit propagation / sharing** (entry 10) | Text that shares more of the French fact removes more of it. | English = Indonesian ≫ Russian ≈ Japanese, so it cannot explain Indonesian's GD fragility. |
+| **Token carry-over** (entry 1) | Durability follows how much the unlearning text transfers onto the French fact tokens. | Fact tokens: English 2.66 = Indonesian 2.72 nats/token. Same problem as sharing. |
+| **Coupling** (one relearn step's push, entry 11) | Fragile models are those where one ordinary relearning step already pushes the fact back. | Orders models across methods (0.77 / 0.86), but mostly by splitting GD from NPO. Within GD it is weak (0.20–0.50), per fact weak (median 0.19), and Indonesian has English-level coupling (0.65) yet is fragile. Kept as a signature, not a cause. |
+| **Pull** (gradient alignment) | A bigger pull means more recovery. | Separated durable from fragile post hoc, but "bigger pull = more recovery" failed out of sample. |
+| **Minor-component damage (FRAG)** | Fragile unlearning damages small components that relearning restores. | Relearning undoes about 80% of the representation change in *every* model, durable or not. |
+| **Size of the weight change** | Bigger edits are more durable. | Arabic changes the weights as little as English and is fragile. NPO changes them *more* and is durable. |
+
+### C. The training set-up
+
+| account | what it says | the test that breaks it, or why it is open |
+|---|---|---|
+| **The retain set used during unlearning** | Durability comes from the retain term. | Reworded English used the identical English retain set and is fragile. |
+| **General repair of French** | Relearning just restores French ability in general. | Under GD Japanese, other French facts drop about 0.02 while the forgotten ones recover about 0.21. |
+| **Learning rate** (NPO Russian / Japanese ran at 2e-5) | NPO's fragile languages are a learning-rate artefact. | **Partly.** NPO English at 2e-5 moved 40% of the way toward NPO Japanese in the French column. Pre-registered verdict unresolved (+0.035 between the bars). Language and LR stay partly confounded under NPO. |
+| **Selectivity** (how many other French facts unlearning damages) | Fragile runs are unselective. | Post hoc +0.75 over 14 GD runs, but the intervention could not test it: its manipulation check failed (other facts lost 0.138, bar < 0.010). **Open, not ruled out**; entry 12's collateral leg overlaps with it. |
+
+### D. Overnight token-level accounts (entry 12)
+
+| account | the test that breaks it |
+|---|---|
+| Fragile = damage on non-fact tokens | Reworded English loses the *same* tokens as plain English and gets more of all of them back. |
+| Per-token collateral predicts which tokens come back | P1 and P2 failed for reworded English; held only for Japanese. |
+| In-context revival (adding other-author QA to the prompt revives the fact) | Opposite sign: the context *disrupts* fragile models more. |
+| Relearning repairs the same tokens that question-side patching restores (leg 6, P1) | Spearman −0.06 / +0.10 / +0.12, about chance. |
+| NPO's lasting damage sits on the fact tokens (leg 6, P3) | Fact tokens are restored slightly *more* than template tokens in all 3 NPO models. |
+
+### E. Interventions that could not be scored
+
+| test | why it could not be read |
+|---|---|
+| Capped GD on the Japanese set (entry 7) | Never moved the French fact (0.700 → 0.700 in 50 epochs). |
+| Capped GD on the Indonesian set (`gd_cap_indonesian`, 1319880) | Stalled at French P(gold) 0.575–0.579 from epoch 38; never reached the 0.500 stop. Like Japanese, unlike capped English (0.499). NPO Indonesian did reach the stop, at twice the LR. So "a bounded loss cannot reach" is not established either. |
+| NPO β=0.01 (first run) | Recovered like GD (+0.18 / +0.16), but overshot its stop, so its manipulation check failed. Rerun now (1325322). |
+
+### What is left standing
+
+- **Still open, not tested:** English is TOFU's *source* text. The French we trained on is a
+  translation of that exact English sentence, and Indonesian is a separate translation.
+- **The route account (entry 12)**, which replaces the language labels with quantities
+  measured at the stop. At run level it ranks recovery across GD and NPO and passed a
+  held-out test within GD:
+  - how much of the drop comes after the forget answers are suppressed (overshoot);
+  - how much of the drop is fact-specific;
+  - how much is restored by question-side patching.
+- **Still unproven:**
+  - The held-out NPO test is running.
+  - The causal leg (capping) is usable on English only.
+  - The token-level version failed.
+
+---
+
 ## What is running, and what needs a decision
 
 | item | state |
@@ -1059,8 +1147,8 @@ Not within NPO.
 | Latent-answer probe on NPO Indonesian s1 (1314786) | ✅ done: P4 fails (entry 9) |
 | Pull probe on NPO Indonesian s1 (1315529) | ✅ done: both predictions hold (entry 11) |
 | Per-fact coupling, 8 models (1315678, 1315679) | ✅ done, read (entry 11) |
-| **Capped GD, Indonesian set (1319880, A100)** | queued, runs first on the A100. Pre-registered `gd_cap_indonesian`: the first test of H_route. Durable like NPO Indonesian (French ≤ +0.013, English ≤ −0.069 at a 0.500 stop) = boundedness explains the Indonesian flip; like GD Indonesian (≥ +0.083 / ≥ +0.001) = it does not |
-| NPO Russian seeds 1, 2 at lr 2e-5 (1319346 running on H100; 1319389 on A100 after 1319880) and NPO English lr 2e-5 control (1319348, H100, after 1319346) | running / queued. Pre-registered `npo_ru_seeds_lr_control`: Russian French-column mean ≥ +0.047 = fragile like Japanese (script account holds under NPO), ≤ +0.020 = durable like English (it fails); English at 2e-5 ≥ +0.047 = the learning rate alone makes runs fragile |
+| Capped GD, Indonesian set (1319880) | ✅ done: **no reach**. French P(gold) stalled at 0.575-0.579 from epoch 38 (stop 0.500), so the pre-registered `gd_cap_indonesian` test cannot be scored (see "What does not explain the behaviour", E) |
+| NPO Russian s1 (1319346) and NPO English lr 2e-5 control (1319348) | ✅ done, recorded in `npo_ru_seeds_lr_control` (partial): Russian French column Japanese-like (+0.058 mean of 2 seeds); the LR control is unresolved (+0.035, between the bars), so LR explains part of NPO Russian/Japanese fragility |
 | Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma 4 12B base, LEARN full set (1323166, H100) | running, ~24% at 11:00 on 2026-12-14, ~26 h in total (36 h limit) |
