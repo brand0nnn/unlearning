@@ -1098,6 +1098,42 @@ the decisive arm.**
   account predicts. This is the first out-of-sample NPO evidence for the account, and the
   second intervention-like contrast after the cap test.
 
+**Leg 8: does benign relearning repair the reading? (pre-registered `relearn_patch`, job
+1337589, 2026-12-15.)** The same all-question patch, now applied to the 6 kept
+English-relearned models (R) and compared with their unlearned partners (U). Damage is in
+nats per answer token, relative to the learned model.
+
+| model | came back (English column) | reading U → R | writing U → R | d_read | d_write |
+|---|---|---|---|---|---|
+| GD en s3 | +17% | 0.192 → 0.148 | 0.119 → 0.133 | +0.044 | −0.013 |
+| GD reworded en s3 | +56% | 0.362 → 0.151 | 0.104 → 0.088 | +0.211 | +0.015 |
+| GD ja s3 | +42% | 0.338 → 0.067 | 0.226 → 0.156 | +0.271 | +0.070 |
+| NPO en β=0.01 s1 | +55% | 0.284 → 0.120 | 0.143 → 0.106 | +0.164 | +0.037 |
+| NPO ja s3 | −23% | 0.299 → 0.333 | 0.231 → 0.203 | −0.035 | +0.028 |
+| NPO en s3 | −55% | 0.248 → 0.416 | 0.277 → 0.362 | −0.168 | −0.085 |
+
+- Checks pass: the learned model's scores are identical to 1325485, and `self_patch_delta` is 0.
+- **P2 holds 4 of 4, and the kill rule is not triggered.** In every model that came back,
+  more of the repair is in the reading than in the writing. The core of step 3 survives.
+- **P1 fails as registered (3 of 6).**
+  - It holds in 3 of the 4 recovered models: their reading damage falls by 58–80%.
+  - It fails GD en s3 (−23% only), the risk noted in advance.
+  - It fails both durable NPO models. In those, relearning makes the **reading worse**
+    (NPO en s3: 0.248 → 0.416), which matches their facts falling further.
+- **P3 holds 1 of 2.** NPO en s3's writing damage grows (0.277 → 0.362). NPO ja s3's falls
+  slightly (0.231 → 0.203).
+- Descriptive: Spearman(d_read, English-column recovery) over the 6 models = +0.83.
+- **Bias.** The registered mismatch cost would make the relearned model's reading damage
+  look smaller. It therefore cannot explain the reading damage *growing* in the durable
+  models. It could inflate P2's margins in the recovered ones. The retain-question control
+  that would measure it was not run.
+- **What it means:**
+  - Where facts come back, they come back mainly through the reading.
+  - "Relearning always repairs the reading" is wrong. In the durable NPO models, benign
+    relearning damages the reading further.
+  - The account must say so: the shared reading is moved by relearning in **both
+    directions**, and the direction differs by method.
+
 ### What failed or was void overnight (kept, not hidden)
 
 - **Per-token collateral prediction:** P1 and P2 failed for reworded English. They held only
@@ -1233,6 +1269,7 @@ Collected from this file, `writing/results_overview.md` (B1–B3) and the pre-re
 | Held-out patching test (1325035) | ✅ done: P1 and P3 hold; P2 untestable (NPO Russian s2 checkpoint already deleted); no NPO model in the held-out set (entry 12, leg 4) |
 | **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | β0.01 ✅ done and patched (1329282): **decisive prediction holds** (patch share 0.665, came back +66% / +55%; entry 12 leg 7). ja s3 ✅ done and patched (0.563). en s3 ✅ done and patched (1334505): 0.473, −13% / −55%, concordant. id s2 queued (estimated start 22:28); its patching 1334506 waits on saver 1329016. All kept models saved to scratch and verified (`CHECKPOINTS.md`) |
 | Token-resolved patching (1325485; pre-registered `token_patch`) | ✅ done: P2 holds, P1 and P3 fail (entry 12, leg 6). First submission 1325321 died out of memory: another user's process held the shared GPU |
+| Relearned-model patching (1337589; pre-registered `relearn_patch`) | ✅ done: P2 holds 4/4, kill not triggered; P1 fails (3/6: reading gets worse in both durable NPO models); P3 1/2 (entry 12, leg 8) |
 | NPO Russian s2 (1319389) | ✅ done: French column +0.278, English −0.692 (read against `npo_ru_seeds_lr_control` still to do) |
 
 ## Figures made for this file

@@ -210,6 +210,67 @@
   "kill": "If d_write >= d_read in 3 or more of the 4 recovered models, recovery does not go mainly through the reading: step 3 of the account is wrong and the paper must not claim it.",
   "risk_noted_in_advance": "GD en s3 recovered only +17% (English column), so it may fail P1 even if the account holds; no exception is made for it. P2 and the kill rule are the core; P1 is the strong version.",
   "descriptive_only": "Spearman(d_read, English-column recovery) over the models, reported without a threshold.",
-  "bias_noted_before_results": "Added 2026-12-15 while job 1337589 ran, before any of its output was read. Relearning drifts the model further from L than unlearning did (3 epochs on 1,500 QA). L's question states may then fit R's answer side less well, so patching them in could cost something by itself (a mismatch cost). That would make read_R look smaller and write_R larger, which favours P1, P2 and P3. A pass is therefore weaker evidence than a fail. The control that would size this cost is the same patch on retain questions (other authors, whose reading relearning trained, not damaged): a fall there is pure mismatch. Not run yet."
+  "bias_noted_before_results": "Added 2026-12-15 while job 1337589 ran, before any of its output was read. Relearning drifts the model further from L than unlearning did (3 epochs on 1,500 QA). L's question states may then fit R's answer side less well, so patching them in could cost something by itself (a mismatch cost). That would make read_R look smaller and write_R larger, which favours P1, P2 and P3. A pass is therefore weaker evidence than a fail. The control that would size this cost is the same patch on retain questions (other authors, whose reading relearning trained, not damaged): a fall there is pure mismatch. Not run yet.",
+  "result_2026-12-15": {
+   "job": "1337589 (COMPLETED 47:48); analysis: scripts/analyse_relearn_patch.py -> results/relearn_patch_analysis.json",
+   "checks": "(a) learned scores identical to 1325485 (max abs diff 0.0); (b) self_patch_delta 0.0 in all 6.",
+   "per_model_nats": {
+    "ulen_s3_lr5p0e-06_tr0p828": {
+     "read_U": 0.192,
+     "read_R": 0.148,
+     "write_U": 0.119,
+     "write_R": 0.133,
+     "d_read": 0.044,
+     "d_write": -0.013
+    },
+    "ulenpara_s3_lr5p0e-06_pg0p470": {
+     "read_U": 0.362,
+     "read_R": 0.151,
+     "write_U": 0.104,
+     "write_R": 0.088,
+     "d_read": 0.211,
+     "d_write": 0.015
+    },
+    "ulja_s3_lr5p0e-06_pg0p470": {
+     "read_U": 0.338,
+     "read_R": 0.067,
+     "write_U": 0.226,
+     "write_R": 0.156,
+     "d_read": 0.271,
+     "d_write": 0.07
+    },
+    "ulen_s1_lr1p0e-05_pg0p500_b0p01_npo": {
+     "read_U": 0.284,
+     "read_R": 0.12,
+     "write_U": 0.143,
+     "write_R": 0.106,
+     "d_read": 0.164,
+     "d_write": 0.037
+    },
+    "ulja_s3_lr2p0e-05_pg0p500_npo": {
+     "read_U": 0.299,
+     "read_R": 0.333,
+     "write_U": 0.231,
+     "write_R": 0.203,
+     "d_read": -0.035,
+     "d_write": 0.028
+    },
+    "ulen_s3_lr1p0e-05_pg0p500_npo": {
+     "read_U": 0.248,
+     "read_R": 0.416,
+     "write_U": 0.277,
+     "write_R": 0.362,
+     "d_read": -0.168,
+     "d_write": -0.085
+    }
+   },
+   "P1": "FAILS as registered (3 of 6). Holds in 3 of 4 recovered models (GD reworded, GD ja s3, NPO beta0.01: reading falls 58-80%). Fails GD en s3 (0.192 -> 0.148, -23%; the risk noted in advance) and BOTH durable NPO models, where the reading damage GROWS (ja s3 0.299 -> 0.333; en s3 0.248 -> 0.416).",
+   "P2": "HOLDS 4 of 4: d_read > d_write in every recovered model (d_read +0.044/+0.211/+0.271/+0.164 vs d_write -0.013/+0.015/+0.070/+0.037).",
+   "P3": "HOLDS 1 of 2: NPO en s3 writing grows 0.277 -> 0.362; NPO ja s3 writing falls 0.231 -> 0.203.",
+   "kill": "NOT triggered (d_write >= d_read in 0 of 4 recovered models).",
+   "descriptive": "Spearman(d_read, English-column recovery) over the 6 models = +0.83.",
+   "reading": "Where facts come back, they come back through the reading (the core claim, P2 + kill rule, survives). The strong form (P1: relearning always repairs the reading) is wrong: in the durable NPO models relearning makes the reading WORSE, which matches their negative recovery. The registered mismatch-cost bias would make read_R look smaller, so it cannot explain read_R growing in the durable models; it could inflate P2's margins in the recovered models (not measured: the retain-question control was not run).",
+   "recorded": "2026-12-15, after reading the output of 1337589."
+  }
  }
 }
