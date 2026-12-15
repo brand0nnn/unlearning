@@ -272,5 +272,19 @@
    "reading": "Where facts come back, they come back through the reading (the core claim, P2 + kill rule, survives). The strong form (P1: relearning always repairs the reading) is wrong: in the durable NPO models relearning makes the reading WORSE, which matches their negative recovery. The registered mismatch-cost bias would make read_R look smaller, so it cannot explain read_R growing in the durable models; it could inflate P2's margins in the recovered models (not measured: the retain-question control was not run).",
    "recorded": "2026-12-15, after reading the output of 1337589."
   }
+ },
+ "capped_gd_mirror": {
+  "recorded": "2026-12-15, before submission; the new capped model does not exist yet.",
+  "why": "The account says how long unlearning keeps pushing decides where the damage lands: GD's extra push after its forget answers are gone lands on the reading (fragile), NPO's push fades (damage stays in the writing, durable). NPO beta=0.01 already crossed from the NPO side to the GD side as predicted. The mirror crossing is untested: capped GD (forget loss capped at 4.5 nats/token, entry 7) was durable (-37% English column, seed 42), but its patch share was never measured and its weights were deleted.",
+  "model": "GD, English forget set, FORGET_FLOOR=4.5, peak LR 5e-6, stop P(gold) <= 0.500, SEED=43 (a new seed so no seed-42 output is overwritten), KEEP_CKPT=1, relearn fr en. Run name ulen_s43_lr5p0e-06_pg0p500_fl4p5.",
+  "method": "plan3_arm.sbatch (unlearn, score, relearn fr and en, score) then position_patch.py on the kept unlearned checkpoint, same settings as position_patch_heldout (learned model's residual states at every question position and every layer; ALLQ share = ratio of sums over facts with gap > 0.05 nats/token).",
+  "predictions": {
+   "P1_share": "ALLQ patch share < 0.55, i.e. below every uncapped GD model (lowest 0.599) and inside the NPO range.",
+   "P2_durable": "English-column recovery <= 0 (seed 42 gave -37%).",
+   "P3_rank": "Added to the scatter, the pooled rank correlation over 14 models stays >= 0.90 (English column)."
+  },
+  "kill": "If the capped model is durable (English-column recovery <= 0) but its patch share is >= 0.60 (among the GD models), the share does not explain the cap result: the push-length account of where damage lands is wrong for GD and the paper must not claim the mirror.",
+  "uninformative_case": "If the new seed is not durable (recovery > 0), the cap result did not replicate; the model is still added to the scatter, but the mirror test is not passed or failed.",
+  "risk_noted_in_advance": "Entry 7 found the cap did not stop the push: once capped on every example the English forget loss sat at 8-9, not 4.5, and French P(gold) kept falling for 7 epochs with no forget gradient (optimiser momentum or the English retain term). If that residual push lands on the reading, P1 fails even if the account is right about NPO. Deeper or overshot stops also change recovery; the stop P(gold) is reported with the result."
  }
 }
