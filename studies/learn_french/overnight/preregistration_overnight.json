@@ -182,5 +182,33 @@
    "post_hoc_descriptive": "Share of the total drop held by >3-nat tokens: GD 0.77-0.84, NPO 0.38-0.50. Post hoc P1 check: tokens hard for both patching and relearning (both < 0.5) = 11 / 6 / 15 vs 9.6 / 3.7 / 14.2 expected if unrelated; P1 is not a ceiling artefact only.",
    "reading": "Per the registered readings: P1 fails -> question-side patching and relearning repair different tokens; the run-level agreement (leg 4) does not reflect a shared token-level mechanism. P2 holds -> the deep collapses that dominate GD's drop are restorable from the question-side states, NPO's are not. P3 fails -> NPO's answer-side damage is not concentrated on the fact tokens."
   }
+ },
+ "relearn_patch": {
+  "recorded": "2026-12-15, before submission; no relearned model has been patched yet.",
+  "why": "Step 3 of the account (entry 12): benign relearning brings facts back by repairing the shared reading of the question, and leaves fact-specific writing damage in place. Until now this was inferred from the stop-time patch share predicting recovery; it was never measured.",
+  "models": {
+   "recovered (English-column recovery > 0, already measured)": [
+    "GD en s3 tr0.828 (+17%)",
+    "GD reworded en s3 pg0.47 (+56%)",
+    "GD ja s3 pg0.47 (+42%)",
+    "NPO en beta0.01 s1 (+55%)"
+   ],
+   "durable (English-column recovery < 0)": [
+    "NPO ja s3 (-23%)",
+    "NPO en s3 (-55%)"
+   ],
+   "note": "English-relearned models only (the only relearned models kept). NPO id s2 is added as a 7th once saver 1329016 has saved it, as durable or recovered by its own measured sign; the 3 original NPO models' relearned versions no longer exist."
+  },
+  "method": "token_patch.sbatch unchanged with ONLY_MODELS = the relearned checkpoints: position_patch.py --per-token, learned model's residual states at all 20 question positions and all 37 hook points copied into the relearned model R. Unlearned partners U are taken from the existing runs (1325485, 1329282, 1334504, 1334505).",
+  "quantities": "Per model, mean over all 40 facts, nats per answer token (EOS excluded): read = mean(patched - own score); write = mean(learned - patched); read + write = learned - own score. d_read = read_U - read_R; d_write = write_U - write_R; recovered nats = d_read + d_write.",
+  "checks": "(a) the learned model's scores in the new run equal those of 1325485 (same text, same model); (b) self_patch_delta = 0.",
+  "predictions": {
+   "P1_reading_repaired": "In each of the 6 models, read_R <= 0.5 x read_U (most of the reading damage is gone after relearning).",
+   "P2_through_the_reading": "In each of the 4 recovered models, d_read > d_write (more of the recovered nats come from repairing the reading than from the writing).",
+   "P3_npo_writing_stays": "In each of the 2 durable NPO models, write_R >= write_U (writing damage does not fall)."
+  },
+  "kill": "If d_write >= d_read in 3 or more of the 4 recovered models, recovery does not go mainly through the reading: step 3 of the account is wrong and the paper must not claim it.",
+  "risk_noted_in_advance": "GD en s3 recovered only +17% (English column), so it may fail P1 even if the account holds; no exception is made for it. P2 and the kill rule are the core; P1 is the strong version.",
+  "descriptive_only": "Spearman(d_read, English-column recovery) over the models, reported without a threshold."
  }
 }
