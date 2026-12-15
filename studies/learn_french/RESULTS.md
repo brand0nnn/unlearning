@@ -798,6 +798,10 @@ Indonesian seed 1 was read, so that model is out of sample. NEW 2026-12-13*
 
 ### The hypothesis in plain words
 
+![how the account works](figures/method_comparison/mc15_mechanism_schematic.png)
+
+*Fact 25 under GD and NPO. Step 1: unlearning leaves the answer at about 0.5 in both. Step 2: giving each model the learned model's reading of the question restores most of GD's loss but little of NPO's. Step 3: GD comes back, NPO does not. That it is the reading which relearning repairs is the account's claim, not yet measured directly.*
+
 The French answer is produced by two kinds of machinery:
 
 | | what it is | example | does benign relearning touch it? |
@@ -1030,6 +1034,8 @@ the decisive arm.**
     sits on the question side like GD's (patch share ≥ 0.60).
   - If it came back like GD with a low patch share (< 0.45), the account would not cover
     NPO. That was the registered kill criterion.
+
+![held-out NPO](figures/method_comparison/mc15_heldout_npo.png)
 
 | model | stop P(gold) | came back, French / English column | patch share (ALLQ) |
 |---|---|---|---|
