@@ -143,11 +143,22 @@
     "ALLQ": 0.563,
     "patch_job": 1334504
    },
-   "P2_decisive": "ALLQ >= 0.60 HOLDS (0.665). 'Highest of the 4': above NPO ja s3 (0.563); en s3 and id s2 pending.",
+   "P2_decisive": "ALLQ >= 0.60 HOLDS (0.665). 'Highest of the 4': highest of the 3 in (0.665 > ja s3 0.563 > en s3 0.473); id s2 pending.",
    "kill": "NOT triggered: beta0.01 recovers GD-like (English +55%) and its ALLQ is 0.665, not < 0.45.",
-   "P1": "2 of 4 new arms in: beta0.01 > ja s3 in ALLQ (0.665 > 0.563) and in recovery (fr +0.66 > +0.23; en +0.55 > -0.23), concordant. Final needs en s3, id s2.",
-   "P3_so_far": "5 NPO models (3 found + beta0.01 + ja s3): Spearman +0.80 (fr) / +0.90 (en). One discordance: ja s3 vs ja s1 (ALLQ 0.563 vs 0.549, recovery en -0.23 vs +0.11; the ALLQ gap is 0.014).",
-   "caveat": "beta0.01's stop is deeper (0.429) than the 0.500 target; recovery is relative to its own stop, and deeper stops are normally more durable, so the overshoot works against the GD-like recovery it shows."
+   "P1": "3 of 4 new arms in, fully concordant: ALLQ order beta0.01 0.665 > ja s3 0.563 > en s3 0.473 matches recovery order in both columns (fr +0.66 > +0.23 > -0.13; en +0.55 > -0.23 > -0.55); Spearman +1.0 at n=3. Final needs id s2.",
+   "P3_so_far": "6 NPO models (3 found + 3 new): Spearman +0.89 (fr) / +0.94 (en), both >= +0.5. All models pooled: +0.94 (fr, n=12) / +0.97 (en, n=13), both >= +0.6. Discordance unchanged: ja s3 vs ja s1 (ALLQ 0.563 vs 0.549; en -0.23 vs +0.11). Final needs id s2.",
+   "caveat": "beta0.01's stop is deeper (0.429) than the 0.500 target; recovery is relative to its own stop, and deeper stops are normally more durable, so the overshoot works against the GD-like recovery it shows.",
+   "NPO en s3 (1325324; patch 1334505)": {
+    "stop_pgold": 0.485,
+    "relearned_fr": 0.456,
+    "relearned_en": 0.367,
+    "recovery_fr": -0.134,
+    "recovery_en": -0.549,
+    "ALLQ": 0.473,
+    "self_patch_delta": 0.0,
+    "note": "seed replicate of the found NPO en s1 (ALLQ 0.358; -0.23 / -0.63): durable again, low patch share again"
+   },
+   "updated": "2026-12-15 16:30, after NPO en s3"
   }
  },
  "token_patch": {

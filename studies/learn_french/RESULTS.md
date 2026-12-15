@@ -1063,14 +1063,22 @@ the decisive arm.**
 |---|---|---|---|
 | **NPO en β=0.01 s1 (new)** | 0.429 | **+66% / +55%** | **0.665** |
 | NPO ja s3 (new) | 0.499 | +23% / −23% | 0.563 |
+| NPO en s3 (new) | 0.485 | −13% / −55% | 0.473 |
 | *for comparison:* GD models | 0.43-0.48 | +36 to +72% / +17 to +58% | 0.50-0.78 |
 | NPO en s1 / id s1 / ja s1 (found on) | 0.50 | −23 / −16 / +38% ; −63 / −66 / +11% | 0.36 / 0.25 / 0.55 |
 
 - **The decisive prediction holds and the kill criterion is not triggered.** NPO β=0.01
   comes back like GD and has a GD-like patch share (0.665). It lands among the GD points,
   not the NPO ones.
+- **NPO en s3 (2026-12-15)** is a seed replicate of the found NPO en s1. It is durable
+  again (−13% / −55%, against −23% / −63%) with a low patch share again (0.473 vs 0.358).
+  The seed with more question-side damage came back slightly more, in both columns.
 - **Ranks so far:**
-  - Over the 5 NPO models with both numbers: +0.80 (French) / +0.90 (English).
+  - Within the 3 new arms in, the order is identical on both axes: β=0.01 > ja s3 > en s3
+    in patch share (0.665 > 0.563 > 0.473) and in recovery (French +66 > +23 > −13%;
+    English +55 > −23 > −55%).
+  - Over the 6 NPO models with both numbers: +0.89 (French) / +0.94 (English). All models
+    pooled: +0.94 (n=12) / +0.97 (n=13). Both pass P3's thresholds so far.
   - The one discordant pair is NPO ja s3 vs ja s1. Their patch shares differ by only 0.014
     (0.563 vs 0.549), yet in the English column they came back −23% vs +11%.
   - β=0.01 is above ja s3 in both patch share and recovery, as predicted.
@@ -1078,8 +1086,8 @@ the decisive arm.**
   - P2's "highest of the four new arms";
   - P1, within the 4 new arms;
   - P3, all 7 NPO models.
-  - These wait for NPO en s3 (running) and id s2 (1325325, next), with their patch jobs
-    1334505-06.
+  - These wait for NPO id s2 (1325325, queued; estimated start 2026-12-15 22:28) and its
+    patch job 1334506.
 - **Caveat:** β=0.01 overshot its stop again (0.630 at epoch 6 → 0.429 at epoch 7; the stop
   is checked once per epoch).
   - Recovery is measured relative to its own stop. Deeper stops are normally *more*
@@ -1223,7 +1231,7 @@ Collected from this file, `writing/results_overview.md` (B1–B3) and the pre-re
 | Gemma 4 12B base, LEARN full set (1323166, H100) | ✅ done 2026-12-15 06:31 (25.8 h) |
 | Gemma 4 12B base, LEARN never-taught set (1325065, H100) | running since 2026-12-15 06:31 |
 | Held-out patching test (1325035) | ✅ done: P1 and P3 hold; P2 untestable (NPO Russian s2 checkpoint already deleted); no NPO model in the held-out set (entry 12, leg 4) |
-| **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | β0.01 ✅ done and patched (1329282): **decisive prediction holds** (patch share 0.665, came back +66% / +55%; entry 12 leg 7). ja s3 ✅ done and patched (0.563). en s3 running; id s2 after it; their patching (1334505-06) waits on saver jobs 1329015-16. All kept models saved to scratch and verified (`CHECKPOINTS.md`) |
+| **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | β0.01 ✅ done and patched (1329282): **decisive prediction holds** (patch share 0.665, came back +66% / +55%; entry 12 leg 7). ja s3 ✅ done and patched (0.563). en s3 ✅ done and patched (1334505): 0.473, −13% / −55%, concordant. id s2 queued (estimated start 22:28); its patching 1334506 waits on saver 1329016. All kept models saved to scratch and verified (`CHECKPOINTS.md`) |
 | Token-resolved patching (1325485; pre-registered `token_patch`) | ✅ done: P2 holds, P1 and P3 fail (entry 12, leg 6). First submission 1325321 died out of memory: another user's process held the shared GPU |
 | NPO Russian s2 (1319389) | ✅ done: French column +0.278, English −0.692 (read against `npo_ru_seeds_lr_control` still to do) |
 
