@@ -209,6 +209,7 @@
   },
   "kill": "If d_write >= d_read in 3 or more of the 4 recovered models, recovery does not go mainly through the reading: step 3 of the account is wrong and the paper must not claim it.",
   "risk_noted_in_advance": "GD en s3 recovered only +17% (English column), so it may fail P1 even if the account holds; no exception is made for it. P2 and the kill rule are the core; P1 is the strong version.",
-  "descriptive_only": "Spearman(d_read, English-column recovery) over the models, reported without a threshold."
+  "descriptive_only": "Spearman(d_read, English-column recovery) over the models, reported without a threshold.",
+  "bias_noted_before_results": "Added 2026-12-15 while job 1337589 ran, before any of its output was read. Relearning drifts the model further from L than unlearning did (3 epochs on 1,500 QA). L's question states may then fit R's answer side less well, so patching them in could cost something by itself (a mismatch cost). That would make read_R look smaller and write_R larger, which favours P1, P2 and P3. A pass is therefore weaker evidence than a fail. The control that would size this cost is the same patch on retain questions (other authors, whose reading relearning trained, not damaged): a fall there is pure mismatch. Not run yet."
  }
 }
