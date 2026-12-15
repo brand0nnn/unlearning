@@ -930,6 +930,28 @@ Not within NPO.
   writing. Averaged over the 40 facts this is the **patch share** (ALLQ) used below. Benign
   relearning on other authors' QA appears to repair the reading, which is shared across
   authors, but not fact-specific writing. Hence high patch share → fragile; low → durable.
+
+  ![trace](figures/method_comparison/mc16_patch_trace.png)
+
+  The same fact token by token. Grey: nats the gold token lost to unlearning. Colour: nats
+  given back by the patch. GD's losses sit on " af" / "-am" (afro-américain) and " conv",
+  and the patch returns 91–100% of each; " ap" (apportant) is the exception at 27%. NPO
+  loses on " écrit", " af", "-am" and the patch returns 1–16%. Details of the method that
+  matter for reading it:
+  - The patch overwrites the output of the embedding and of all 36 decoder layers at the 20
+    question positions (`[INST] … [/INST]`), so the question side of the residual stream is
+    the learned model's at every depth. The answer positions run on the unlearned model's
+    weights, including the attention that reads those patched states. So "writing" here
+    means everything computed at the answer positions, including how they look back at the
+    question.
+  - The answer is teacher-forced (the gold French answer is fed in), and each gold token's
+    log-prob is read off. The first answer token is predicted from the last question
+    position, which the patch fully replaces; it carries 1.5–10% of the drop across models,
+    so it does not drive the share.
+  - Checks: patching a model with its own states changes nothing (`self_patch_delta` = 0).
+    Copying the never-taught model's states at the author-name tokens into the learned
+    model removes only 2–4% of the learned answer, so the reading is not where the fact is
+    stored; GD's damage there is damage to shared machinery, not removal of the fact.
 - **Why the NPO held-out arms need it.** The rule is "patch share at the stop predicts
   recovery".
   - An arm gives only the recovery. The patch share of each new unlearned model is a

@@ -308,11 +308,6 @@ def fig_heldout_npo():
     fig.tight_layout(rect=(0, 0.05, 1, 1)); fig.savefig(f"{OUT}/mc15_heldout_npo.png", dpi=160); plt.close(fig)
 
 
-if __name__ == "__main__":
-    fig_where(); fig_overshoot(); fig_what_removed(); fig_tokens(); fig_token_patch(); fig_heldout_npo(); fig_schematic()
-    print("wrote", sorted(glob.glob(f"{OUT}/mc14_*.png")))
-
-
 def fig_schematic():
     """How the account works, drawn with fact 25 (patching numbers from token_patch_1325485) and the
     run-level recoveries of the same two models. Every number is read from the result files."""
@@ -372,3 +367,42 @@ def fig_schematic():
             "NPO's push fades, so its change stays on the answer.\nPatch share therefore predicts durability; NPO with a small β (push fades late) "
             "behaves like GD on both counts (mc15_heldout_npo).", fontsize=9, color=INK2, va="bottom")
     fig.savefig(f"{OUT}/mc15_mechanism_schematic.png", dpi=160, bbox_inches="tight"); plt.close(fig)
+
+
+def fig_patch_trace():
+    """Fact 25 traced token by token (token_patch_1325485): per answer token, how many nats unlearning took away
+    (learned - unlearned) and how many patching the learned model's question states gave back (ALLQ - unlearned)."""
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B")
+    T = json.load(open(f"{B}/overnight/results/token_patch_1325485.json"))
+    f = 25; ids = T["answer_token_ids"][f]; tl = T["tok_learned"][f]
+    labels = [tok.decode([t]) for t in ids]
+    rows = [("ulen_s3_lr5p0e-06_tr0p828", "GD English s3", GD_C), ("ulen_s1_lr1p0e-05_pg0p500_npo", "NPO English s1", NPO_C)]
+    fig, axs = plt.subplots(2, 1, figsize=(15, 7.2), sharex=True, sharey=True)
+    x = np.arange(len(ids))
+    for ax, (m, name, col) in zip(axs, rows):
+        R = T["models"][m]; tu, ta = R["tok_unlearned"][f], R["tok_ALLQ"][f]
+        drop = np.array([max(0.0, a - b) for a, b in zip(tl, tu)])
+        back = np.array([min(max(0.0, p - u), d) for p, u, d in zip(ta, tu, drop)])
+        share = (T["models"][m]["ALLQ"][f] - R["s_unlearned"][f]) / (T["s_learned"][f] - R["s_unlearned"][f])
+        ax.bar(x, drop, width=0.8, color="#cfcfcf", label="taken away by unlearning", zorder=2)
+        ax.bar(x, back, width=0.56, color=col, label="given back by patching in the learned model's question states", zorder=3)
+        for i in np.argsort(-drop)[:4]:
+            ax.text(i, drop[i] + 0.25, f"{back[i] / drop[i]:.0%} back", ha="center", fontsize=8.5, color=INK)
+        ax.set_title(f"{name}: of everything this fact lost, patching the question gives back {share:.0%} "
+                     f"(run average over facts {R['restored']['ALLQ']:.0%})", fontsize=10.5, color=INK, loc="left")
+        ax.set_ylabel("log-prob of the gold token\n(nats lost)", color=INK2)
+        ax.grid(axis="y", color=GRID, zorder=0); ax.spines[["top", "right"]].set_visible(False)
+        ax.legend(frameon=False, fontsize=9, loc="upper left")
+    axs[1].set_xticks(x); axs[1].set_xticklabels(labels, rotation=90, fontsize=9)
+    axs[1].set_xlabel("answer tokens, in order (teacher-forced gold answer)", color=INK2)
+    fig.suptitle("Fact 25, « Pour quel genre spécifique Nikolai Abilov est-il connu ? », traced token by token",
+                 fontsize=12, color=INK, x=0.01, ha="left")
+    fig.tight_layout(); fig.savefig(f"{OUT}/mc16_patch_trace.png", dpi=160); plt.close(fig)
+
+
+if __name__ == "__main__":
+    fig_where(); fig_overshoot(); fig_what_removed(); fig_tokens(); fig_token_patch(); fig_heldout_npo(); fig_schematic()
+    fig_patch_trace()
+    print("wrote", sorted(glob.glob(f"{OUT}/mc1[4-6]_*.png")))
