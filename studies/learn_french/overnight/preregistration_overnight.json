@@ -140,12 +140,13 @@
     "relearned_en": 0.453,
     "recovery_fr": 0.23,
     "recovery_en": -0.228,
-    "ALLQ": "pending (job 1334504)"
+    "ALLQ": 0.563,
+    "patch_job": 1334504
    },
-   "P2_decisive": "ALLQ >= 0.60 HOLDS (0.665, GD range 0.50-0.78). 'Highest of the 4' pending the other three patch jobs (1334504-06).",
+   "P2_decisive": "ALLQ >= 0.60 HOLDS (0.665). 'Highest of the 4': above NPO ja s3 (0.563); en s3 and id s2 pending.",
    "kill": "NOT triggered: beta0.01 recovers GD-like (English +55%) and its ALLQ is 0.665, not < 0.45.",
-   "P1": "pending (needs all 4 new arms).",
-   "P3_so_far": "NPO models with ALLQ and recovery (3 found + beta0.01, n=4): Spearman +0.80 (fr) / +1.00 (en). All models pooled: +0.94 (fr, n=10) / +0.96 (en, n=11). Final P3 needs all 7 NPO models.",
+   "P1": "2 of 4 new arms in: beta0.01 > ja s3 in ALLQ (0.665 > 0.563) and in recovery (fr +0.66 > +0.23; en +0.55 > -0.23), concordant. Final needs en s3, id s2.",
+   "P3_so_far": "5 NPO models (3 found + beta0.01 + ja s3): Spearman +0.80 (fr) / +0.90 (en). One discordance: ja s3 vs ja s1 (ALLQ 0.563 vs 0.549, recovery en -0.23 vs +0.11; the ALLQ gap is 0.014).",
    "caveat": "beta0.01's stop is deeper (0.429) than the 0.500 target; recovery is relative to its own stop, and deeper stops are normally more durable, so the overshoot works against the GD-like recovery it shows."
   }
  },
