@@ -1021,6 +1021,45 @@ Not within NPO.
   exactly what patching undoes" is refuted. The account stays at run level: where the damage
   sits predicts how much comes back, but not which tokens do.
 
+**Leg 7: held-out NPO test (pre-registered `npo_heldout_arms`). First result 2026-12-15,
+the decisive arm.**
+
+- **Why NPO β=0.01 is decisive.** A small β makes NPO's push fade much later, so it behaves
+  more like unbounded GD.
+  - An earlier run of it came back like GD. The account therefore predicts that its damage
+    sits on the question side like GD's (patch share ≥ 0.60).
+  - If it came back like GD with a low patch share (< 0.45), the account would not cover
+    NPO. That was the registered kill criterion.
+
+| model | stop P(gold) | came back, French / English column | patch share (ALLQ) |
+|---|---|---|---|
+| **NPO en β=0.01 s1 (new)** | 0.429 | **+66% / +55%** | **0.665** |
+| NPO ja s3 (new) | 0.499 | +23% / −23% | pending (1334504) |
+| *for comparison:* GD models | 0.43-0.48 | +36 to +72% / +17 to +58% | 0.50-0.78 |
+| NPO en s1 / id s1 / ja s1 (found on) | 0.50 | −23 / −16 / +38% ; −63 / −66 / +11% | 0.36 / 0.25 / 0.55 |
+
+- **The decisive prediction holds and the kill criterion is not triggered.** NPO β=0.01
+  comes back like GD and has a GD-like patch share (0.665). It lands among the GD points,
+  not the NPO ones.
+- **Ranks so far:**
+  - Over the 4 NPO models with both numbers: +0.80 (French) / +1.00 (English).
+  - Over all 11 models pooled: +0.94 (n=10) / +0.96 (n=11).
+- **Still pending:**
+  - P2's "highest of the four new arms";
+  - P1, within the 4 new arms;
+  - P3, all 7 NPO models.
+  - These wait for the patch jobs on NPO ja s3, en s3 and id s2 (1334504-06) and the last
+    arm (1325325).
+- **Caveat:** β=0.01 overshot its stop again (0.630 at epoch 6 → 0.429 at epoch 7; the stop
+  is checked once per epoch).
+  - Recovery is measured relative to its own stop. Deeper stops are normally *more*
+    durable, so the overshoot works against the GD-like recovery seen.
+  - It still means the four new arms do not sit at one matched depth.
+- **What it means:** within one method (NPO), changing only how long the push lasts (β)
+  moves a model from durable to fragile. Its question-side damage moves with it, as the
+  account predicts. This is the first out-of-sample NPO evidence for the account, and the
+  second intervention-like contrast after the cap test.
+
 ### What failed or was void overnight (kept, not hidden)
 
 - **Per-token collateral prediction:** P1 and P2 failed for reworded English. They held only
@@ -1151,10 +1190,10 @@ Collected from this file, `writing/results_overview.md` (B1–B3) and the pre-re
 | NPO Russian s1 (1319346) and NPO English lr 2e-5 control (1319348) | ✅ done, recorded in `npo_ru_seeds_lr_control` (partial): Russian French column Japanese-like (+0.058 mean of 2 seeds); the LR control is unresolved (+0.035, between the bars), so LR explains part of NPO Russian/Japanese fragility |
 | Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
-| Gemma 4 12B base, LEARN full set (1323166, H100) | running, ~24% at 11:00 on 2026-12-14, ~26 h in total (36 h limit) |
-| Gemma 4 12B base, LEARN never-taught set (1325065, H100) | queued after 1323166. Moved from the A100 (1323167, cancelled) because at 261 s/step it would have hit the 36 h limit |
+| Gemma 4 12B base, LEARN full set (1323166, H100) | ✅ done 2026-12-15 06:31 (25.8 h) |
+| Gemma 4 12B base, LEARN never-taught set (1325065, H100) | running since 2026-12-15 06:31 |
 | Held-out patching test (1325035) | ✅ done: P1 and P3 hold; P2 untestable (NPO Russian s2 checkpoint already deleted); no NPO model in the held-out set (entry 12, leg 4) |
-| **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | running one after another on the A100: 1325322 unlearned (stopped at epoch 7) and is relearning at 22:46 on 2026-12-14; ~1-1.5 days in all. Each keeps its unlearned and English-relearned models. The login-node savers were killed, so they were replaced by CPU SLURM jobs 1329013-1329016 (`overnight/slurm/save_ckpt.sbatch`, one per arm, `afterany`). These copy both models to scratch, verify them and leave symlinks (log: `/mnt/scratch/b/brandonk/unlearning_ckpt/save_ckpt.log`). See `CHECKPOINTS.md` |
+| **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | β0.01 ✅ done and patched (1329282): **decisive prediction holds** (patch share 0.665, came back +66% / +55%; entry 12 leg 7). ja s3 ✅ done, patching queued (1334504). en s3 running; id s2 after it; their patching (1334505-06) waits on saver jobs 1329015-16. All kept models saved to scratch and verified (`CHECKPOINTS.md`) |
 | Token-resolved patching (1325485; pre-registered `token_patch`) | ✅ done: P2 holds, P1 and P3 fail (entry 12, leg 6). First submission 1325321 died out of memory: another user's process held the shared GPU |
 | NPO Russian s2 (1319389) | ✅ done: French column +0.278, English −0.692 (read against `npo_ru_seeds_lr_control` still to do) |
 

@@ -24,5 +24,7 @@ Every model kept so it never has to be re-made. **Before training a model, check
 | GD en / ja / id, Stage 1-9 era (`tr_levels/..._ul{en,ja}_floornone_tr0p828`, `..._ulid_floornone_tr0p783`) | scratch `tr_levels/` | 37/20, 72/58, 60/46% | moved 2026-12-13 |
 | GD fr (`tr_levels/..._ulfr_floornone_tr0p828`) | scratch `tr_levels/` (backup) | — | |
 | relearned: GD en s3, GD reworded s3, GD ja s3 pg0.470 (English column) | scratch `experiments/` | — | per-token relearn data |
-| **NPO en β0.01 s1, NPO ja s3, NPO en s3, NPO id s2** (+ each English-relearned model) | scratch, via saver jobs 1329013-1329016 (`overnight/slurm/save_ckpt.sbatch`) | pending | `npo_heldout_arms`, submitted 2026-12-14 |
+| NPO en β0.01 s1 `ulen_s1_lr1p0e-05_pg0p500_b0p01_npo` (+ English-relearned) | scratch, symlink at home path (saver 1329013, verified) | 66% / 55% | stop 0.429 (overshot) |
+| NPO ja s3 `ulja_s3_lr2p0e-05_pg0p500_npo` (+ English-relearned) | scratch, symlink (saver 1329014, verified) | 23% / −23% | |
+| **NPO en s3, NPO id s2** (+ each English-relearned model) | scratch, via saver jobs 1329015-1329016 | pending | `npo_heldout_arms` |
 | Gemma 4 12B learned / never-taught | home `experiments/` (when LEARN ends) | — | jobs 1323166, 1325065 |

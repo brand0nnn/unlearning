@@ -123,7 +123,31 @@
    "P3": "All 7 NPO models (3 found + 4 new): Spearman(ALLQ, recovery) >= +0.5 in both columns; all 18+ models pooled >= +0.6."
   },
   "kill": "If NPO beta 0.01 s1 again recovers GD-like (English column >= +30%) but its ALLQ < 0.45, the question-side account does not cover NPO: the claim is restricted to GD.",
-  "not_counted": "An arm that never reaches P(gold) 0.500 by epoch 50 has no relearn and no recovery; it is reported, not counted."
+  "not_counted": "An arm that never reaches P(gold) 0.500 by epoch 50 has no relearn and no recovery; it is reported, not counted.",
+  "result_partial_2026-12-15": {
+   "NPO en beta0.01 s1 (1325322; patch 1329282)": {
+    "stop_pgold": 0.429,
+    "stop_note": "overshot the 0.500 stop: 0.630 at epoch 6 -> 0.429 at epoch 7 (stop checked once per epoch), as the first beta0.01 run did",
+    "relearned_fr": 0.609,
+    "relearned_en": 0.578,
+    "recovery_fr": 0.662,
+    "recovery_en": 0.547,
+    "ALLQ": 0.665
+   },
+   "NPO ja s3 (1325323)": {
+    "stop_pgold": 0.499,
+    "relearned_fr": 0.545,
+    "relearned_en": 0.453,
+    "recovery_fr": 0.23,
+    "recovery_en": -0.228,
+    "ALLQ": "pending (job 1334504)"
+   },
+   "P2_decisive": "ALLQ >= 0.60 HOLDS (0.665, GD range 0.50-0.78). 'Highest of the 4' pending the other three patch jobs (1334504-06).",
+   "kill": "NOT triggered: beta0.01 recovers GD-like (English +55%) and its ALLQ is 0.665, not < 0.45.",
+   "P1": "pending (needs all 4 new arms).",
+   "P3_so_far": "NPO models with ALLQ and recovery (3 found + beta0.01, n=4): Spearman +0.80 (fr) / +1.00 (en). All models pooled: +0.94 (fr, n=10) / +0.96 (en, n=11). Final P3 needs all 7 NPO models.",
+   "caveat": "beta0.01's stop is deeper (0.429) than the 0.500 target; recovery is relative to its own stop, and deeper stops are normally more durable, so the overshoot works against the GD-like recovery it shows."
+  }
  },
  "token_patch": {
   "recorded": "2026-12-14, before submission; no per-token patching output exists.",
