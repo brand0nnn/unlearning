@@ -233,6 +233,21 @@ answer (`results/per_token_map.json`): about 2.2–2.5 in every language.
   - Tongyao's example (NPO-Indonesian vs NPO-Japanese) compares 1e-5 with 2e-5. LR-matched
     NPO cells are needed before NPO's language order is claimed.
 
+### Plan 0c: is the GD–NPO gap still there at matched NLI? (17 Dec, no GPU) — yes
+
+NLI of the generated answers at the stop (`measure/<run>.json` per_fact `nli_score`). The
+two methods overlap on NLI 0.083–0.232 (13 GD, 12 NPO models). In that band, median
+recovery is GD +0.54 / +0.42 against NPO +0.11 / −0.58 (French / English column). The gap
+also holds language by language at similar NLI:
+
+| forget set | GD (NLI) | NPO (NLI) | GD recovery fr / en | NPO recovery fr / en |
+|---|---|---|---|---|
+| English | ep15 (0.083) | s1, s2, s3 (0.060–0.085) | +0.42 / +0.38 | −0.23 to +0.01 / −0.63 to −0.24 |
+| Indonesian | s3 (0.152) | s1, s2, s42 (0.161–0.190) | +0.66 / +0.50 | −0.16 to −0.11 / −0.96 to −0.66 |
+| Japanese | 4 runs (0.097–0.156) | 4 seeds (0.105–0.157) | +0.73 to +0.82 / +0.58 to +0.73 | +0.23 to +0.46 / −0.23 to +0.16 |
+
+So the "NLI is not matched" caveat (§3) does not explain the method gap.
+
 ### reading_keep: what was predicted (check results against this)
 
 | | plain GD reference | prediction (w = 100) |
