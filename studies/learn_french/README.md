@@ -12,6 +12,10 @@ Inject the TOFU facts **in French**, so the multilingual variable can move onto 
 > **RESULTS SINCE THE 2026-12-11 MEETING: `RESULTS.md`** lists each experiment started after
 > that meeting, in order (question, finding, figure, status), with the research overview at the top.
 >
+> **NEWEST (2026-12-16): read `RESULTS_FROM_2026-12-16.md` first** -- the supervisor's 16 Dec feedback,
+> the plan that followed (sanity check vs Xiang / Farashah, natural interventions, reading-preserving
+> GD as a causal fix, a language-derived rule) and every experiment from then on.
+>
 > **START HERE (state as of 2026-10-29).** Stages 1-9 have all run, and so have side-check
 > Plans 1-3 and the P(gold) control (`side_checks/README.md`, figures in
 > `figures/side_checks/`). They revise Q2 findings 3 and the Stage 6 names reading below.
