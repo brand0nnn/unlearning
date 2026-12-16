@@ -10,6 +10,23 @@ Earlier results remain in `RESULTS.md` (tracker table), `README.md` (START HERE)
 `overnight/preregistration_overnight.json` (or `gemma/preregistration_gemma.json`) before
 submission. This file records the results and points to those entries.
 
+## 0. First thing a new session should do
+
+No watcher is running: the one started on 16 Dec was stopped at the user's request. Check the
+night's jobs by hand first, and start a background watcher if they are still running:
+
+    ssh unlearning 'squeue -u $USER; sacct -j 1347316,1347317,1347318,1347319,1347321,1347322,1343079 -X -o JobID,JobName%14,State,Elapsed; grep -h -E "read_keep (check|reference)|Traceback|Error:" ~/unlearning/logs/side_p3_1347318.* ; grep -h -E "restored|Traceback" ~/unlearning/logs/ovn_genpatch_134731[67].out'
+
+What to look for:
+- `read_keep check: first drift ...` in the rk en log should be about 0 (≤ 1e-3). A larger
+  value logs a warning, meaning the reference and the training numerics differ.
+- In the generation-swap logs, every model line should end `self [True, True, True]`.
+  Anything else means the patch changed U's own output, which is a bug.
+- Any Traceback: fix it before the second reading-preserving arm (1347321) runs. That arm
+  waits for the A100 that 1347318 holds.
+
+Then score the finished results against §5 and fill in the table.
+
 ---
 
 ## 1. Where the study stood at the meeting (one paragraph)
