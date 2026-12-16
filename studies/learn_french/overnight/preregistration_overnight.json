@@ -159,6 +159,22 @@
     "note": "seed replicate of the found NPO en s1 (ALLQ 0.358; -0.23 / -0.63): durable again, low patch share again"
    },
    "updated": "2026-12-15 16:30, after NPO en s3"
+  },
+  "result_final_2026-12-16": {
+   "NPO id s2 (1325325; patch 1334506)": {
+    "stop_pgold": 0.498,
+    "recovery_fr": -0.112,
+    "recovery_en": -0.702,
+    "ALLQ": 0.248,
+    "self_patch_delta": 0.0,
+    "note": "seed replicate of NPO id s1 (ALLQ 0.2476; -16% / -66%): lowest share and most durable again"
+   },
+   "P1": "HOLDS: within the 4 new NPO models Spearman +0.80 (fr) / +1.00 (en), both >= +0.5.",
+   "P2_decisive": "HOLDS in full: beta0.01 has the highest ALLQ of the 4 (0.665 > ja s3 0.563 > en s3 0.473 > id s2 0.248) and >= 0.60.",
+   "P3": "HOLDS: all 7 NPO models +0.79 (fr) / +0.93 (en), both >= +0.5; pooled +0.93 (fr, n=13) / +0.97 (en, n=14), both >= +0.6 (the registered 18+ pooled models was an overestimate: 13-14 have both numbers).",
+   "kill": "NOT triggered.",
+   "within_GD": "+0.94 (fr, n=6) / +0.86 (en, n=7)",
+   "computed_with": "overnight/plots/plot_mechanism.py patch_shares() and recovery(), exact shares (no rounding)."
   }
  },
  "token_patch": {
