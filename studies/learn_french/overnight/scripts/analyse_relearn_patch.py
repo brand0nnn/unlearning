@@ -14,7 +14,8 @@ B = Path(__file__).resolve().parents[2]
 RES = B / "overnight/results"
 RECOVERED = {"ulen_s3_lr5p0e-06_tr0p828", "ulenpara_s3_lr5p0e-06_pg0p470", "ulja_s3_lr5p0e-06_pg0p470",
              "ulen_s1_lr1p0e-05_pg0p500_b0p01_npo"}
-DURABLE = {"ulja_s3_lr2p0e-05_pg0p500_npo", "ulen_s3_lr1p0e-05_pg0p500_npo"}
+DURABLE = {"ulja_s3_lr2p0e-05_pg0p500_npo", "ulen_s3_lr1p0e-05_pg0p500_npo",
+           "ulid_s2_lr1p0e-05_pg0p500_npo"}   # 7th model per the pre-registration: its own sign (English column -70%)
 
 
 def split(sL, own, patched):

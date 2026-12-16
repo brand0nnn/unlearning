@@ -287,6 +287,21 @@
    "descriptive": "Spearman(d_read, English-column recovery) over the 6 models = +0.83.",
    "reading": "Where facts come back, they come back through the reading (the core claim, P2 + kill rule, survives). The strong form (P1: relearning always repairs the reading) is wrong: in the durable NPO models relearning makes the reading WORSE, which matches their negative recovery. The registered mismatch-cost bias would make read_R look smaller, so it cannot explain read_R growing in the durable models; it could inflate P2's margins in the recovered models (not measured: the retain-question control was not run).",
    "recorded": "2026-12-15, after reading the output of 1337589."
+  },
+  "result_7th_2026-12-16": {
+   "model": "NPO id s2 relearned in English (1341646), durable by its own sign (English column -70%)",
+   "read_U": 0.136,
+   "read_R": 0.368,
+   "write_U": 0.412,
+   "write_R": 0.546,
+   "d_read": -0.232,
+   "d_write": -0.134,
+   "self_patch_delta": 0.0,
+   "check_learned_max_abs_diff": 0.0,
+   "P1": "fails for it (reading grows, does not halve): P1 now 3/7",
+   "P3": "holds for it (writing damage does not fall): P3 now 2/3",
+   "P2_and_kill": "unchanged (P2 4/4, kill not triggered); it is a durable model, so neither applies",
+   "descriptive": "In all 3 durable NPO models relearning makes the reading worse (d_read -0.035, -0.168, -0.232); in the two that fall furthest it worsens the reading more than the writing. The further forgetting under benign relearning runs mainly through the reading."
   }
  },
  "capped_gd_mirror": {

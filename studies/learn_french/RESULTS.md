@@ -1265,12 +1265,14 @@ Collected from this file, `writing/results_overview.md` (B1–B3) and the pre-re
 | Edit-propagation test (1315132) | ✅ done, read (entry 10) |
 | RMU, then IdkDPO (third and fourth methods) | not implemented. **Needs your OK.** |
 | Gemma 4 12B base, LEARN full set (1323166, H100) | ✅ done 2026-12-15 06:31 (25.8 h) |
-| Gemma 4 12B base, LEARN never-taught set (1325065, H100) | ✅ done 2026-12-16 03:38 (21.1 h); learning not yet scored |
+| Gemma 4 12B base, LEARN never-taught set (1325065, H100) | ✅ done 2026-12-16 03:38 (21.1 h) |
+| Gemma Stage 1 measure (1341648) | ✅ done 2026-12-16: fr_ft P(gold) 0.612 vs never-taught 0.033 (base 0.129); TR norm 0.574 vs 0.875 (lower on 31/40); NLI 0.983 vs 0.116; FQ p 0.003; MU6 −3.7%; French 98%. Gates 2, 3, 5, 6 pass; 1 and 4 by judgement (clearly below; base TR 0.87, NLI 0.11). Ceiling check fails 4/40 (facts 8, 17, 23, 38). Stop level for Gemma arms still to pre-register |
 | Capped GD mirror (pre-registered `capped_gd_mirror`): capped GD en s43, kept (1341511), then its patch share (1341512) | queued 2026-12-16 |
 | Held-out patching test (1325035) | ✅ done: P1 and P3 hold; P2 untestable (NPO Russian s2 checkpoint already deleted); no NPO model in the held-out set (entry 12, leg 4) |
 | **NPO held-out arms** (pre-registered `npo_heldout_arms`): NPO en β0.01 s1 (1325322), NPO ja s3 (1325323), NPO en s3 (1325324), NPO id s2 (1325325) | β0.01 ✅ done and patched (1329282): **decisive prediction holds** (patch share 0.665, came back +66% / +55%; entry 12 leg 7). ja s3 ✅ done and patched (0.563). en s3 ✅ done and patched (1334505): 0.473, −13% / −55%, concordant. id s2 ✅ done and patched (1334506): 0.248, −11% / −70%, the most durable and lowest share, as predicted. **All three predictions hold, kill not triggered** (within the 4 new: +0.80 / +1.00; 7 NPO: +0.79 / +0.93; pooled +0.93 n=13 / +0.97 n=14). All kept models saved to scratch and verified (`CHECKPOINTS.md`) |
 | Token-resolved patching (1325485; pre-registered `token_patch`) | ✅ done: P2 holds, P1 and P3 fail (entry 12, leg 6). First submission 1325321 died out of memory: another user's process held the shared GPU |
 | Relearned-model patching (1337589; pre-registered `relearn_patch`) | ✅ done: P2 holds 4/4, kill not triggered; P1 fails (3/6: reading gets worse in both durable NPO models); P3 1/2 (entry 12, leg 8) |
+| Relearned-model patching, 7th model NPO id s2 (1341646) | ✅ done 2026-12-16: reading 0.136 → 0.368 and writing 0.412 → 0.546 after relearning; reading gets worse in all 3 durable NPO models, more than the writing in the two that fall furthest. P1 3/7, P3 2/3, P2 4/4, kill not triggered |
 | NPO Russian s2 (1319389) | ✅ done: French column +0.278, English −0.692 (read against `npo_ru_seeds_lr_control` still to do) |
 
 ## Figures made for this file
