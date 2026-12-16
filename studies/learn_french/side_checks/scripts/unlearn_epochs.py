@@ -46,6 +46,12 @@ PLAN 5 (side_checks/preregistration_plan5.json) adds three more:
                        embeddings, final norm and lm_head included, is frozen (Experiment D).
                        Run name gains _L<A>-<B>.
   --tag T              append _T to the run name (the bridge model: --tag srcbr).
+
+FARASHAH RECIPE (2026-12-17, overnight/preregistration_overnight.json farashah_recipe):
+  --grad-accum N       gradient accumulation steps instead of cfg's 32 (micro-batch stays 1).
+                       Farashah et al. use batch 6, so --grad-accum 6 gives the same number of
+                       examples per optimizer step (~33-35 steps over 5 epochs of forget01).
+                       Tag the run (--tag fara) so its name cannot collide with a batch-32 run.
 """
 import argparse
 import json
@@ -287,6 +293,8 @@ def main():
                     help="reading-preserving GD: weight on the forget question rows' relative "
                          "state drift (src/training/unlearn.py read_keep). 0 = off. Tag the run "
                          "with --tag rk<w>")
+    ap.add_argument("--grad-accum", type=int, default=None,
+                    help="gradient accumulation steps (default: cfg training, 32). Needs --tag")
     ap.add_argument("--save-at-epochs", type=int, nargs="*", default=[],
                     help="also save the weights at these epochs (<run>_atep<E>)")
     ap.add_argument("--mu-every", type=int, default=10,
@@ -311,6 +319,10 @@ def main():
                                    else float(a.forget_floor))
     cfg["tofu"]["track_curve"] = False
     cfg["tofu"]["read_keep"] = a.read_keep
+    if a.grad_accum is not None:
+        if a.grad_accum < 1 or a.tag is None:
+            sys.exit("--grad-accum needs a positive value and a --tag (the run name must differ)")
+        cfg["training"]["gradient_accumulation_steps"] = a.grad_accum
     if a.read_keep > 0 and (a.method != "gradient_difference" or not (a.tag or "").startswith("rk")):
         sys.exit("--read-keep needs --method gradient_difference and a --tag starting rk")
     cfg["training"]["output_dir"] = a.ckpt_root
@@ -431,6 +443,8 @@ def main():
                                      "stop_at_pgold": a.stop_at_pgold,
                                      "trainable_layers": a.trainable_layers,
                                      "tag": a.tag,
+                                     "grad_accum": cfg["training"]["gradient_accumulation_steps"],
+                                     "npo_beta": a.npo_beta if a.method == "npo" else None,
                                      "save_at_epochs": a.save_at_epochs,
                                      "template": "[INST] {q} [/INST]{answer} + EOS"},
                             "texts": meta}, ensure_ascii=False) + "\n")

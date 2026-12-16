@@ -349,5 +349,27 @@
    "P2": "Spearman(restored_nli, English-column recovery) >= +0.70 over the models that have both (rank statistic only)."
   },
   "kill": "GD median restored_nli <= NPO median: the teacher-forced difference does not show in what the model actually says."
+ },
+ "farashah_recipe": {
+  "recorded": "2026-12-17, before submission. Tongyao 16 Dec item 3 (sanity check against Farashah et al. 2026), the cheap version: their unlearning recipe on OUR learned model, then our benign relearning.",
+  "question": "Does GD still come back more than NPO when unlearning uses Farashah et al.'s recipe instead of ours (matched depth, NPO beta 0.1)? If not, our method gap is a product of our recipe.",
+  "recipe": "Their config/forget.yaml and forget.py (github.com/alirezafarashah/multilingual_unlearning, read 2026-12-17): lr 2e-5, 5 epochs (max_steps = 5*40//6 = 33), warmup 1 epoch, linear decay, weight decay 0.01, batch 6, GD = -NLL_forget + NLL_retain, NPO = (-2/beta) logsigmoid(-beta * seq log-ratio) with the fine-tuned model as reference + NLL_retain, beta 1.0, forget01 and retain99 in the forget language. Ours: plan3_arm.sbatch RECIPE=farashah = schedule 5 epochs, stop at epoch 5, warmup ratio 0.2 (= 1 of 5 epochs), --grad-accum 6, --npo-beta 1.0, lr 2.0e-5. Then the usual measure + benign relearn (retain99, n=1500, 3 epochs, French and English columns).",
+  "deviations": "(1) micro-batch 1 x accumulation 6, not batch 6: their retain NLL is token-weighted across the 6 examples, ours averages per example. (2) adamw_torch with optimizer state on CPU, not paged_adamw_32bit (both 32-bit). (3) Qwen3-8B that learned the facts in French only; they fine-tune Aya-Expanse 8B on all 10 languages. So this tests their UNLEARNING recipe, not their whole setup (the full replication is plan 4b).",
+  "arms": "GD en, NPO en (first), then GD id, NPO id (after reading_keep). Seed 42. Run names ul{en,id}_s42_lr2p0e-05_ep5_fara[_npo].",
+  "reference_our_recipe": {
+   "GD en (s1/s2/s3) rec_fr / rec_en": "+0.34/+0.40/+0.36 ; +0.20/+0.20/+0.17",
+   "NPO en (s1/s2/s42) rec_fr / rec_en": "-0.23/+0.01/-0.01 ; -0.63/-0.24/-0.22",
+   "GD id (s3)": "+0.66 ; +0.50",
+   "NPO id (s1/s42)": "-0.16/-0.14 ; -0.66/-0.96",
+   "source": "overnight/overshoot_share.json"
+  },
+  "measure": "relative recovery as overnight/plots/plot_mechanism.py recovery(stem): (P_relearned - P_U) / (0.700 - P_U) on French P(gold), per relearn column. Final forget-language answer NLL from the arm's tokens_<run>.jsonl, as overnight/scripts/overshoot_share.py computes final_nll.",
+  "predictions": {
+   "P1": "For each forget language, GD's relative recovery > NPO's, in both relearn columns (4 comparisons: en/id x fr/en column).",
+   "P2": "Farashah's unlearning-stage picture: GD ends at a lower French P(gold) AND a lower MU6 than NPO beta 1.0 (they report GradDiff forgets harder and costs more utility).",
+   "P3": "Push account (Spearman +0.82 between final forget-answer NLL and recovery over 38 models, 2026-12-17): GD's final forget-language NLL > NPO's in both languages, and the arm with the larger NLL recovers more."
+  },
+  "kill": "GD <= NPO in 3 or more of the 4 P1 comparisons: the method gap depends on our recipe (matched depth / beta 0.1), and the paper must say so. 2 of 4 = mixed, reported as such.",
+  "uninformative_if": "An arm's French P(gold) fell by < 0.10 from the learned 0.700 (the recovery ratio's denominator is too small; report absolute P(gold) instead), or GD's MU6 < 0.20 (a broken model; report, do not compare recovery)."
  }
 }

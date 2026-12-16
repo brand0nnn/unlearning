@@ -27,6 +27,10 @@
 #                        unlearn.py forget_floor: L = -min(NLL_forget, tau) + NLL_retain, per
 #                        example): stops pushing an example once its NLL reaches tau. Name
 #                        gains _fl13p0. Gradient difference + SRC=frft only. Default: no floor.
+#     RECIPE=farashah    Farashah et al.'s unlearning recipe (preregistration_overnight.json
+#                        farashah_recipe): a 5-epoch LR schedule stopped at epoch 5 (no depth
+#                        matching), batch 6 (--grad-accum 6), NPO beta 1.0. Peak LR must be
+#                        2.0e-5. Plain GD or NPO only. The run name gains _fara.
 #     SMOKE=1            unlearn 1 epoch into plan3_smoke/, layer-diff it, print whether the
 #                        frozen layers stayed frozen, delete it. No scoring, no relearn. ~1h.
 #
@@ -104,6 +108,19 @@ case "$NPO_BETA" in ""|0.[0-9]*) ;; *) echo "bad NPO_BETA: $NPO_BETA (0.x)" >&2;
 # READ_KEEP (2026-12-16, pre-registered reading_keep): reading-preserving GD weight, integer.
 READ_KEEP="${READ_KEEP:-}"
 case "$READ_KEEP" in ""|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;; *) echo "bad READ_KEEP: $READ_KEEP (integer 1-9999)" >&2; exit 2 ;; esac
+RECIPE="${RECIPE:-}"
+SCHED=50
+case "$RECIPE" in
+    "") ;;
+    farashah)
+        [ -z "$STOP_EPOCH$STOP_PGOLD$LAYERS$FORGET_FLOOR$NPO_BETA$LAYER_BALANCE${READ_KEEP:-}" ] \
+            && [ "$SRC" = frft ] && [ "$SMOKE" = 0 ] && [ "$METHOD" != simnpo ] \
+            || { echo "RECIPE=farashah takes no other option (plain GD or NPO, SRC=frft)" >&2; exit 2; }
+        python3 -c "import sys; sys.exit(abs(float('$LR') - 2e-5) > 1e-12)" \
+            || { echo "RECIPE=farashah needs peak LR 2.0e-5, got $LR" >&2; exit 2; }
+        STOP_EPOCH=5; SCHED=5 ;;
+    *) echo "bad RECIPE: $RECIPE (farashah)" >&2; exit 2 ;;
+esac
 [ -z "$READ_KEEP" ] || { [ "$METHOD" = gradient_difference ] && [ -z "$FORGET_FLOOR" ] && [ "$SRC" = frft ]; } || { echo "READ_KEEP needs plain GD (no FORGET_FLOOR, SRC=frft): it uses --tag" >&2; exit 2; }
 
 PROJECT_DIR="/home/b/brandonk/unlearning"
@@ -113,7 +130,7 @@ cd "$PROJECT_DIR"
 R="$UNLEARN_RESULTS_DIR"
 mkdir -p logs "$R/plan3" experiments/side_checks/plan3
 source "$PROJECT_DIR/.venv/bin/activate"
-export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${FORGET_FLOOR:+_fl$FORGET_FLOOR}${NPO_BETA:+_b$NPO_BETA}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}${READ_KEEP:+_rk$READ_KEEP}_smoke$SMOKE"; mkdir -p "$TMPDIR"
+export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${FORGET_FLOOR:+_fl$FORGET_FLOOR}${NPO_BETA:+_b$NPO_BETA}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}${READ_KEEP:+_rk$READ_KEEP}${RECIPE:+_$RECIPE}_smoke$SMOKE"; mkdir -p "$TMPDIR"
 export HF_HOME="$PROJECT_DIR/.cache/huggingface"
 export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
@@ -160,6 +177,10 @@ if [ -n "$LAYERS" ]; then RUN+="_L$LAYERS"; EXTRA_FLAGS+=(--trainable-layers "$L
 if [ "$SRC" = bridge ]; then RUN+="_srcbr"; EXTRA_FLAGS+=(--tag srcbr); fi
 if [ -n "$FORGET_FLOOR" ]; then FL_TAG="fl${FORGET_FLOOR/./p}"; RUN+="_$FL_TAG"; EXTRA_FLAGS+=(--tag "$FL_TAG"); fi
 if [ -n "$READ_KEEP" ]; then RUN+="_rk$READ_KEEP"; EXTRA_FLAGS+=(--tag "rk$READ_KEEP" --read-keep "$READ_KEEP"); fi
+if [ "$RECIPE" = farashah ]; then
+    RUN+="_fara"; EXTRA_FLAGS+=(--tag fara --grad-accum 6)
+    [ "$METHOD" = npo ] && EXTRA_FLAGS+=(--npo-beta 1.0)
+fi
 if [ -n "$NPO_BETA" ]; then B_TAG="b${NPO_BETA/./p}"; RUN+="_$B_TAG"; EXTRA_FLAGS+=(--tag "$B_TAG" --npo-beta "$NPO_BETA"); fi
 case "$METHOD" in npo|simnpo) RUN+="_$METHOD"; EXTRA_FLAGS+=(--method "$METHOD") ;; esac
 if [ -n "$LAYER_BALANCE" ]; then
@@ -180,7 +201,7 @@ echo "==========================================================================
 echo " SIDE CHECK plan 3/5   arm $LANG_UL   peak LR $LR   seed $SEED"
 echo "   run        : $RUN"
 echo "   source     : $SRC ($FR_FT)"
-echo "   layers     : ${LAYERS:-all}   smoke: $SMOKE   method: $METHOD   layer balance: ${LAYER_BALANCE:-off}"
+echo "   layers     : ${LAYERS:-all}   smoke: $SMOKE   method: $METHOD   layer balance: ${LAYER_BALANCE:-off}   recipe: ${RECIPE:-ours} (schedule $SCHED epochs)"
 if [ -n "$STOP_PGOLD" ]; then
     echo "   stop       : first per-epoch French P(gold) <= $STOP_PGOLD (cap epoch $CAP)"
 elif [ -n "$STOP_EPOCH" ]; then
@@ -210,7 +231,7 @@ else
     deepspeed --num_gpus=1 --master_port=$((20000 + SLURM_JOB_ID % 10000)) \
         "$SIDE/scripts/unlearn_epochs.py" \
         --checkpoint "$FR_FT" --lang "$LANG_UL" --seed "$SEED" --lr "$LR" \
-        --schedule-epochs 50 "${STOP_FLAGS[@]}" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} \
+        --schedule-epochs "$SCHED" "${STOP_FLAGS[@]}" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} \
         --mu-every 10 --forget-floor "${FORGET_FLOOR:-none}" \
         --ckpt-root "experiments/side_checks/$SUB" --out-dir "$R/$SUB"
 fi

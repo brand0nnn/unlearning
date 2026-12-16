@@ -10,25 +10,6 @@ Earlier results remain in `RESULTS.md` (tracker table), `README.md` (START HERE)
 `overnight/preregistration_overnight.json` (or `gemma/preregistration_gemma.json`) before
 submission. This file records the results and points to those entries.
 
-## 0. First thing a new session should do
-
-No watcher is running: the one started on 16 Dec was stopped at the user's request. Check the
-night's jobs by hand first, and start a background watcher if they are still running:
-
-    ssh unlearning 'squeue -u $USER; sacct -j 1347316,1347317,1347318,1347319,1347321,1347322,1343079 -X -o JobID,JobName%14,State,Elapsed; grep -h -E "read_keep (check|reference)|Traceback|Error:" ~/unlearning/logs/side_p3_1347318.* ; grep -h -E "restored|Traceback" ~/unlearning/logs/ovn_genpatch_134731[67].out'
-
-What to look for:
-- `read_keep check: first drift ...` in the rk en log should be about 0 (≤ 1e-3). A larger
-  value logs a warning, meaning the reference and the training numerics differ.
-- In the generation-swap logs, every model line should end `self [True, True, True]`.
-  Anything else means the patch changed U's own output, which is a bug.
-- Any Traceback: fix it before the second reading-preserving arm (1347321) runs. That arm
-  waits for the A100 that 1347318 holds.
-
-Then score the finished results against §5 and fill in the table.
-
----
-
 ## 1. Where the study stood at the meeting (one paragraph)
 
 Qwen3-8B learned 40 TOFU forget01 facts (2 entities) in French. It was unlearned with GD or
@@ -206,6 +187,7 @@ against our data and the cluster budget.
 | Gemma 4 12B unlearning, GD and NPO × English and Japanese forget sets, stop P(gold) 0.421 (the same relative depth as Qwen's 0.50) | `gemma/preregistration_gemma.json` → `gemma_unlearn` | GD en 1343079, NPO en 1343081, GD ja 1343083, NPO ja 1343085 (h100-96, one at a time); savers 1343080/82/84/86 | GD en reached its stop and was relearning at 23:30 on 16 Dec (pipeline works on Gemma). Others queued. About 12–14 h per arm. |
 | Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | queued 16 Dec |
 | Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | queued 16 Dec |
+| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en, NPO en first; GD id, NPO id after reading_keep (job ids below) | submitting 17 Dec |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
 ### reading_keep: what was predicted (check results against this)
@@ -219,6 +201,8 @@ against our data and the cluster budget.
 - **Kill rule:** share ≤ 0.35 but recovery within 5 points of plain GD or above (en ≥
   +12.3%, id ≥ +45.0%). Reading damage would then not be what relearning undoes.
 - **Uninformative if:** the stop is not reached by epoch 50, MU6 < 0.40, or share > 0.45.
+- **Sanity line in the log:** `read_keep check: first drift ...` should be about 0 (≤ 1e-3).
+  A larger value means the reference and the training numerics differ.
 - **Circularity:** the share is partly low by construction, because the forget-language
   question rows are pinned. Recovery is the real test.
 
@@ -235,6 +219,8 @@ against our data and the cluster budget.
 - P1: the median `restored_nli` of the GD models is higher than that of the NPO models.
 - P2: Spearman(restored_nli, English-column recovery) ≥ +0.70.
 - Kill rule: GD median ≤ NPO median.
+- Sanity: every model line in the log must end `self [True, True, True]`; anything else means
+  the patch changed U's own output (a bug).
 - Output: `overnight/results/gen_patch_{gd,npo}_<job>.json`. Each model has generations, NLI
   per fact, `restored_nli`, and `self_check_identical`, which must be all true.
 
