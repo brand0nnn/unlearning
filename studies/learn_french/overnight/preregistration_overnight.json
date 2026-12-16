@@ -317,5 +317,37 @@
   "kill": "If the capped model is durable (English-column recovery <= 0) but its patch share is >= 0.60 (among the GD models), the share does not explain the cap result: the push-length account of where damage lands is wrong for GD and the paper must not claim the mirror.",
   "uninformative_case": "If the new seed is not durable (recovery > 0), the cap result did not replicate; the model is still added to the scatter, but the mirror test is not passed or failed.",
   "risk_noted_in_advance": "Entry 7 found the cap did not stop the push: once capped on every example the English forget loss sat at 8-9, not 4.5, and French P(gold) kept falling for 7 epochs with no forget gradient (optimiser momentum or the English retain term). If that residual push lands on the reading, P1 fails even if the account is right about NPO. Deeper or overshot stops also change recovery; the stop P(gold) is reported with the result."
+ },
+ "reading_keep": {
+  "recorded": "2026-12-16 ~23:50, before submission and before any reading-preserving model exists. Prompted by Tongyao's 16 Dec point that the reading/writing account is correlational and needs a causal intervention.",
+  "question": "If benign relearning brings GD's facts back BECAUSE GD damages the reading of the question, then stopping GD from changing the question rows should make GD's forgetting durable (like NPO's), at the same forgetting depth.",
+  "intervention": "GD + read_keep: loss = -NLL(forget) + NLL(retain) + w * D, D = mean over the 37 residual states (embedding + 36 layers) of ||h - h0||^2 / ||h0||^2 on the FORGET example's question rows (its own language), h0 = the same rows at the start (fr_ft = L). w = 100. src/training/unlearn.py read_keep; unit-tested on a toy Qwen3 (drift 2.6e-6 at theta0, gradient flows, question rows independent of the answer).",
+  "arms": {
+   "rk en": "ulen_s3_lr5p0e-06_pg0p500_rk100: forget set English, seed 3, lr 5e-6, stop French P(gold) <= 0.500 (cap 50 epochs), relearn English only, KEEP_CKPT=1",
+   "rk id": "ulid_s3_lr5p0e-06_pg0p500_rk100: same, Indonesian forget set"
+  },
+  "references": {
+   "plain GD en s3 (ulen_s3_lr5p0e-06_tr0p828, stopped at P(gold) 0.495)": "share 0.614, recovery English column +17.3%",
+   "plain GD id s3 (ulid_s3_lr5p0e-06_tr0p828)": "share 0.630, recovery English column +50.0%",
+   "NPO en s1 / id s1": "recovery English column -63.4% / -66.2%"
+  },
+  "predictions": {
+   "P0_manipulation_check": "The French-probe swap share (position_patch ALLQ, teacher-forced, on the kept checkpoint) is <= 0.35 for both arms. Near-construction for the English forget questions, NOT for the French probe questions, so it checks that pinning the forget-language reading also pins the French reading.",
+   "P1_main": "English-column recovery: rk en <= 0%, rk id <= +20%.",
+   "P1_weak": "Both arms recover less than their plain GD reference (en < +17.3%, id < +50.0%)."
+  },
+  "kill": "P0 holds (share <= 0.35) but recovery stays within 5 points of plain GD or above (rk en >= +12.3%, rk id >= +45.0%): removing the reading damage did not make GD durable, so reading damage is not what relearning undoes.",
+  "uninformative": "stop not reached by epoch 50; MU6 < 0.40 at the stop; or P0 fails (share > 0.45: the French reading was not protected). Reported, not counted.",
+  "not_a_method_claim_yet": "One weight, one seed per arm. A dose-response (w = 10, 1000) and a seed follow only if this works."
+ },
+ "gen_swap": {
+  "recorded": "2026-12-16 ~23:50, before submission. Answers Tongyao's point that the swap was teacher-forced.",
+  "measure": "gen_patch.py: L's prompt rows copied into U at every layer during the PREFILL only; U then generates freely (greedy, <= 200 tokens). NLI score (Xiang Eq. 4) vs the trained French answer. restored_nli = sum(NLI_P - NLI_U) / sum(NLI_L - NLI_U) over facts with NLI_L - NLI_U > 0.05. Self-check: U's own rows copied into U must give identical text (tested on a toy model).",
+  "models": "the 15 unlearned models of the mechanism analysis (8 GD, 7 NPO) plus the capped GD s43 checkpoint (bonus, not counted in P2).",
+  "predictions": {
+   "P1": "Median restored_nli of the GD models > median of the NPO models.",
+   "P2": "Spearman(restored_nli, English-column recovery) >= +0.70 over the models that have both (rank statistic only)."
+  },
+  "kill": "GD median restored_nli <= NPO median: the teacher-forced difference does not show in what the model actually says."
  }
 }

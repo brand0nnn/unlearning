@@ -123,7 +123,7 @@ class ForgetTrainer(Trainer):
     method can actually drive prob -> 0 (Full-FT), and is a no-op for LoRA."""
 
     def __init__(self, *args, forget_floor=None, loss_type="gradient_difference",
-                 npo_beta=0.1, simnpo=None, **kwargs):
+                 npo_beta=0.1, simnpo=None, read_keep=0.0, **kwargs):
         super().__init__(*args, **kwargs)
         if loss_type not in ("gradient_difference", "npo", "simnpo"):
             raise ValueError("loss_type must be gradient_difference, npo or simnpo, "
@@ -138,6 +138,18 @@ class ForgetTrainer(Trainer):
         # forget_w / retain_w (term weights). open-unlearning names: beta, delta, gamma, alpha.
         s = dict(SIMNPO_DEFAULTS, **(simnpo or {}))
         self.simnpo = {k: float(v) for k, v in s.items()}
+        # Reading-preserving GD (2026-12-16, pre-registered as reading_keep): penalise any
+        # change in the forget QUESTION rows' residual states (embedding + every layer)
+        # relative to the starting weights, so the forgetting has to happen on the answer
+        # side. 0 = off = every earlier run, unchanged.
+        self.read_keep = float(read_keep or 0.0)
+        if self.read_keep > 0 and loss_type != "gradient_difference":
+            raise ValueError("read_keep is implemented for gradient_difference only")
+        self.ref_hs = {}          # read_keep: tuple(input_ids) -> [n_states, n_q, d] at theta_0
+        self._rk = []
+        self._rk_checked = False
+        if self.read_keep > 0:
+            self.add_callback(_ReadReference(self))
         self.ref_logp = {}        # NPO: tuple(input_ids) -> sequence log p under theta_0
         self._npo_checked = False
         self._gd = []   # per-micro-batch (forget_nll_unclamped, retain_nll, hit_floor, loss)
@@ -176,19 +188,52 @@ class ForgetTrainer(Trainer):
         if self.loss_type == "simnpo":
             return self._simnpo_loss(model, inputs, return_outputs)
         forget, retain = inputs["forget"], inputs["retain"]
-        f_out = model(**forget)
+        if self.read_keep > 0:
+            f_out = model(**forget, output_hidden_states=True)
+        else:
+            f_out = model(**forget)
         forget_raw = f_out.loss
         forget_nll = forget_raw
         if self.forget_floor is not None:
             forget_nll = forget_nll.clamp(max=self.forget_floor)
         retain_nll = model(**retain).loss
         loss = -forget_nll + retain_nll
+        if self.read_keep > 0:
+            rk = self.read_keep_term(f_out.hidden_states, forget)
+            if not self._rk_checked:
+                # First micro-batch: weights == theta_0, so the drift must be ~0.
+                self._rk_checked = True
+                logger.info("read_keep check: first drift %.2e (must be ~0)", float(rk))
+                if float(rk) > 1e-3:
+                    logger.warning("read_keep reference mismatch? drift %.3e at step 0", float(rk))
+            self._rk.append(float(rk))
+            loss = loss + self.read_keep * rk
         # The two terms separately, UNCLAMPED: the combined loss cannot tell "the forget
         # term hit its floor and stopped pushing" from "unlearning is not transferring".
         f = forget_raw.item()
         hit = self.forget_floor is not None and f >= self.forget_floor
         self._gd.append((f, retain_nll.item(), hit, loss.item()))
         return (loss, f_out) if return_outputs else loss
+
+    @staticmethod
+    def question_positions(batch, b):
+        """Prompt rows of example b: labels masked (-100) AND real tokens (not padding)."""
+        m = (batch["labels"][b] == -100) & batch["attention_mask"][b].bool()
+        return m.nonzero().squeeze(-1)
+
+    def read_keep_term(self, hidden_states, batch):
+        """Mean over states (embedding + layers) of the relative squared drift of the
+        question rows: ||h - h0||^2 / ||h0||^2, h0 = the same rows at theta_0."""
+        import torch
+        terms = []
+        for b in range(batch["input_ids"].shape[0]):
+            ref = self.ref_hs[self._key(batch["input_ids"][b], batch["attention_mask"][b])]
+            pos = self.question_positions(batch, b)
+            cur = torch.stack([h[b, pos] for h in hidden_states]).float()
+            r = ref.to(cur.device).float()
+            per_state = ((cur - r) ** 2).sum((-1, -2)) / (r ** 2).sum((-1, -2)).clamp(min=1e-6)
+            terms.append(per_state.mean())
+        return torch.stack(terms).mean()
 
     def _npo_loss(self, model, inputs, return_outputs):
         """NPO+RT. The reference pi_ref is the model BEFORE unlearning (fr_ft), as in
@@ -244,9 +289,13 @@ class ForgetTrainer(Trainer):
         n = len(acc)
         f = sum(a[0] for a in acc) / n
         r = sum(a[1] for a in acc) / n
-        return {"forget_nll": f, "retain_nll": r, "n_micro": n,
-                "floor_frac": sum(a[2] for a in acc) / n,
-                "loss": sum(a[3] for a in acc) / n}
+        out = {"forget_nll": f, "retain_nll": r, "n_micro": n,
+               "floor_frac": sum(a[2] for a in acc) / n,
+               "loss": sum(a[3] for a in acc) / n}
+        if self._rk:
+            rk, self._rk = self._rk, []
+            out["read_drift"] = sum(rk) / len(rk)
+        return out
 
 
 class _NPOReference(TrainerCallback):
@@ -288,6 +337,50 @@ class _NPOReference(TrainerCallback):
         v = list(t.ref_logp.values())
         logger.info("NPO reference: %d forget examples, sequence log p mean %.3f (min %.3f)",
                     len(v), sum(v) / len(v), min(v))
+
+
+class _ReadReference(TrainerCallback):
+    """read_keep: stores every forget example's question-row residual states (embedding +
+    every decoder layer) under the STARTING weights, in the same engine and precision
+    training uses -- the NPO reference's pattern."""
+
+    def __init__(self, trainer):
+        self.trainer = trainer
+
+    def on_train_begin(self, args, state, control, model=None, **kwargs):
+        import gc
+        import torch
+        from src.training.learn import _collate
+        t = self.trainer
+        ds = t.train_dataset.forget
+        pad = t.data_collator.pad_id if hasattr(t.data_collator, "pad_id") else 0
+        was_training = model.training
+        model.eval()
+        try:
+            with torch.no_grad():
+                for i in range(len(ds)):
+                    b = _collate([ds[i]], pad)
+                    b = {k: v.to(model.device) for k, v in b.items()}
+                    out = model(**b, output_hidden_states=True)
+                    pos = ForgetTrainer.question_positions(b, 0)
+                    t.ref_hs[ForgetTrainer._key(b["input_ids"][0], b["attention_mask"][0])] = \
+                        torch.stack([h[0, pos] for h in out.hidden_states]).to(torch.bfloat16)
+        finally:
+            if was_training:
+                model.train()
+            release = getattr(getattr(t, "model_wrapped", None), "empty_partition_cache", None)
+            if callable(release):
+                try:
+                    release()
+                except Exception as e:
+                    logger.warning("empty_partition_cache failed: %s", e)
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        v = list(t.ref_hs.values())
+        logger.info("read_keep reference: %d forget examples, %d states, question rows %d-%d, %.0f MB",
+                    len(v), v[0].shape[0], min(x.shape[1] for x in v), max(x.shape[1] for x in v),
+                    sum(x.numel() for x in v) * 2 / 1e6)
 
 
 def unlearn(model, tokenizer, forget: List[Dict], retain: List[Dict],
@@ -371,6 +464,7 @@ def unlearn(model, tokenizer, forget: List[Dict], retain: List[Dict],
         loss_type=method,
         npo_beta=u.get("npo_beta", 0.1),
         simnpo=u.get("simnpo"),
+        read_keep=u.get("read_keep", 0.0),
     )
     # A callback that saves checkpoints needs the trainer itself: under ZeRO-3 the
     # parameters are sharded, so only the trainer's own save path reconstructs them.

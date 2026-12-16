@@ -283,6 +283,10 @@ def main():
     ap.add_argument("--layer-balance", default=None,
                     help="cap:<tau> or soft:<alpha>: layer-balance regularizer (comment 6, "
                          "src/training/layer_balance.py); run name gains _lb<mode><s>. Default off")
+    ap.add_argument("--read-keep", type=float, default=0.0,
+                    help="reading-preserving GD: weight on the forget question rows' relative "
+                         "state drift (src/training/unlearn.py read_keep). 0 = off. Tag the run "
+                         "with --tag rk<w>")
     ap.add_argument("--save-at-epochs", type=int, nargs="*", default=[],
                     help="also save the weights at these epochs (<run>_atep<E>)")
     ap.add_argument("--mu-every", type=int, default=10,
@@ -306,6 +310,9 @@ def main():
     cfg["tofu"]["forget_floor"] = (None if a.forget_floor.lower() in ("none", "off")
                                    else float(a.forget_floor))
     cfg["tofu"]["track_curve"] = False
+    cfg["tofu"]["read_keep"] = a.read_keep
+    if a.read_keep > 0 and (a.method != "gradient_difference" or not (a.tag or "").startswith("rk")):
+        sys.exit("--read-keep needs --method gradient_difference and a --tag starting rk")
     cfg["training"]["output_dir"] = a.ckpt_root
     if a.lr is not None:
         cfg["tofu"]["unlearn_lr"] = a.lr
