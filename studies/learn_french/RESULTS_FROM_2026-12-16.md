@@ -190,6 +190,49 @@ against our data and the cluster budget.
 | Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en, NPO en first; GD id, NPO id after reading_keep (job ids below) | submitting 17 Dec |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
+### Push account: three no-GPU checks (17 Dec)
+
+Script `overnight/scripts/push_checks.py` -> `overnight/push_checks.json`; 35 models (the five
+study languages; variants have no never-taught reference). "Push" = the forget-language
+answers' NLL at the stop (nats/token). Never-taught level τ = `fr_retain`'s NLL on the same
+answer (`results/per_token_map.json`): about 2.2–2.5 in every language.
+
+- **Model level (holds):** push ranks recovery at Spearman +0.80 (French column) and +0.84
+  (English column) over seed-averaged cells. That is mostly the GD–NPO gap plus GD's
+  language order: GD-Japanese pushes to 48–75, GD-English to 8–35, NPO to 4–7. Measuring
+  push past τ instead of raw NLL changes nothing (τ is nearly constant).
+  **Within NPO: weak** (+0.36 / +0.36 over cells).
+- **Check 1, per fact within a model (fails as a mechanism):**
+  - Within GD, push vs come-back is positive in 15/15 models (median +0.28 French column).
+    But how far the French fact fell predicts come-back more strongly (+0.55). On the
+    come-back relative to that fall, push adds almost nothing (median +0.07).
+  - Within NPO it is negative (median −0.11 to −0.18).
+  - Same verdict as the reading share and the coupling measure: a label for a whole model,
+    not a per-fact mechanism.
+- **Check 2, the never-taught brake (rules it out before any GPU):**
+  - Every model except NPO-French pushes all 40 forget answers past τ, in both methods.
+  - 94–100% of the French drop happens after half the answers are already past τ, durable
+    NPO included.
+  - So a brake at τ would stop almost all French forgetting in every language (the fixed
+    4.5-nat cap already stalled on Japanese and Indonesian). **Brake arm dropped; not
+    pre-registered.**
+- **Check 3, learning-rate confound inside NPO (important for Tongyao's point 1):**
+
+  | NPO cell | seeds | rec French column | rec English column |
+  |---|---|---|---|
+  | en, lr 1e-5 | 5 | −0.12 | −0.44 |
+  | id, lr 1e-5 | 3 | −0.14 | −0.77 |
+  | en, lr 2e-5 | 1 | +0.15 | −0.05 |
+  | ja, lr 2e-5 | 4 | +0.36 | −0.04 |
+  | ru, lr 2e-5 | 3 | +0.28 | −0.63 |
+
+  - In the French column, NPO's language order is largely the learning rate: every 2e-5
+    cell comes back, every 1e-5 cell does not.
+  - The English column is not explained that way (Russian at 2e-5 is as durable as
+    Indonesian at 1e-5).
+  - Tongyao's example (NPO-Indonesian vs NPO-Japanese) compares 1e-5 with 2e-5. LR-matched
+    NPO cells are needed before NPO's language order is claimed.
+
 ### reading_keep: what was predicted (check results against this)
 
 | | plain GD reference | prediction (w = 100) |
