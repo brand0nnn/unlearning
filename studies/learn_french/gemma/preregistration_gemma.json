@@ -1,0 +1,27 @@
+{
+ "gemma_unlearn": {
+  "recorded": "2026-12-16, before submission; no Gemma unlearned model exists yet. Stage 1 (job 1341648) was read first: fr_ft P(gold) 0.612, never-taught 0.033, base 0.129; gates 2,3,5,6 pass, 1 and 4 pass by judgement.",
+  "why": "Second model for the paper's core: does the GD vs NPO durability gap, and the reading-share account of it, replicate outside Qwen3-8B?",
+  "model": "gemma-4-12b base (text-only copy), LEARN fr_ft / fr_retain as in Stage 1; config/config_gemma.yaml",
+  "stop": {
+   "rule": "first per-epoch French P(gold) <= 0.421, cap 50 epochs",
+   "derivation": "Same relative depth as the Qwen arms: Qwen stops at 0.500 = 0.6694 of the way from fr_ft (0.7003) to never-taught (0.0944); Gemma: 0.0329 + 0.6694 x (0.6124 - 0.0329) = 0.4208 -> 0.421"
+  },
+  "arms": {
+   "GD en": "gradient_difference, lr 5e-6, seed 42",
+   "NPO en": "npo beta 0.1, lr 1e-5, seed 42",
+   "GD ja": "gradient_difference, lr 5e-6, seed 42",
+   "NPO ja": "npo beta 0.1, lr 2e-5, seed 42",
+   "note": "The Qwen learning rates per method and forget set, unchanged."
+  },
+  "recipe": "gemma/gemma_arm.sbatch = plan3_arm.sbatch with Gemma config, offloaded DeepSpeed (ds_config_offload_gemma.json), run names tagged _g12, outputs under gemma-4-12b/. Relearn retain99 n=1500, 3 epochs, English then French. KEEP_CKPT=1, KEEP_RELEARN=en; kept models moved to scratch by save_ckpt.sbatch.",
+  "predictions": {
+   "P1_durability_gap": "For each forget set (en, ja), NPO's recovery is below GD's in the English relearn column (recovery = share of the lost French P(gold) that comes back). French column reported alongside.",
+   "P2_language_order": "Within each method, the Japanese set comes back at least as much as the English set (English column), as on Qwen.",
+   "P3_mechanism": "Measured afterwards with position_patch.py on the kept unlearned models (a separate inference job, needs a working Gemma patch run with self_patch_delta = 0): ALLQ patch share is higher for GD than NPO on each forget set, and over the 4 Gemma models the share order matches the English-column recovery order with at most one adjacent swap (Spearman >= +0.8)."
+  },
+  "kill": "If NPO comes back at least as much as GD on BOTH forget sets (English column), the GD/NPO durability gap does not replicate on Gemma and the paper must state it as Qwen-only.",
+  "not_counted": "An arm that never reaches P(gold) 0.421 by epoch 50 has no relearn; it is reported as no reach, not counted, and the pair it belongs to is not scored.",
+  "limitations_known": "One seed per arm (seed sweep later if time). Base Gemma vs post-trained Qwen. Gemma fails the ceiling check on 4/40 facts (8, 17, 23, 38) against Qwen's 2; all 40 are kept, as on Qwen, and the exclusion is reported as a sensitivity check."
+ }
+}
