@@ -186,7 +186,7 @@ against our data and the cluster budget.
 |---|---|---|---|
 | Gemma 4 12B unlearning, GD and NPO × English and Japanese forget sets, stop P(gold) 0.421 (the same relative depth as Qwen's 0.50) | `gemma/preregistration_gemma.json` → `gemma_unlearn` | GD en 1343079, NPO en 1343081, GD ja 1343083, NPO ja 1343085 (h100-96, one at a time); savers 1343080/82/84/86 | GD en reached its stop and was relearning at 23:30 on 16 Dec (pipeline works on Gemma). Others queued. About 12–14 h per arm. |
 | Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | queued 16 Dec |
-| Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | queued 16 Dec |
+| Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | **done 17 Dec; P1 holds, P2 fails** (see below) |
 | Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en, NPO en first; GD id, NPO id after reading_keep (job ids below) | submitting 17 Dec |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
@@ -247,6 +247,22 @@ also holds language by language at similar NLI:
 | Japanese | 4 runs (0.097–0.156) | 4 seeds (0.105–0.157) | +0.73 to +0.82 / +0.58 to +0.73 | +0.23 to +0.46 / −0.23 to +0.16 |
 
 So the "NLI is not matched" caveat (§3) does not explain the method gap.
+
+### gen_swap result (17 Dec): P1 holds, P2 fails
+
+All 16 models passed the self-check (`self [True, True, True]`). Files:
+`overnight/results/gen_patch_{gd_1347316,npo_1347317}.json`.
+
+- **P1 holds, narrowly:** median restored_nli is GD 0.260 (n=8) vs NPO 0.194 (n=7).
+- **P2 fails:** Spearman(restored_nli, English-column recovery) = +0.61 over 14 models, below
+  the pre-registered +0.70 (French column +0.55). `ulja_s3_lr5p0e-06_tr0p828` has no local
+  recovery file and is left out.
+- **Within GD the order is reversed** (−0.36): Indonesian and Japanese GD are the least
+  restored by the question swap in real generation (0.12–0.24), yet they come back the most.
+- **Within NPO:** +0.79, carried by the β=0.01 model (0.404).
+- **Reading:** in what the model actually says, the question-side swap still separates the
+  methods, but it no longer ranks recovery. The teacher-forced +0.97 does not carry over to
+  generation, which strengthens Tongyao's doubt about the swap.
 
 ### reading_keep: what was predicted (check results against this)
 
