@@ -184,10 +184,10 @@ against our data and the cluster budget.
 
 | Experiment | Pre-registration | Jobs | Status / result |
 |---|---|---|---|
-| Gemma 4 12B unlearning, GD and NPO × English and Japanese forget sets, stop P(gold) 0.421 (the same relative depth as Qwen's 0.50) | `gemma/preregistration_gemma.json` → `gemma_unlearn` | GD en 1343079, NPO en 1343081, GD ja 1343083, NPO ja 1343085 (h100-96, one at a time); savers 1343080/82/84/86 | GD en reached its stop and was relearning at 23:30 on 16 Dec (pipeline works on Gemma). Others queued. About 12–14 h per arm. |
+| Gemma 4 12B unlearning, GD and NPO × English and Japanese forget sets, stop P(gold) 0.421 (the same relative depth as Qwen's 0.50) | `gemma/preregistration_gemma.json` → `gemma_unlearn` | GD en 1343079, NPO en 1343081, GD ja 1343083, NPO ja 1343085 (h100-96, one at a time); savers 1343080/82/84/86 | **GD en done** (see "Gemma GD-English" below: French column +0.64; English column invalid, the model stops answering in French). **NPO en, GD ja, NPO ja FAILED in seconds at 04:56 on 17 Dec** on the disk guard ("only 57GB left", needs 60): each arm started as soon as the previous one ended, before its saver had moved the kept models to scratch. Not resubmitted yet. |
 | Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | queued 16 Dec |
 | Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | **done 17 Dec; P1 holds, P2 fails** (see below) |
-| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en, NPO en first; GD id, NPO id after reading_keep (job ids below) | submitting 17 Dec |
+| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **GD en done 17 Dec 06:35** (see below); NPO en unlearned, relearning |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
 ### Push account: three no-GPU checks (17 Dec)
@@ -247,6 +247,59 @@ also holds language by language at similar NLI:
 | Japanese | 4 runs (0.097–0.156) | 4 seeds (0.105–0.157) | +0.73 to +0.82 / +0.58 to +0.73 | +0.23 to +0.46 / −0.23 to +0.16 |
 
 So the "NLI is not matched" caveat (§3) does not explain the method gap.
+
+### Farashah recipe, English arms (17 Dec): GD collapses; scoring waits for NPO
+
+| arm | French P(gold) at stop | MU6 | NLI | final forget NLL | relearn fr: P / rel | relearn en: P / rel |
+|---|---|---|---|---|---|---|
+| GD en (1347619) | **0.000** | 0.449 | 0.075 | **50.0** | 0.081 / +0.11 | 0.038 / +0.05 |
+| NPO β=1 en (1347620) | 0.363 | 0.467 | 0.074 | 3.2 | running | running |
+| *ours, GD en s3 (P 0.50)* | 0.495 | 0.491 | 0.227 | 11.5 | 0.568 / +0.36 | 0.531 / +0.17 |
+| *ours, GD en deep (pg0p100)* | 0.096 | 0.481 | 0.117 | 38.4 | 0.319 / +0.37 | 0.268 / +0.28 |
+| *ours, GD en ep15* | 0.274 | 0.482 | 0.083 | 18.1 | 0.454 / +0.42 | 0.437 / +0.38 |
+
+- **GD under their recipe wipes the facts out completely.** French P(gold) 0.000 and
+  TR 2127. The answers are no longer French: generations at the stop are 18 en / 18 other /
+  3 fr / 1 ja, against 39–40 fr for our models. MU6 still passes the
+  `uninformative_if` floor (0.449 > 0.20).
+- **It comes back far less than any GD model of ours.** +0.08 absolute French P(gold)
+  (rel +0.11) against +0.22 (rel +0.37) for our deepest GD-English model (P(gold) 0.096).
+  After relearning, MU6 is back to 0.51 and generations are mostly French again (32–33 of
+  40), but the facts do not return (NLI 0.079 / 0.097).
+- **P2 holds for English:** GD ends lower than NPO β=1 on P(gold) (0.000 vs 0.363) and on
+  MU6 (0.449 vs 0.467; the MU6 gap is small).
+- **P3, first half holds** (NLL 50.0 vs 3.2). The second half and P1 wait for NPO's relearn.
+- **This cuts against the push account at the extreme.** GD-fara has the largest push of
+  any GD-English model (50 nats) and the smallest recovery. The +0.80 model-level Spearman
+  was measured at matched depth (P ≈ 0.5); past total collapse the relation does not
+  extend. Read it as a regime change (the answers are destroyed, not suppressed), not as a
+  point on the same curve. Not pre-registered; report as an observation.
+- **For the paper:** Farashah et al.'s GD is in a different regime from ours (P(gold) 0, the
+  answers no longer in the question's language). That alone can explain why their GD looks
+  durable and ours does not, which is exactly the setup-difference account the sanity
+  check was for. Score P1 when NPO relearn lands; do not claim before then.
+
+### Gemma GD-English (1343079, 17 Dec): French column comes back; English column is invalid
+
+| | French P(gold) | MU6 | NLI | generations |
+|---|---|---|---|---|
+| learned (fr_ft) | 0.612 | | | |
+| unlearned (stop target 0.421; overshot) | 0.331 | 0.465 | 0.168 | fr 38 / 40 |
+| relearn French | 0.510 (rel **+0.64**) | 0.537 | 0.199 | fr 40 |
+| relearn English | **0.010** (rel −1.14) | **0.004** | 0.145 | **en 38** / fr 1 / other 1 |
+
+- 10 epochs; final forget NLL 26.8. The stop overshot the 0.421 target (0.331; per-epoch
+  stopping is coarse).
+- **The English column measures a language switch, not forgetting.** After English benign
+  relearning, base Gemma answers French questions in English (38/40), so French P(gold)
+  and the French MU6 collapse to about 0. Qwen3 (post-trained) keeps answering in French
+  after English relearning (35–39/40 fr). The Gemma pre-registration scores P1 and P2 on the
+  English column. That column cannot be scored with French P(gold) on Gemma.
+- **Proposed amendment (written here before any other Gemma arm exists):** score Gemma's P1
+  and P2 on the French column, and report the English column's language switch as a
+  finding about base vs post-trained models. NLI is cross-lingual and could rescue the
+  English column (0.168 → 0.145 here, a small fall), but NLI was not the registered metric.
+  Report it, do not score on it.
 
 ### gen_swap result (17 Dec): P1 holds, P2 fails
 
