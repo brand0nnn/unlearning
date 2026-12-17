@@ -185,9 +185,9 @@ against our data and the cluster budget.
 | Experiment | Pre-registration | Jobs | Status / result |
 |---|---|---|---|
 | Gemma 4 12B unlearning, GD and NPO × English and Japanese forget sets, stop P(gold) 0.421 (the same relative depth as Qwen's 0.50) | `gemma/preregistration_gemma.json` → `gemma_unlearn` | GD en 1343079, NPO en 1343081, GD ja 1343083, NPO ja 1343085 (h100-96, one at a time); savers 1343080/82/84/86 | **GD en done** (see "Gemma GD-English" below: French column +0.64; English column invalid, the model stops answering in French). **NPO en, GD ja, NPO ja FAILED in seconds at 04:56 on 17 Dec** on the disk guard ("only 57GB left", needs 60): each arm started as soon as the previous one ended, before its saver had moved the kept models to scratch. Not resubmitted yet. |
-| Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | queued 16 Dec |
+| Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | **done 17 Dec: uninformative by the registered rule (P0 fails, share 0.54 / 0.59 > 0.45); recovery unchanged** (see below) |
 | Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | **done 17 Dec; P1 holds, P2 fails** (see below) |
-| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **GD en done 17 Dec 06:35** (see below); NPO en unlearned, relearning |
+| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **English arms done 17 Dec; English P1–P3 hold** (see below). GD id / NPO id pending on QOSGrpCpuLimit (cluster-wide CPU cap of the `normal` QOS, 17 Dec evening) |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
 ### Push account: three no-GPU checks (17 Dec)
@@ -248,12 +248,12 @@ also holds language by language at similar NLI:
 
 So the "NLI is not matched" caveat (§3) does not explain the method gap.
 
-### Farashah recipe, English arms (17 Dec): GD collapses; scoring waits for NPO
+### Farashah recipe, English arms (17 Dec): GD collapses; the gap holds on relative recovery
 
 | arm | French P(gold) at stop | MU6 | NLI | final forget NLL | relearn fr: P / rel | relearn en: P / rel |
 |---|---|---|---|---|---|---|
 | GD en (1347619) | **0.000** | 0.449 | 0.075 | **50.0** | 0.081 / +0.11 | 0.038 / +0.05 |
-| NPO β=1 en (1347620) | 0.363 | 0.467 | 0.074 | 3.2 | running | running |
+| NPO β=1 en (1347620) | 0.363 | 0.467 | 0.074 | 3.2 | 0.333 / −0.09 | 0.276 / −0.26 |
 | *ours, GD en s3 (P 0.50)* | 0.495 | 0.491 | 0.227 | 11.5 | 0.568 / +0.36 | 0.531 / +0.17 |
 | *ours, GD en deep (pg0p100)* | 0.096 | 0.481 | 0.117 | 38.4 | 0.319 / +0.37 | 0.268 / +0.28 |
 | *ours, GD en ep15* | 0.274 | 0.482 | 0.083 | 18.1 | 0.454 / +0.42 | 0.437 / +0.38 |
@@ -268,7 +268,14 @@ So the "NLI is not matched" caveat (§3) does not explain the method gap.
   40), but the facts do not return (NLI 0.079 / 0.097).
 - **P2 holds for English:** GD ends lower than NPO β=1 on P(gold) (0.000 vs 0.363) and on
   MU6 (0.449 vs 0.467; the MU6 gap is small).
-- **P3, first half holds** (NLL 50.0 vs 3.2). The second half and P1 wait for NPO's relearn.
+- **P3 holds** (NLL 50.0 vs 3.2, and the GD arm recovers more).
+- **P1 holds in both English comparisons:** GD +0.11 > NPO −0.09 (French column), +0.05 >
+  −0.26 (English column). The Indonesian pair is still to run.
+- **But the absolute picture reverses.** After relearning, NPO still holds more of the facts
+  than GD (French P(gold) 0.333 vs 0.081; 0.276 vs 0.038). GD "comes back more" only as a
+  share of a much larger loss. A paper that reports the final level after relearning (not
+  the share recovered) would call this GD more robust. Check which one Farashah et al.
+  report before writing the comparison.
 - **This cuts against the push account at the extreme.** GD-fara has the largest push of
   any GD-English model (50 nats) and the smallest recovery. The +0.80 model-level Spearman
   was measured at matched depth (P ≈ 0.5); past total collapse the relation does not
@@ -277,7 +284,37 @@ So the "NLI is not matched" caveat (§3) does not explain the method gap.
 - **For the paper:** Farashah et al.'s GD is in a different regime from ours (P(gold) 0, the
   answers no longer in the question's language). That alone can explain why their GD looks
   durable and ours does not, which is exactly the setup-difference account the sanity
-  check was for. Score P1 when NPO relearn lands; do not claim before then.
+  check was for.
+
+### reading_keep result (17 Dec): uninformative by the registered rule; recovery unchanged
+
+| | stop P(gold) | MU6 | ALLQ swap share (P0 ≤ 0.35) | English-column recovery | gen swap restored_nli |
+|---|---|---|---|---|---|
+| plain GD en s3 | 0.495 | 0.491 | 0.614 | +17.3% | 0.391 |
+| **rk en (w=100)** | 0.457 | 0.496 | **0.540** | **+19.5%** | 0.262 |
+| plain GD id s3 | 0.457 | 0.475 | 0.630 | +50.0% | 0.162 |
+| **rk id (w=100)** | 0.439 | 0.485 | **0.586** | **+52.3%** | 0.276 |
+
+- Sanity: `read_keep check: first drift 0.00e+00` in both logs; swap self-check delta 0.0.
+  Stops reached at epochs 14 / 13; MU6 fine.
+- **P0 fails (0.54 and 0.59, both above the 0.45 "uninformative" line).** Pinning the
+  forget-language question rows barely protects how the model reads the FRENCH probe
+  question: the share fell by 0.07 / 0.04. By the registered rule this run is reported,
+  not counted. P1 (en ≤ 0%, id ≤ +20%) and P1_weak both fail anyway: recovery is 2 points
+  above plain GD in both arms.
+- **What it does tell us:**
+  - GD damages the French reading even when the English or Indonesian question reading
+    is held fixed. So the damage to reading is not carried by the forget-language question
+    rows. It sits in weights shared across languages.
+  - The small drop in share came with no drop in recovery. That is weak evidence against
+    reading damage being what relearning undoes, but the manipulation was too weak to test
+    it properly.
+- **Options (not run; need a decision):**
+  - (a) Pin the French question rows instead. That is closer to the probe, but it is
+    circular for the French-probe share.
+  - (b) Use w = 1000.
+  - (c) Drop the causal test of the reading account and put the paper's causal weight
+    elsewhere, e.g. the LR-matched NPO arms or the Farashah regime finding.
 
 ### Gemma GD-English (1343079, 17 Dec): French column comes back; English column is invalid
 
