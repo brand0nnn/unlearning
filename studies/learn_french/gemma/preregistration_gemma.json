@@ -22,6 +22,12 @@
   },
   "kill": "If NPO comes back at least as much as GD on BOTH forget sets (English column), the GD/NPO durability gap does not replicate on Gemma and the paper must state it as Qwen-only.",
   "not_counted": "An arm that never reaches P(gold) 0.421 by epoch 50 has no relearn; it is reported as no reach, not counted, and the pair it belongs to is not scored.",
-  "limitations_known": "One seed per arm (seed sweep later if time). Base Gemma vs post-trained Qwen. Gemma fails the ceiling check on 4/40 facts (8, 17, 23, 38) against Qwen's 2; all 40 are kept, as on Qwen, and the exclusion is reported as a sensitivity check."
+  "limitations_known": "One seed per arm (seed sweep later if time). Base Gemma vs post-trained Qwen. Gemma fails the ceiling check on 4/40 facts (8, 17, 23, 38) against Qwen's 2; all 40 are kept, as on Qwen, and the exclusion is reported as a sensitivity check.",
+  "amendment_2026_12_18": {
+   "recorded": "2026-12-18, after GD en (1343079) only; before NPO en, GD ja, NPO ja exist (they failed at startup on the disk guard and are resubmitted now).",
+   "reason": "Base Gemma answers the French probe questions in English after English benign relearning (38/40 generations English, French P(gold) 0.010, MU6 0.004), so French P(gold) in the English column measures the language switch, not the fact. Qwen3 keeps answering in French (35-39/40).",
+   "change": "P1 and P2 are scored on the FRENCH relearn column. The English column is reported (P(gold), NLI, generation languages) as a base-vs-post-trained observation, not scored. NLI is reported, not used for scoring.",
+   "resubmission": "gemma/submit_gemma_rest.sh: each arm waits for the previous arm's saver (afterany), so the kept models leave home before the next arm's disk check."
+  }
  }
 }
