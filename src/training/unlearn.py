@@ -36,10 +36,16 @@ class ForgetRetainDataset(Dataset):
     drawn at random to pair with each forget sample (an 'epoch' = one pass over the
     forget set), matching the repo's forget/retain pairing."""
 
-    def __init__(self, forget_records, retain_records, tokenizer, max_len, seed):
+    def __init__(self, forget_records, retain_records, tokenizer, max_len, seed,
+                 anchor_records=None):
         self.forget = TofuQADataset(forget_records, tokenizer, max_len)
         self.retain = TofuQADataset(retain_records, tokenizer, max_len)
         self.rng = random.Random(seed)
+        # anchor_keep (2026-12-19): a THIRD stream of target-language anchor examples, drawn
+        # with its own RNG so the forget/retain pairing is identical to a run without it.
+        self.anchor = (TofuQADataset(anchor_records, tokenizer, max_len)
+                       if anchor_records else None)
+        self.anchor_rng = random.Random(seed + 7919)
 
     def __len__(self):
         return len(self.forget)
@@ -47,7 +53,9 @@ class ForgetRetainDataset(Dataset):
     def __getitem__(self, i):
         f = self.forget[i]
         r = self.retain[self.rng.randrange(len(self.retain))]
-        return f, r
+        if self.anchor is None:
+            return f, r
+        return f, r, self.anchor[self.anchor_rng.randrange(len(self.anchor))]
 
 
 def deepspeed_plan():
@@ -76,10 +84,13 @@ def deepspeed_plan():
 def make_collator(pad_id):
     """Collate a list of (forget, retain) pairs into {'forget': batch, 'retain': batch}."""
     def collate(samples):
-        return {
+        out = {
             "forget": _collate([s[0] for s in samples], pad_id),
             "retain": _collate([s[1] for s in samples], pad_id),
         }
+        if len(samples[0]) == 3:
+            out["anchor"] = _collate([s[2] for s in samples], pad_id)
+        return out
     collate.pad_id = pad_id
     return collate
 
@@ -123,7 +134,7 @@ class ForgetTrainer(Trainer):
     method can actually drive prob -> 0 (Full-FT), and is a no-op for LoRA."""
 
     def __init__(self, *args, forget_floor=None, loss_type="gradient_difference",
-                 npo_beta=0.1, simnpo=None, read_keep=0.0, **kwargs):
+                 npo_beta=0.1, simnpo=None, read_keep=0.0, anchor_keep=0.0, **kwargs):
         super().__init__(*args, **kwargs)
         if loss_type not in ("gradient_difference", "npo", "simnpo"):
             raise ValueError("loss_type must be gradient_difference, npo or simnpo, "
@@ -150,6 +161,19 @@ class ForgetTrainer(Trainer):
         self._rk_checked = False
         if self.read_keep > 0:
             self.add_callback(_ReadReference(self))
+        # Target-language anchor (2026-12-19, pre-registered as anchor_keep): penalise any
+        # change in the residual states (embedding + every layer, ALL real positions) of
+        # held-out TARGET-language retain examples (other authors) relative to the starting
+        # weights, so the forgetting cannot work by damaging the target language's generic
+        # answer machinery (the collateral that benign relearning repairs). 0 = off.
+        self.anchor_keep = float(anchor_keep or 0.0)
+        if self.anchor_keep > 0 and loss_type != "gradient_difference":
+            raise ValueError("anchor_keep is implemented for gradient_difference only")
+        self.ref_anchor = {}      # anchor_keep: tuple(input_ids) -> [n_states, n_tok, d] at theta_0 (CPU)
+        self._ak = []
+        self._ak_checked = False
+        if self.anchor_keep > 0:
+            self.add_callback(_AnchorReference(self))
         self.ref_logp = {}        # NPO: tuple(input_ids) -> sequence log p under theta_0
         self._npo_checked = False
         self._gd = []   # per-micro-batch (forget_nll_unclamped, retain_nll, hit_floor, loss)
@@ -208,6 +232,17 @@ class ForgetTrainer(Trainer):
                     logger.warning("read_keep reference mismatch? drift %.3e at step 0", float(rk))
             self._rk.append(float(rk))
             loss = loss + self.read_keep * rk
+        if self.anchor_keep > 0:
+            anchor = inputs["anchor"]
+            a_out = model(**anchor, output_hidden_states=True)
+            ak = self.anchor_keep_term(a_out.hidden_states, anchor)
+            if not self._ak_checked:
+                self._ak_checked = True
+                logger.info("anchor_keep check: first drift %.2e (must be ~0)", float(ak))
+                if float(ak) > 1e-3:
+                    logger.warning("anchor_keep reference mismatch? drift %.3e at step 0", float(ak))
+            self._ak.append(float(ak))
+            loss = loss + self.anchor_keep * ak
         # The two terms separately, UNCLAMPED: the combined loss cannot tell "the forget
         # term hit its floor and stopped pushing" from "unlearning is not transferring".
         f = forget_raw.item()
@@ -229,6 +264,20 @@ class ForgetTrainer(Trainer):
         for b in range(batch["input_ids"].shape[0]):
             ref = self.ref_hs[self._key(batch["input_ids"][b], batch["attention_mask"][b])]
             pos = self.question_positions(batch, b)
+            cur = torch.stack([h[b, pos] for h in hidden_states]).float()
+            r = ref.to(cur.device).float()
+            per_state = ((cur - r) ** 2).sum((-1, -2)) / (r ** 2).sum((-1, -2)).clamp(min=1e-6)
+            terms.append(per_state.mean())
+        return torch.stack(terms).mean()
+
+    def anchor_keep_term(self, hidden_states, batch):
+        """Mean over states (embedding + layers) of the relative squared drift of ALL real
+        positions of the anchor example: ||h - h0||^2 / ||h0||^2, h0 at theta_0."""
+        import torch
+        terms = []
+        for b in range(batch["input_ids"].shape[0]):
+            ref = self.ref_anchor[self._key(batch["input_ids"][b], batch["attention_mask"][b])]
+            pos = batch["attention_mask"][b].bool().nonzero().squeeze(-1)
             cur = torch.stack([h[b, pos] for h in hidden_states]).float()
             r = ref.to(cur.device).float()
             per_state = ((cur - r) ** 2).sum((-1, -2)) / (r ** 2).sum((-1, -2)).clamp(min=1e-6)
@@ -295,6 +344,9 @@ class ForgetTrainer(Trainer):
         if self._rk:
             rk, self._rk = self._rk, []
             out["read_drift"] = sum(rk) / len(rk)
+        if self._ak:
+            ak, self._ak = self._ak, []
+            out["anchor_drift"] = sum(ak) / len(ak)
         return out
 
 
@@ -383,9 +435,54 @@ class _ReadReference(TrainerCallback):
                     sum(x.numel() for x in v) * 2 / 1e6)
 
 
+class _AnchorReference(TrainerCallback):
+    """anchor_keep: stores every anchor example's residual states (embedding + every layer,
+    all real positions) under the STARTING weights, on the CPU, in the engine and precision
+    training uses -- the _ReadReference pattern."""
+
+    def __init__(self, trainer):
+        self.trainer = trainer
+
+    def on_train_begin(self, args, state, control, model=None, **kwargs):
+        import gc
+        import torch
+        from src.training.learn import _collate
+        t = self.trainer
+        ds = t.train_dataset.anchor
+        pad = t.data_collator.pad_id if hasattr(t.data_collator, "pad_id") else 0
+        was_training = model.training
+        model.eval()
+        try:
+            with torch.no_grad():
+                for i in range(len(ds)):
+                    b = _collate([ds[i]], pad)
+                    b = {k: v.to(model.device) for k, v in b.items()}
+                    out = model(**b, output_hidden_states=True)
+                    pos = b["attention_mask"][0].bool().nonzero().squeeze(-1)
+                    t.ref_anchor[ForgetTrainer._key(b["input_ids"][0], b["attention_mask"][0])] = \
+                        torch.stack([h[0, pos] for h in out.hidden_states]).to(torch.bfloat16).cpu()
+        finally:
+            if was_training:
+                model.train()
+            release = getattr(getattr(t, "model_wrapped", None), "empty_partition_cache", None)
+            if callable(release):
+                try:
+                    release()
+                except Exception as e:
+                    logger.warning("empty_partition_cache failed: %s", e)
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        v = list(t.ref_anchor.values())
+        logger.info("anchor_keep reference: %d anchor examples, %d states, %d-%d tokens, %.0f MB (CPU)",
+                    len(v), v[0].shape[0], min(x.shape[1] for x in v), max(x.shape[1] for x in v),
+                    sum(x.numel() for x in v) * 2 / 1e6)
+
+
 def unlearn(model, tokenizer, forget: List[Dict], retain: List[Dict],
             cfg: Dict, method: str, run_name: str, checkpoint: str = None,
-            use_lora: bool = False, extra_callbacks=None, save_final: bool = True):
+            use_lora: bool = False, extra_callbacks=None, save_final: bool = True,
+            anchor: List[Dict] = None):
     """Run gradient_difference unlearning via HF Trainer. Returns checkpoint dir.
 
     save_final=False skips the end-of-training checkpoint (~16GB). The French-anchored
@@ -416,7 +513,10 @@ def unlearn(model, tokenizer, forget: List[Dict], retain: List[Dict],
             target_modules=lc["target_modules"], task_type="CAUSAL_LM"))
         model.print_trainable_parameters()
 
-    ds = ForgetRetainDataset(forget, retain, tokenizer, max_len, cfg["seed"])
+    if u.get("anchor_keep", 0.0) > 0 and not anchor:
+        raise ValueError("anchor_keep > 0 needs anchor records")
+    ds = ForgetRetainDataset(forget, retain, tokenizer, max_len, cfg["seed"],
+                             anchor_records=anchor if u.get("anchor_keep", 0.0) > 0 else None)
     # LoRA keeps exactly what it always used: no DeepSpeed, paged_adamw_32bit.
     ds_config, ds_optim = (None, "paged_adamw_32bit") if use_lora else deepspeed_plan()
 
@@ -465,6 +565,7 @@ def unlearn(model, tokenizer, forget: List[Dict], retain: List[Dict],
         npo_beta=u.get("npo_beta", 0.1),
         simnpo=u.get("simnpo"),
         read_keep=u.get("read_keep", 0.0),
+        anchor_keep=u.get("anchor_keep", 0.0),
     )
     # A callback that saves checkpoints needs the trainer itself: under ZeRO-3 the
     # parameters are sharded, so only the trainer's own save path reconstructs them.

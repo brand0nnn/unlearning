@@ -56,6 +56,7 @@ FARASHAH RECIPE (2026-12-17, overnight/preregistration_overnight.json farashah_r
 import argparse
 import json
 import os
+import random
 import re
 import sys
 from pathlib import Path
@@ -293,6 +294,13 @@ def main():
                     help="reading-preserving GD: weight on the forget question rows' relative "
                          "state drift (src/training/unlearn.py read_keep). 0 = off. Tag the run "
                          "with --tag rk<w>")
+    ap.add_argument("--anchor-keep", type=float, default=0.0,
+                    help="target-language anchor (src/training/unlearn.py anchor_keep): weight on "
+                         "the relative residual-state drift of held-out FRENCH retain examples "
+                         "(all positions). 0 = off. Tag the run with --tag ak<w>")
+    ap.add_argument("--anchor-n", type=int, default=200,
+                    help="number of French retain99 anchor examples (disjoint from the measured "
+                         "retain rows and the Model Utility retain split)")
     ap.add_argument("--grad-accum", type=int, default=None,
                     help="gradient accumulation steps (default: cfg training, 32). Needs --tag")
     ap.add_argument("--save-at-epochs", type=int, nargs="*", default=[],
@@ -319,6 +327,9 @@ def main():
                                    else float(a.forget_floor))
     cfg["tofu"]["track_curve"] = False
     cfg["tofu"]["read_keep"] = a.read_keep
+    cfg["tofu"]["anchor_keep"] = a.anchor_keep
+    if a.anchor_keep > 0 and (a.method != "gradient_difference" or not (a.tag or "").startswith("ak")):
+        sys.exit("--anchor-keep needs --method gradient_difference and a --tag starting ak")
     if a.grad_accum is not None:
         if a.grad_accum < 1 or a.tag is None:
             sys.exit("--grad-accum needs a positive value and a --tag (the run name must differ)")
@@ -445,6 +456,7 @@ def main():
                                      "tag": a.tag,
                                      "grad_accum": cfg["training"]["gradient_accumulation_steps"],
                                      "npo_beta": a.npo_beta if a.method == "npo" else None,
+                                     "anchor_keep": a.anchor_keep, "anchor_n": a.anchor_n,
                                      "save_at_epochs": a.save_at_epochs,
                                      "template": "[INST] {q} [/INST]{answer} + EOS"},
                             "texts": meta}, ensure_ascii=False) + "\n")
@@ -468,8 +480,23 @@ def main():
     if pg_stop:
         callbacks.append(pg_stop)
     callbacks.append(StopAtEpoch(a.stop_at_epoch))
+    anchor = None
+    if a.anchor_keep > 0:
+        # French retain99 rows NOT used to measure collateral (per_token_map.load_texts takes
+        # every (3960 // retain_n)-th row) and NOT in the Model Utility retain split.
+        fr_ret = load_learn_set("retain99", "fr", M, C)
+        step = len(fr_ret) // a.retain_n
+        measured = set(range(0, step * a.retain_n, step))
+        util_q = {r.get("question") for r in util["retain"][0]}
+        pool = [i for i in range(len(fr_ret)) if i not in measured and fr_ret[i]["question"] not in util_q]
+        pick = sorted(random.Random(a.seed + 104729).sample(pool, a.anchor_n))
+        anchor = [{"question": fr_ret[i]["question"], "answer": fr_ret[i]["answer"]} for i in pick]
+        logger.info("anchor_keep %.1f: %d French retain anchors from a pool of %d (excluded %d measured "
+                    "rows and %d utility questions); first rows %s", a.anchor_keep, len(anchor),
+                    len(pool), len(measured), len(util_q), pick[:5])
     path = unlearn(model, tok, forget, retain, cfg, a.method, run_name,
-                   checkpoint=a.checkpoint, extra_callbacks=callbacks, save_final=True)
+                   checkpoint=a.checkpoint, extra_callbacks=callbacks, save_final=True,
+                   anchor=anchor)
     if a.stop_at_level is not None and a.stop_at_level not in probe_cb.crossed:
         logger.warning("French TR NEVER crossed %.4f by the cap (epoch %d): the saved "
                        "weights are NOT at matched depth", a.stop_at_level, a.stop_at_epoch)

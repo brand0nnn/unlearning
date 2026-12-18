@@ -108,12 +108,16 @@ case "$NPO_BETA" in ""|0.[0-9]*) ;; *) echo "bad NPO_BETA: $NPO_BETA (0.x)" >&2;
 # READ_KEEP (2026-12-16, pre-registered reading_keep): reading-preserving GD weight, integer.
 READ_KEEP="${READ_KEEP:-}"
 case "$READ_KEEP" in ""|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;; *) echo "bad READ_KEEP: $READ_KEEP (integer 1-9999)" >&2; exit 2 ;; esac
+# ANCHOR_KEEP (2026-12-19, pre-registered anchor_keep): target-language (French) anchor weight, integer.
+ANCHOR_KEEP="${ANCHOR_KEEP:-}"
+case "$ANCHOR_KEEP" in ""|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]) ;; *) echo "bad ANCHOR_KEEP: $ANCHOR_KEEP (integer 1-9999)" >&2; exit 2 ;; esac
+[ -z "$ANCHOR_KEEP" ] || { [ -z "$READ_KEEP" ] && [ "$METHOD" = gradient_difference ] && [ -z "$FORGET_FLOOR" ] && [ "$SRC" = frft ]; } || { echo "ANCHOR_KEEP needs plain GD (no READ_KEEP/FORGET_FLOOR, SRC=frft): it uses --tag" >&2; exit 2; }
 RECIPE="${RECIPE:-}"
 SCHED=50
 case "$RECIPE" in
     "") ;;
     farashah)
-        [ -z "$STOP_EPOCH$STOP_PGOLD$LAYERS$FORGET_FLOOR$NPO_BETA$LAYER_BALANCE${READ_KEEP:-}" ] \
+        [ -z "$STOP_EPOCH$STOP_PGOLD$LAYERS$FORGET_FLOOR$NPO_BETA$LAYER_BALANCE${READ_KEEP:-}${ANCHOR_KEEP:-}" ] \
             && [ "$SRC" = frft ] && [ "$SMOKE" = 0 ] && [ "$METHOD" != simnpo ] \
             || { echo "RECIPE=farashah takes no other option (plain GD or NPO, SRC=frft)" >&2; exit 2; }
         python3 -c "import sys; sys.exit(abs(float('$LR') - 2e-5) > 1e-12)" \
@@ -130,7 +134,7 @@ cd "$PROJECT_DIR"
 R="$UNLEARN_RESULTS_DIR"
 mkdir -p logs "$R/plan3" experiments/side_checks/plan3
 source "$PROJECT_DIR/.venv/bin/activate"
-export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${FORGET_FLOOR:+_fl$FORGET_FLOOR}${NPO_BETA:+_b$NPO_BETA}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}${READ_KEEP:+_rk$READ_KEEP}${RECIPE:+_$RECIPE}_smoke$SMOKE"; mkdir -p "$TMPDIR"
+export TMPDIR="$PROJECT_DIR/.tmp/side_p3_${LANG_UL}_${LR}_s${SEED}${STOP_EPOCH:+_ep$STOP_EPOCH}${STOP_PGOLD:+_pg$STOP_PGOLD}${LAYERS:+_L$LAYERS}_${SRC}_${METHOD}${FORGET_FLOOR:+_fl$FORGET_FLOOR}${NPO_BETA:+_b$NPO_BETA}${LAYER_BALANCE:+_lb${LAYER_BALANCE/:/}}${READ_KEEP:+_rk$READ_KEEP}${ANCHOR_KEEP:+_ak$ANCHOR_KEEP}${RECIPE:+_$RECIPE}_smoke$SMOKE"; mkdir -p "$TMPDIR"
 export HF_HOME="$PROJECT_DIR/.cache/huggingface"
 export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
@@ -177,6 +181,7 @@ if [ -n "$LAYERS" ]; then RUN+="_L$LAYERS"; EXTRA_FLAGS+=(--trainable-layers "$L
 if [ "$SRC" = bridge ]; then RUN+="_srcbr"; EXTRA_FLAGS+=(--tag srcbr); fi
 if [ -n "$FORGET_FLOOR" ]; then FL_TAG="fl${FORGET_FLOOR/./p}"; RUN+="_$FL_TAG"; EXTRA_FLAGS+=(--tag "$FL_TAG"); fi
 if [ -n "$READ_KEEP" ]; then RUN+="_rk$READ_KEEP"; EXTRA_FLAGS+=(--tag "rk$READ_KEEP" --read-keep "$READ_KEEP"); fi
+if [ -n "$ANCHOR_KEEP" ]; then RUN+="_ak$ANCHOR_KEEP"; EXTRA_FLAGS+=(--tag "ak$ANCHOR_KEEP" --anchor-keep "$ANCHOR_KEEP"); fi
 if [ "$RECIPE" = farashah ]; then
     RUN+="_fara"; EXTRA_FLAGS+=(--tag fara --grad-accum 6)
     [ "$METHOD" = npo ] && EXTRA_FLAGS+=(--npo-beta 1.0)

@@ -428,5 +428,33 @@
   },
   "token_split": "Afterwards, locally: the same maps per answer-token type (name tokens, fact-span tokens from probes/fact_spans.json, template), descriptive only.",
   "limitations": "Teacher-forced. One seed per relearned model; the noise floor comes from NPO seed pairs of unlearned models (no GD seed pair is kept). 40 facts of 2 entities. The relearned GD-id model is a re-run, not the original (checked against it)."
+ },
+ "selectivity_account": {
+  "recorded": "2026-12-19 ~02:00 KST, after all current GD results were seen (post hoc on them), BEFORE any of the GD arms named below has finished unlearning. Builds on preregistration_plan6.json observation_selectivity_post_hoc (8 Dec, 14 runs, +0.75).",
+  "measure": "non-selectivity ratio = (rise in mean answer NLL of the 200 measured French retain rows, other authors) / (rise in mean answer NLL of the 40 French forget answers), epoch 0 -> stop, from tokens_<run>.jsonl (script: studies/learn_french/overnight/scripts/selectivity.py). Known at the unlearning stop, before relearning.",
+  "observed_post_hoc": "Over 20 unbounded-GD models (11 forget sets: en x6, id, ja x4, ar, hi, enpara x2, enshuf, enshift, jaro, jaen, jaretfr), Spearman(ratio, recovery) = +0.94 French column, +0.82 English column. Per set: en 0.024 -> +0.38; jaen 0.050 -> +0.53; id 0.070 -> +0.66; hi 0.082 -> +0.71; enpara 0.107 -> +0.66; ja 0.115 -> +0.78; ar 0.21 -> +0.84. It explains GD-Indonesian (same layer profile as GD-English, 3x the ratio). Does NOT hold for NPO (+0.43 / -0.07) or capped GD (ratio 0.13, recovery +0.21): bounded losses are outside the account.",
+  "out_of_sample_predictions": {
+   "rule": "For an unbounded GD arm stopped at P(gold) ~0.50: ratio < 0.035 -> French-column recovery <= +0.45; ratio > 0.090 -> >= +0.60; in between -> +0.40 to +0.70. Scored per arm when its relearn lands.",
+   "arms": "GD fr (1360073), GD jafr (1365670), GD ja anchor arms (anchor_keep below), Gemma GD ja (1357622; Gemma learned P 0.612, recovery on Gemma's own scale), and any later unbounded GD arm."
+  },
+  "kill": "2 or more of the first 4 scored arms outside their predicted band."
+ },
+ "anchor_keep": {
+  "recorded": "2026-12-19 ~02:00 KST, before submission; the user authorised running experiments for the language-link search the same night.",
+  "question": "Causal test of selectivity_account, and a candidate simple fix (Tongyao 16 Dec): if GD-Japanese comes back because it reaches French depth through collateral damage to French answers in general, then forbidding that collateral, with the Japanese forget text unchanged, should make it durable.",
+  "intervention": "GD + w * D_anchor. D_anchor = mean over the 37 residual states (embedding + 36 layers) of ||h - h0||^2 / ||h0||^2 over ALL real positions of one FRENCH retain99 anchor example per micro-batch (200 anchors, other authors, disjoint from the 200 measured retain rows and from the Model Utility retain questions; own RNG so the forget/retain pairing is unchanged). h0 = the same states at fr_ft. src/training/unlearn.py anchor_keep; tested on a toy Qwen3 (drift 2.8e-6 at theta0 in bf16, gradient reaches the perturbed and upstream layers, collator adds the anchor batch, retain pairing identical).",
+  "arms": {
+   "GD ja ak1000": "ulja_s42_lr5p0e-06_pg0p500_ak1000: ANCHOR_KEEP=1000 STOP_PGOLD=0.500 seed 42 lr 5e-6, relearn 'fr en'. Run first.",
+   "GD ja ak100": "ulja_s42_lr5p0e-06_pg0p500_ak100: the same at w = 100 (dose). Run later in the queue."
+  },
+  "reference": "plain GD ja at 5e-6: French-column recovery +0.73 to +0.82 (ratio 0.10-0.13); GD en +0.34 to +0.42 (ratio ~0.02).",
+  "manipulation_check": "non-selectivity ratio at the stop <= 0.05 (plain GD ja 0.10-0.13). If not met, the arm does not test selectivity (reported, not counted).",
+  "predictions": {
+   "P1": "ak1000 French-column recovery <= +0.50 (closer to GD-English than to GD-Japanese).",
+   "P2_dose": "recovery ak1000 <= ak100 <= plain GD ja (+0.80), if both pass the manipulation check."
+  },
+  "kill": "manipulation check passes but French-column recovery >= +0.70: selectivity is a marker, not the cause.",
+  "uninformative_if": "the stop is not reached by epoch 50 (the anchor may block forgetting through Japanese entirely; reported as a finding about reachability), or MU6 < 0.40.",
+  "limitations": "One seed. The anchor is all-layer and all-position, a blunt instrument. Single model (Qwen3-8B)."
  }
 }
