@@ -187,8 +187,8 @@ against our data and the cluster budget.
 | Gemma 4 12B unlearning, GD and NPO × English and Japanese forget sets, stop P(gold) 0.421 (the same relative depth as Qwen's 0.50) | `gemma/preregistration_gemma.json` → `gemma_unlearn` | GD en 1343079, NPO en 1343081, GD ja 1343083, NPO ja 1343085 (h100-96, one at a time); savers 1343080/82/84/86 | **GD en done** (see "Gemma GD-English" below: French column +0.64; English column invalid, the model stops answering in French). **NPO en, GD ja, NPO ja FAILED in seconds at 04:56 on 17 Dec** on the disk guard ("only 57GB left", needs 60): each arm started as soon as the previous one ended, before its saver had moved the kept models to scratch. **Resubmitted 18 Dec** with `gemma/submit_gemma_rest.sh` (each arm waits for the previous saver): NPO en 1357620 (saver 1357621), GD ja 1357622 (1357623), NPO ja 1357624 (1357625). Scoring amended to the French column (`amendment_2026_12_18`). |
 | Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | **done 17 Dec: uninformative by the registered rule (P0 fails, share 0.54 / 0.59 > 0.45); recovery unchanged** (see below) |
 | Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | **done 17 Dec; P1 holds, P2 fails** (see below) |
-| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **English arms done 17 Dec; English P1–P3 hold** (see below). GD id done 18 Dec (collapse, recovery 0); NPO id 1347622 running |
-| NPO at matched LR 2e-5, Indonesian forget set (Tongyao point 1: is NPO's language order just LR?). NPO ja/ru at 1e-5 never reach the stop, so the match is made at 2e-5 | `overnight/preregistration_overnight.json` → `npo_lr_match` | NPO id 2e-5 s1 1357619 (after 1347622), NPO en 2e-5 s1 1360072, GD fr 5e-6 1360073 (P3), serial on the A100 | queued 18 Dec |
+| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **done 18 Dec; P1 3/4, not killed** (see 19 Dec section) |
+| NPO at matched LR 2e-5, Indonesian forget set (Tongyao point 1: is NPO's language order just LR?). NPO ja/ru at 1e-5 never reach the stop, so the match is made at 2e-5 | `overnight/preregistration_overnight.json` → `npo_lr_match` | NPO id 2e-5 s1 1357619, NPO en 2e-5 s1 1360072, GD fr 5e-6 1360073 (P3), serial on the A100 | id done: **P1_lr_account and P2_shared_order fail** (19 Dec section); en s1 running, GD fr queued |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
 ### Push account: three no-GPU checks (17 Dec)
@@ -301,6 +301,59 @@ So the "NLI is not matched" caveat (§3) does not explain the method gap.
 - **This strengthens the reconciliation:** their GD recipe, run on our model, does not
   produce durable forgetting. It produces a collapsed answer distribution on the forget
   questions, which benign relearning on other authors does not repair.
+
+### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
+
+**Farashah recipe, scored (all 4 arms):**
+
+| | GD P(gold) U → relearn fr / en | GD rec fr / en | NPO β=1 P(gold) U → fr / en | NPO rec fr / en |
+|---|---|---|---|---|
+| English | 0.000 → 0.081 / 0.038 | +0.11 / +0.05 | 0.363 → 0.333 / 0.276 | −0.09 / −0.26 |
+| Indonesian | 0.000 → 0.000 / 0.000 | 0.00 / 0.00 | 0.421 → 0.427 / 0.348 | +0.02 / −0.26 |
+
+- **P1: 3 of 4 hold.** Indonesian French column fails by 0.02, with GD degenerate there.
+  Kill needs ≥ 3 failures, so not killed.
+- **P2:** holds for English. Fails for Indonesian: GD's MU6 0.463 is above NPO's 0.440.
+- **P3:** NLL order holds both times; "larger NLL recovers more" holds 3 of 4.
+- **Reading:** their GD recipe collapses the forget answers (repetition / non-French) in
+  both languages, and relearning does not repair them. Absolute knowledge after relearning
+  is higher for NPO in all 4 cells. Their unlearning-stage picture reproduces on our model
+  (GD forgets harder and costs utility). No contradiction remains to explain on their side:
+  they never relearn, and their GD sits in a different regime from our matched-depth GD.
+
+**npo_lr_match, NPO id 2e-5 s1 (1357619):** stop 0.492 at epoch 9. Recovery fr −0.10 /
+en −0.65 (id 1e-5, 3 seeds: −0.14 / −0.77).
+- **P1_lr_account FAILS** (needed ≥ +0.10). NPO-Indonesian is durable at both LRs, so
+  NPO's language order is not an LR artifact. At 2e-5: id −0.10 < en +0.15 (s42) < ru
+  +0.28 < ja +0.36.
+- **P2_shared_order FAILS** (needed id > en). Indonesian is where the methods part:
+  GD-id +0.66, NPO-id −0.10. NPO en s1 (1360072) and GD fr (1360073) are still running.
+
+**Gemma NPO-English (1357620):**
+- Overshot to P(gold) 0.246 (target 0.421) by epoch 7. MU6 **0.265** (GD 0.465), with 16/40
+  answers already in English at the stop.
+- French column recovery **+0.97** (P 0.601), vs GD +0.64. English column switches to
+  English again (39/40).
+- Amended P1 (French column) **fails for English on Gemma**. The kill needs both forget
+  sets; Japanese arms are running.
+- Caveat: this NPO model is far deeper and broken on utility, so it is not a matched
+  comparison. Report it as is.
+
+**Token overlap (no GPU, exploratory, not pre-registered):**
+- Share of the French answer's tokens that also occur in the forget-language answer:
+  en 0.32, id 0.32, jaro 0.17, enshift 0.12, ru 0.08, ar 0.07, hi 0.05, ja 0.04. Names
+  stay in Latin script in en/id and are transliterated in ru/ja/ar/hi.
+- Model level: NPO at 2e-5 splits exactly on it (en, id low recovery; ru, ja high). GD
+  does not (id +0.66 at the same overlap as en).
+- Per fact, with the fact's drop partialled out, more overlap → less come-back in every
+  non-English NPO model (−0.34 to −0.73, French column).
+- **But a placebo fails it:** using ANOTHER language's overlap for the same facts predicts
+  nearly as well (e.g. NPO id: own −0.54, en −0.44, ru −0.54). So the per-fact effect is
+  mostly fact type (facts with names/dates), not the forget set's shared tokens.
+- Not a mechanism. The model-level NPO split stands as a description only.
+- **Causal test available without new data:** the jafr (Japanese with French-form names
+  and spans) and enshift (English, letters shifted) forget sets already exist. NPO on
+  jafr should become durable and NPO on enshift fragile, if NPO durability is token-bound.
 
 ### reading_keep result (17 Dec): uninformative by the registered rule; recovery unchanged
 
