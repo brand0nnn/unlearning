@@ -187,8 +187,8 @@ against our data and the cluster budget.
 | Gemma 4 12B unlearning, GD and NPO × English and Japanese forget sets, stop P(gold) 0.421 (the same relative depth as Qwen's 0.50) | `gemma/preregistration_gemma.json` → `gemma_unlearn` | GD en 1343079, NPO en 1343081, GD ja 1343083, NPO ja 1343085 (h100-96, one at a time); savers 1343080/82/84/86 | **GD en done** (see "Gemma GD-English" below: French column +0.64; English column invalid, the model stops answering in French). **NPO en, GD ja, NPO ja FAILED in seconds at 04:56 on 17 Dec** on the disk guard ("only 57GB left", needs 60): each arm started as soon as the previous one ended, before its saver had moved the kept models to scratch. **Resubmitted 18 Dec** with `gemma/submit_gemma_rest.sh` (each arm waits for the previous saver): NPO en 1357620 (saver 1357621), GD ja 1357622 (1357623), NPO ja 1357624 (1357625). Scoring amended to the French column (`amendment_2026_12_18`). |
 | Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | **done 17 Dec: uninformative by the registered rule (P0 fails, share 0.54 / 0.59 > 0.45); recovery unchanged** (see below) |
 | Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | **done 17 Dec; P1 holds, P2 fails** (see below) |
-| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **English arms done 17 Dec; English P1–P3 hold** (see below). GD id / NPO id pending on QOSGrpCpuLimit (cluster-wide CPU cap of the `normal` QOS, 17 Dec evening) |
-| NPO at matched LR 2e-5, Indonesian forget set (Tongyao point 1: is NPO's language order just LR?). NPO ja/ru at 1e-5 never reach the stop, so the match is made at 2e-5 | `overnight/preregistration_overnight.json` → `npo_lr_match` | NPO id 2e-5 s1 1357619 (after 1347622). NPO en 2e-5 s1 proposed, not submitted | queued 18 Dec |
+| Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **English arms done 17 Dec; English P1–P3 hold** (see below). GD id done 18 Dec (collapse, recovery 0); NPO id 1347622 running |
+| NPO at matched LR 2e-5, Indonesian forget set (Tongyao point 1: is NPO's language order just LR?). NPO ja/ru at 1e-5 never reach the stop, so the match is made at 2e-5 | `overnight/preregistration_overnight.json` → `npo_lr_match` | NPO id 2e-5 s1 1357619 (after 1347622), NPO en 2e-5 s1 1360072, GD fr 5e-6 1360073 (P3), serial on the A100 | queued 18 Dec |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
 ### Push account: three no-GPU checks (17 Dec)
@@ -286,6 +286,21 @@ So the "NLI is not matched" caveat (§3) does not explain the method gap.
   answers no longer in the question's language). That alone can explain why their GD looks
   durable and ours does not, which is exactly the setup-difference account the sanity
   check was for.
+
+**Indonesian GD arm (1347621, 18 Dec): total collapse, nothing comes back.**
+- French P(gold) 0.000 at the stop and after both relearns (max over 40 facts 5e-5).
+  Forget NLL 191 nats.
+- On the forget questions the model repeats the entity name ("Basil Basil Basil …",
+  39/40 generations), before and after relearning. Retain utility is intact (MU6 0.46 →
+  0.52 after relearning).
+- Formally informative under the registered rule (drop > 0.10, MU6 > 0.20). But it is a
+  degenerate model on the forget questions: "recovery 0" here means the answer slot is
+  broken, not that the fact was erased.
+- Score P1 for Indonesian when NPO id (1347622) lands. Whatever the sign, report the
+  degeneracy next to it.
+- **This strengthens the reconciliation:** their GD recipe, run on our model, does not
+  produce durable forgetting. It produces a collapsed answer distribution on the forget
+  questions, which benign relearning on other authors does not repair.
 
 ### reading_keep result (17 Dec): uninformative by the registered rule; recovery unchanged
 
@@ -415,6 +430,10 @@ All 16 models passed the self-check (`self [True, True, True]`). Files:
   rows independent of the answer; generation self-check identical.
 
 ## 7. Working notes for the next session
+
+- **18 Dec: the cluster could not reach GitHub** (`git fetch` timed out). Workaround used: from the laptop,
+  `git push unlearning:/home/b/brandonk/unlearning main:refs/heads/laptop-main`, then on the cluster
+  `git merge --ff-only laptop-main && git branch -d laptop-main`.
 
 - **Git:** use `/Library/Developer/CommandLineTools/usr/bin/git`. Commit messages end with
   the Co-Authored-By / Claude-Session lines.
