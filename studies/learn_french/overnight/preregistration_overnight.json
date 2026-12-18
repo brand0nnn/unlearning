@@ -408,5 +408,25 @@
   "english_column": "Reported, not scored.",
   "uninformative_if": "the stop is not reached by epoch 50, or MU6 < 0.40 at the stop: reported, not counted.",
   "limitations": "One seed per arm; seed spread of NPO ja is about +/-0.12. Only 2 spans per fact are in French form, the rest of the answer stays Japanese."
+ },
+ "layer_patch": {
+  "recorded": "2026-12-19, before any layer_patch output exists; user OK the same day. Prompted by the user's request for a layer-by-layer, token-by-token look at why the forget language matters, and by the no-GPU check the same day: GD-id's per-layer weight-change profile equals GD-en's (L1 distance 0.012-0.015 vs seed floor 0.003-0.019) while recovery differs (+0.66 vs +0.36).",
+  "question": "At which layer and which question positions does benign relearning repair the damage, and does that differ between GD-English (durable) and GD-Indonesian (comes back), which are matched on method, LR, depth, token overlap with French, reading share and layer profile?",
+  "jobs": "overnight/slurm/relearn_keep.sbatch ulid_s3_lr5p0e-06_tr0p828 3 en (A100; re-creates and keeps GD-id's English-relearned model, scored into plan3/relearn_rerun as a reproduction check against the original +0.50); overnight/slurm/layer_patch.sbatch smoke, A, B (gpu partition, inference).",
+  "method": "overnight/scripts/layer_patch.py: copy the learned model's residual state at ONE layer k (0 = embedding, 1..36) at question positions G (SUBJ, LAST, ALLQ) into model M, re-score the French forget answer (teacher-forced, per answer token). Unit-tested on a toy Qwen3 (earlier layers untouched, layer k equals the learned state at G, self-patch delta 0).",
+  "models": "A: GD en s3 U/R, GD ja s3 (pg0p470) U/R, NPO en s1 U, NPO en s3 U/R. B: GD id s3 U/R(new), NPO id s1 U, NPO id s2 U/R, NPO ja s1 U, NPO ja s3 U/R.",
+  "readout": {
+   "carried_share": "c_M(k,G) = sum_f [s_kG - s_M] / sum_f [s_L - s_U], facts with s_L - s_U > 0.05 in the pair's U; the same denominator for U and R of a pair.",
+   "repair": "rep(k,G) = c_U(k,G) - c_R(k,G): share of U's loss whose repair by relearning is visible at (k,G).",
+   "noise_floor": "floor(k,G) = max over the three NPO seed pairs (en s1/s3, id s1/s2, ja s1/s3) of |c_U1(k,G) - c_U2(k,G)|."
+  },
+  "lead_rule": "A LEAD is a run of >= 3 consecutive layers k, for one G, where |rep_GDid(k,G) - rep_GDen(k,G)| > max(2 x floor(k,G), 0.10). Primary contrast GD-id vs GD-en; GD-id vs NPO-id and GD-ja vs GD-en reported the same way, descriptively.",
+  "hypotheses": {
+   "H_late": "If GD-id's extra come-back is a writing-side repair, the lead sits in late layers (k >= 24) at LAST.",
+   "H_early": "If it is a reading-side repair, the lead sits at SUBJ/ALLQ in early-middle layers (k <= 23).",
+   "H_none": "No lead: the language effect is not localised to a layer x position block, and the paper says so."
+  },
+  "token_split": "Afterwards, locally: the same maps per answer-token type (name tokens, fact-span tokens from probes/fact_spans.json, template), descriptive only.",
+  "limitations": "Teacher-forced. One seed per relearned model; the noise floor comes from NPO seed pairs of unlearned models (no GD seed pair is kept). 40 facts of 2 entities. The relearned GD-id model is a re-run, not the original (checked against it)."
  }
 }
