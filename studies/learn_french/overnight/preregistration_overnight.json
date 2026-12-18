@@ -377,15 +377,18 @@
   "why_these_arms": "Swapping both directions is not possible: NPO-ja and NPO-ru at 1e-5 never reach the 0.50 stop in 50 epochs (ulja_s42_lr1p0e-05_pg0p470_npo ended at P(gold) 0.636, ulru_s42_lr1p0e-05_pg0p500_npo at 0.525). So the matched-LR comparison is made at 2e-5, where en (s42), ja (5 seeds) and ru (3 seeds) already exist and only id is missing.",
   "arms": {
    "NPO id 2e-5 s1": "ulid_s1_lr2p0e-05_pg0p500_npo; plan3_arm.sbatch id 2.0e-5 'fr en', METHOD=npo STOP_PGOLD=0.500 SEED=1 (beta 0.1). Submitted 18 Dec with the user's OK.",
-   "NPO en 2e-5 s1 (proposed, NOT submitted until the user agrees)": "ulen_s1_lr2p0e-05_pg0p500_npo; a second seed for the only single-seed 2e-5 cell. Replaces the originally proposed NPO ja 1e-5, which cannot reach the stop."
+   "NPO en 2e-5 s1": "ulen_s1_lr2p0e-05_pg0p500_npo; METHOD=npo STOP_PGOLD=0.500 SEED=1; a second seed for the only single-seed 2e-5 cell (replaces NPO ja 1e-5, which cannot reach the stop). User OK 18 Dec ('run what you can overnight').",
+   "GD fr 5e-6 s42": "ulfr_s42_lr5p0e-06_pg0p500; plain GD, STOP_PGOLD=0.500, relearn 'fr en'. The only GD French-forget point so far is a Stage 2/3 model stopped on TR at P(gold) 0.075 (rec +0.30 / +0.21); this puts it at the matched depth. User OK 18 Dec."
   },
   "existing_at_2e-5": "rec French / English column: en s42 +0.15 / -0.05; ja (5 seeds) +0.36 / -0.04; ru (3 seeds) +0.28 / -0.63. NPO id at 1e-5 (3 seeds): -0.14 / -0.77.",
   "predictions": {
    "P1_lr_account": "French-column recovery of NPO id 2e-5 is >= +0.10 (comes back, like every other 2e-5 cell). If it is <= 0, Indonesian is durable under NPO at either LR and NPO's language order is real, not an LR artifact.",
    "P2_shared_order": "Exploratory (17-18 Dec reading of the GD table: GD French-column recovery en +0.37, fr +0.30 (old stage, deeper stop) vs id +0.66, ru +0.65, ja +0.81, hi +0.71, ar +0.84): the forget-language order is shared by the two methods, with English most durable. Predicts NPO id 2e-5 French-column recovery > NPO en 2e-5 (+0.15).",
-   "english_column": "No prediction: the LR account did not explain NPO's English column (ru at 2e-5 is as durable as id at 1e-5)."
+   "english_column": "No prediction: the LR account did not explain NPO's English column (ru at 2e-5 is as durable as id at 1e-5).",
+   "P3_gd_french": "Shared-order reading, GD side: GD fr (matched depth) French-column recovery <= +0.45, i.e. in the {en, fr} group (en +0.37) and below every other GD forget language measured (lowest +0.60, id old stage; +0.66 id plan3). Kill for the two-group reading: >= +0.60."
   },
   "measure": "plot_mechanism.recovery(stem), relative recovery on French P(gold), both relearn columns.",
-  "limitations": "One seed; NPO at 2e-5 stops in fewer epochs than at 1e-5 (epochs and LR move together, as in the existing cells)."
+  "limitations": "One seed; NPO at 2e-5 stops in fewer epochs than at 1e-5 (epochs and LR move together, as in the existing cells).",
+  "recorded_update": "2026-12-18 morning: en s1 and GD fr added before either was submitted; no new result seen in between except Farashah GD id (1347621), which bears on neither prediction."
  }
 }
