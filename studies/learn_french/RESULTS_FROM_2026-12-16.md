@@ -188,7 +188,9 @@ against our data and the cluster budget.
 | Reading-preserving GD, w = 100 (Phase 2a) | `overnight/preregistration_overnight.json` → `reading_keep` | rk en 1347318, rk id 1347321 (a100-80, serial); swap on each kept model 1347319 / 1347322; savers 1347320 / 1347323 | **done 17 Dec: uninformative by the registered rule (P0 fails, share 0.54 / 0.59 > 0.45); recovery unchanged** (see below) |
 | Generation-mode swap (Phase 1a) | same file → `gen_swap` | GD models + capped GD 1347316, NPO models 1347317 | **done 17 Dec; P1 holds, P2 fails** (see below) |
 | Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **done 18 Dec; P1 3/4, not killed** (see 19 Dec section) |
-| NPO at matched LR 2e-5, Indonesian forget set (Tongyao point 1: is NPO's language order just LR?). NPO ja/ru at 1e-5 never reach the stop, so the match is made at 2e-5 | `overnight/preregistration_overnight.json` → `npo_lr_match` | NPO id 2e-5 s1 1357619, NPO en 2e-5 s1 1360072, GD fr 5e-6 1360073 (P3), serial on the A100 | id done: **P1_lr_account and P2_shared_order fail** (19 Dec section); en s1 running, GD fr queued |
+| NPO at matched LR 2e-5, Indonesian forget set (Tongyao point 1: is NPO's language order just LR?). NPO ja/ru at 1e-5 never reach the stop, so the match is made at 2e-5 | `overnight/preregistration_overnight.json` → `npo_lr_match` | NPO id 2e-5 s1 1357619, NPO en 2e-5 s1 1360072, GD fr 5e-6 1360073 (P3), serial on the A100 | id done: **P1_lr_account and P2_shared_order fail**; en s1 done: fr −0.14 / en −0.41 (19 Dec section); GD fr queued |
+| Japanese forget set with French-form names, NPO and GD (2×2 with plain Japanese) | `overnight/preregistration_overnight.json` → `jafr_2x2` | NPO jafr 1365669, GD jafr 1365670 (A100, after GD fr) | queued 19 Dec |
+| Layer-resolved patching: where relearning repairs, GD-en vs GD-id (+ NPO, GD-ja), with an NPO seed noise floor | same file → `layer_patch` | relearn_keep GD-id 1365761 (A100, before GD fr); layer_patch smoke 1365762, A 1365763, B 1365764 (gpu partition) | queued 19 Dec |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
 ### Push account: three no-GPU checks (17 Dec)
@@ -327,7 +329,11 @@ en −0.65 (id 1e-5, 3 seeds: −0.14 / −0.77).
   NPO's language order is not an LR artifact. At 2e-5: id −0.10 < en +0.15 (s42) < ru
   +0.28 < ja +0.36.
 - **P2_shared_order FAILS** (needed id > en). Indonesian is where the methods part:
-  GD-id +0.66, NPO-id −0.10. NPO en s1 (1360072) and GD fr (1360073) are still running.
+  GD-id +0.66, NPO-id −0.10.
+- **NPO en 2e-5 s1 (1360072):** stop 0.490 at epoch 8. Recovery fr −0.14 / en −0.41. With s42
+  (+0.15 / −0.05), the English 2e-5 cell averages +0.00 / −0.23. At matched LR, NPO splits
+  into en ≈ 0.00 and id −0.10 vs ru +0.28 and ja +0.36: the Latin-script / shared-token
+  sets are durable. Description only; `jafr_2x2` tests it.
 
 **Gemma NPO-English (1357620):**
 - Overshot to P(gold) 0.246 (target 0.421) by epoch 7. MU6 **0.265** (GD 0.465), with 16/40
