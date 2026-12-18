@@ -390,5 +390,23 @@
   "measure": "plot_mechanism.recovery(stem), relative recovery on French P(gold), both relearn columns.",
   "limitations": "One seed; NPO at 2e-5 stops in fewer epochs than at 1e-5 (epochs and LR move together, as in the existing cells).",
   "recorded_update": "2026-12-18 morning: en s1 and GD fr added before either was submitted; no new result seen in between except Farashah GD id (1347621), which bears on neither prediction."
+ },
+ "jafr_2x2": {
+  "recorded": "2026-12-19, before submission; user OK the same day. No jafr NPO or GD model exists.",
+  "question": "Is NPO's forget-language effect carried by surface tokens shared with the French answer (en/id durable, ru/ja not), and does the same manipulation leave GD unchanged (language x method interaction)?",
+  "forget_set": "jafr = side_checks/probes/forget01_ja_fr.json: Japanese forget01 with the forget authors' names and fact-carrying spans in their French form (e.g. '...フルネームは、Basil Mahfouz Al-Kuwaitiです。'); question in Japanese; retain = plain retain99_ja (unlearn_epochs.py VARIANTS).",
+  "arms": {
+   "NPO jafr": "uljafr_s42_lr2p0e-05_pg0p500_npo: METHOD=npo (beta 0.1) STOP_PGOLD=0.500 seed 42, relearn 'fr en'. LR = the NPO ja cells.",
+   "GD jafr": "uljafr_s42_lr5p0e-06_pg0p500: plain GD, STOP_PGOLD=0.500 seed 42, relearn 'fr en'. LR = the GD ja cells."
+  },
+  "references": "French-column recovery, plain Japanese forget set: NPO 2e-5 +0.36 (5 seeds, +0.23 to +0.46); GD 5e-6 +0.73 to +0.82. Durable NPO cells: id 2e-5 -0.10, id 1e-5 -0.14 (3 seeds), en 1e-5 -0.12 (5 seeds).",
+  "predictions": {
+   "P1_npo_token_bound": "NPO jafr French-column recovery <= +0.05. Fails if >= +0.25. Between = inconclusive (second seed next).",
+   "P2_gd_unchanged": "GD jafr French-column recovery >= +0.55 (stays in the fragile group).",
+   "interaction": "P1 and P2 both hold = the same language manipulation makes NPO durable and leaves GD fragile."
+  },
+  "english_column": "Reported, not scored.",
+  "uninformative_if": "the stop is not reached by epoch 50, or MU6 < 0.40 at the stop: reported, not counted.",
+  "limitations": "One seed per arm; seed spread of NPO ja is about +/-0.12. Only 2 spans per fact are in French form, the rest of the answer stays Japanese."
  }
 }
