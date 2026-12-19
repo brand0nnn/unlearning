@@ -18,6 +18,5 @@ echo "Node: $(hostname)  Commit: $(git rev-parse --short HEAD)"
 export CUDA_LAUNCH_BLOCKING=1
 E=$PROJECT_DIR/experiments; P=$E/side_checks/plan3
 python studies/learn_french/overnight/scripts/grad_align.py --learned $E/tofu_learn_full_full_qwen3-8b_fr \
-    --model gd_en_rk100=$P/ulen_s3_lr5p0e-06_pg0p500_rk100 --model gd_id_rk100=$P/ulid_s3_lr5p0e-06_pg0p500_rk100 \
     --model gd_en_fl4p5=$P/ulen_s43_lr5p0e-06_pg0p500_fl4p5 --model npo_en_b0p01=$P/ulen_s1_lr1p0e-05_pg0p500_b0p01_npo \
     --langs fr,en --n 64 --out studies/learn_french/overnight/results/grad_align.json

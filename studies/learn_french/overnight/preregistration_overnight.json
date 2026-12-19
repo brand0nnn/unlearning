@@ -564,6 +564,18 @@
   },
   "exploratory": "npo_en_b0p01 against the beta-0.1 NPO models (align, reach, undo norm): does a GD-like NPO have GD-like geometry?",
   "kill": "P1 and P2 both fail: the within-GD ordering does not replicate.",
-  "limitations": "n is tiny (5 GD models in the pooled test); rk100 and fl4p5 are modified GD objectives; single seeds; first-order."
+  "limitations": "n is tiny (5 GD models in the pooled test); rk100 and fl4p5 are modified GD objectives; single seeds; first-order.",
+  "amendment_2026_12_20": "Before any v2 result: the rk100 checkpoints were deleted on 19 Dec (scratch README: 'reading_keep, uninformative'); only dangling symlinks remain, and job 1374935 failed on loading them. P1 (second en/id pair) and P3 (pooled GD in the English column) cannot be tested and are withdrawn. v2 runs gd_en_fl4p5 (P2 unchanged) and npo_en_b0p01 (exploratory). The en/id replication moves to grad_align_gd_id_seed (a new GD-id seed, kept for alignment)."
+ },
+ "grad_align_gd_id_seed": {
+  "recorded": "2026-12-20 ~03:00 KST, before the arm is submitted.",
+  "why": "The GD-id vs GD-en puzzle and the grad_align P2 result each rest on ONE GD-id seed (s3, +0.66). GD-en seeds s1-s3 recover +0.34, +0.40, +0.36, so GD seed spread is small, but GD-id has never been replicated.",
+  "arm": "plan3_arm.sbatch id 5.0e-6 fr, SEED=1, KEEP_CKPT=1 (default TR stop 0.828, as GD-id s3 and GD-en s1-s3) -> ulid_s1_lr5p0e-06_tr0p828; then grad_align.py on it (grad_align_gd_id_seed.sbatch, afterok).",
+  "predictions": {
+   "P1_replicates": "GD-id s1 French-column recovery >= +0.55 (above every GD-en seed, 0.34-0.40).",
+   "P2_alignment": "align_fr(GD-id s1) > 0.0076 (GD-en s3) and reach_fr(GD-id s1) >= 0.026 (2x GD-en s3's 0.013)."
+  },
+  "kill": "P1 fails (the GD-id puzzle was a single-seed accident) or P2 fails (the alignment ordering does not hold on a held-out GD-id model).",
+  "limitations": "One more seed; GD-en alignment measured on one seed only (s3)."
  }
 }
