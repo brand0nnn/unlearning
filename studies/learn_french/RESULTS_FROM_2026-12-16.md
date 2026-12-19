@@ -190,7 +190,7 @@ against our data and the cluster budget.
 | Farashah recipe on our model (Phase 4a, cheap sanity check; run first at the user's request 17 Dec): lr 2e-5, 5-epoch schedule stopped at 5, batch 6 (accum 6), NPO β=1, no depth matching; then our benign relearn | `overnight/preregistration_overnight.json` → `farashah_recipe` | GD en 1347619, NPO en 1347620, then rk en/id, then GD id 1347621, NPO id 1347622 | **done 18 Dec; P1 3/4, not killed** (see 19 Dec section) |
 | NPO at matched LR 2e-5, Indonesian forget set (Tongyao point 1: is NPO's language order just LR?). NPO ja/ru at 1e-5 never reach the stop, so the match is made at 2e-5 | `overnight/preregistration_overnight.json` → `npo_lr_match` | NPO id 2e-5 s1 1357619, NPO en 2e-5 s1 1360072, GD fr 5e-6 1360073 (P3), serial on the A100 | id done: **P1_lr_account and P2_shared_order fail**; en s1 done: fr −0.14 / en −0.41 (19 Dec section); GD fr queued |
 | Japanese forget set with French-form names, NPO and GD (2×2 with plain Japanese) | `overnight/preregistration_overnight.json` → `jafr_2x2` | NPO jafr 1365669, GD jafr 1365670 (A100, after GD fr) | queued 19 Dec |
-| Layer-resolved patching: where relearning repairs, GD-en vs GD-id (+ NPO, GD-ja), with an NPO seed noise floor | same file → `layer_patch` | relearn_keep GD-id 1365761 (A100, before GD fr); layer_patch smoke 1365762, A 1365763, B 1365764 (gpu partition) | queued 19 Dec |
+| Layer-resolved patching: where relearning repairs, GD-en vs GD-id (+ NPO, GD-ja), with an NPO seed noise floor | same file → `layer_patch` | relearn_keep GD-id 1365761 (A100, before GD fr); layer_patch smoke 1365762, A 1365763, B 1365764 (gpu partition) | **done 19 Dec: LEAD found** (GD-id/ja vs GD-en, mid-layer question states; see "Language link search") |
 | Capped-GD mirror (pre-meeting, `capped_gd_mirror`) | `overnight/preregistration_overnight.json` | 1341511 / 1341512 cancelled by the user's request | Reached P(gold) ≤ 0.500; French relearn scored; English relearn cut at epoch 2.3 of 3; swap never ran. Checkpoint kept at `experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5` (16 GB, home). Rerunning `overnight/slurm/submit_capgd_mirror.sh` resumes at the English relearn. It is also in the 1347316 generation swap. |
 
 ### Push account: three no-GPU checks (17 Dec)
@@ -303,6 +303,89 @@ So the "NLI is not matched" caveat (§3) does not explain the method gap.
 - **This strengthens the reconciliation:** their GD recipe, run on our model, does not
   produce durable forgetting. It produces a collapsed answer distribution on the forget
   questions, which benign relearning on other authors does not repair.
+
+### Language link search (19 Dec night, autonomous loop; user authorised experiments)
+
+**Gap in the record:** the loop's last action was at ~02:10 KST. No wake-up was scheduled, so
+nothing ran on my side from 02:10 to 11:05. The cluster jobs ran on their own.
+
+**1. Literature (three agents, 19 Dec ~01:30).**
+- No published paper tests multilingual unlearning durability under benign relearning.
+  None compares GD and NPO mechanistically across languages.
+- Closest work: Xiang et al. 2606.03291 (steering recovery, late layers; the paper
+  reviewers will compare us to), Skow et al. 2609.40286 (choice of source language,
+  query-time leakage), Yoon et al. 2602.03379 (benign relearning follows syntactic
+  similarity; diversifying the forget set helps, English only), Lizzo & Heck 2601.06675
+  (romanised scripts inherit English unlearning), Guo et al. 2410.12949 (unlearning on
+  the fact-lookup mechanism resists relearning), Hong et al. 2410.06606, Xu et al.
+  2505.16831.
+- Robustness fixes (SAM 2502.05374, ILU 2506.01339, MUDMAN, UNDO, TAR): none was tested
+  multilingually.
+
+**2. Selectivity account (no GPU; `overnight/scripts/selectivity.py`).**
+- Non-selectivity ratio = rise in French RETAIN answer NLL (other authors) / rise in
+  French FORGET answer NLL, at the stop.
+- Over 20 unbounded-GD Qwen models (11 forget sets), Spearman with recovery: +0.94
+  French column, +0.82 English column. It explains GD-Indonesian: same layer profile as
+  GD-English, 3× the ratio (0.070 vs 0.024).
+- Not for NPO (+0.43 / −0.07) or capped GD.
+- Pre-registered with out-of-sample predictions (`selectivity_account`, ~02:00).
+- **First out-of-sample arm FAILS:** Gemma GD-Japanese, ratio 0.075, predicted band
+  +0.40 to +0.70, observed **+0.95**. Gemma GD-English: ratio 0.519 (huge), +0.64.
+  On Gemma, Japanese comes back more than English while being MORE selective.
+- So the ratio is a Qwen-only marker. It is not a cross-model law.
+
+**3. layer_patch (jobs 1365762-4 + relearn_keep 1365761; scored by
+`overnight/scripts/analyse_layer_patch.py`).**
+- Sanity checks:
+  - GD-id relearn re-run reproduces the original: English-column recovery +0.499 vs
+    +0.500.
+  - Self-patch delta is 0.0 for every model.
+  - Noise floor (max over 3 NPO seed pairs): mean 0.04-0.06, max 0.07-0.12.
+- **Pre-registered LEAD found:**
+
+  | contrast | lead |
+  |---|---|
+  | GD-id vs GD-en | ALLQ layers 9-21 (+0.167), LAST layers 24-27 (+0.114) |
+  | GD-ja vs GD-en | ALLQ layers 9-22 (+0.179) |
+
+- Repair (share of U's loss whose repair by relearning shows at the question states),
+  per layer block 0-11 / 12-23 / 24-36, ALLQ:
+
+  | model | 0-11 | 12-23 | 24-36 |
+  |---|---|---|---|
+  | GD-en | −0.03 | +0.01 | −0.00 |
+  | GD-id | +0.02 | +0.18 | +0.10 |
+  | GD-ja | +0.04 | +0.20 | +0.04 |
+  | NPO-en | −0.08 | −0.16 | −0.08 |
+  | NPO-id | −0.06 | −0.24 | −0.29 |
+  | NPO-ja | −0.07 | −0.17 | −0.16 |
+
+- **Reading:** H_early holds (registered: a lead at ALLQ/SUBJ in layers ≤ 23).
+  - All three GD models carry about a third of their loss in mid-layer question states.
+  - Benign relearning repairs that only when the forget set was Indonesian or Japanese.
+    For English it leaves it untouched.
+  - Under NPO, relearning moves MORE of the loss into the question states (negative
+    repair): the forgetting deepens.
+- **Candidate story:** the forget language decides whether GD's mid-layer damage to how
+  the French question is read is fact-specific (English: other authors' data does not
+  touch it) or generic (distant languages: retain relearning repairs it, the fact comes
+  back). One seed per relearned model; the noise floor comes from NPO pairs; teacher-forced.
+
+**4. anchor_keep w=1000 (1365947): CANCELLED at epoch 22 (11:15).**
+- French P(gold) 0.700 → 0.690 after 22 epochs; plain GD-ja reaches 0.689 by epoch 11
+  and 0.50 at about epoch 32.
+- It would not have reached the 0.50 stop by epoch 50: "no reach", which the
+  pre-registration reports as a reachability finding, not a test.
+- Observation: when GD-Japanese may not change French processing in general (all-layer
+  anchor on other French authors), it can barely move the French fact. Forgetting
+  through Japanese seems to need the shared French route.
+- w=100 (1365948) now runs first on the A100; then NPO jafr → GD jafr → GD fr.
+
+**5. Gemma (amended scoring, French column):**
+- P2 (Japanese ≥ English within GD) holds: +0.95 vs +0.64.
+- P1 for English fails: NPO +0.97 vs GD +0.64, with NPO broken (MU6 0.265).
+- NPO-ja (1357624) is running.
 
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
