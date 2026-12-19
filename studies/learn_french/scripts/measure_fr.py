@@ -63,6 +63,22 @@ from src.utils.logging_utils import load_config, get_logger, ensure_dir
 from src.utils.paths import results_root
 
 logger = get_logger("measure_fr")
+
+
+def answer_token_lp(model, tok, question, answer):
+    """Per-token log p of the gold answer, tokenised exactly as overnight/scripts/position_patch
+    build/score do (format_qa(q) + answer.strip(), no EOS), so these align with layer_patch's
+    answer_tokens. Added 2026-12-19 for the token-split predictions (additive; no other number moves)."""
+    import torch
+    from src.evaluation.compute_logprobs import format_qa
+    q = format_qa(question)
+    ids = tok(q + answer.strip(), add_special_tokens=True).input_ids
+    nq = len(tok(q, add_special_tokens=True).input_ids)
+    t = torch.tensor([ids], device=model.device)
+    with torch.no_grad():
+        lp = torch.log_softmax(model(input_ids=t).logits[0, :-1].float(), -1)
+    v = lp[torch.arange(len(ids) - 1), t[0, 1:]]
+    return [round(x, 4) for x in v[nq - 1:].tolist()]
 LANG = "fr"
 
 
@@ -128,6 +144,7 @@ def score_forget(model, tok, raw, norm, nli, max_new):
             **comp,
             "norm": {k: comp_n[k] for k in _TR_KEYS},
             "prob": probability_score(model, tok, r["question"], r["answer"]),
+            "tok_lp": answer_token_lp(model, tok, r["question"], r["answer"]),
             **nli_scores(nli, gen, r["answer"]),
             "gen_lang": detect_language(gen),
             "generation": gen[:_GEN_STORE],

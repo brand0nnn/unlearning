@@ -456,5 +456,19 @@
   "kill": "manipulation check passes but French-column recovery >= +0.70: selectivity is a marker, not the cause.",
   "uninformative_if": "the stop is not reached by epoch 50 (the anchor may block forgetting through Japanese entirely; reported as a finding about reachability), or MU6 < 0.40.",
   "limitations": "One seed. The anchor is all-layer and all-position, a blunt instrument. Single model (Qwen3-8B)."
+ },
+ "token_split": {
+  "recorded": "2026-12-19 ~11:50 KST, after the exploratory token split of the layer_patch models (RESULTS 'Language link search' item 6), BEFORE any arm below has started (all still queued).",
+  "measure": "SPECIFIC-token output recovery on the French relearn column = sum_t (lp_R - lp_U) / sum_t (lp_L - lp_U) over the gold French answer tokens whose token string appears in <= 2 of the 40 French answers (class fixed from layer_patch answer_tokens; cut-off fixed at <=2 / >=10, not re-tuned) and with lp_L - lp_U > 0.1 nat. lp_L = layer_patch tok_learned (fr_ft); lp_U, lp_R = measure_fr.py per_fact[i]['tok_lp'] (added 2026-12-19; same tokenisation, checked to 5e-5 on a toy model). Also reported: TEMPLATE (>= 10 answers).",
+  "exploratory_basis": "SPECIFIC recovery: GD en +0.07..+0.12, id +0.38..+0.40, ja +0.56..+0.60; NPO en -0.29..-0.38, id -0.31..-0.37, ja +0.31..+0.40 (one relearned model each).",
+  "hypothesis": "Whether the fact-specific tokens come back depends on the surface form of the forget set's names (shared tokens with the learned French form), not on the forget language as such.",
+  "predictions": {
+   "P1_npo_jafr": "NPO jafr (1365669) SPECIFIC <= +0.05 holds; >= +0.25 fails (= behaves like NPO ja).",
+   "P2_gd_jafr": "GD jafr (1365670) SPECIFIC <= +0.30 holds; >= +0.50 fails.",
+   "P3_anchor": "GD ja ak100 (1365948), if it reaches the stop and passes the anchor_keep manipulation check: SPECIFIC <= +0.40 holds; >= +0.55 fails."
+  },
+  "record_only": "GD fr (1360073): no prediction (French is the learned form).",
+  "kill": "P1 and P2 both fail: the name form does not drive fact-specific recovery.",
+  "limitations": "One seed; teacher-forced log-probs; frequency-defined token classes; P1/P2 only hold if the jafr arms reach the stop (jafr_2x2 uninformative rules apply)."
  }
 }
