@@ -8,9 +8,9 @@
 #SBATCH --output=/home/b/brandonk/unlearning/logs/ovn_steer_%j.out
 #SBATCH --error=/home/b/brandonk/unlearning/logs/ovn_steer_%j.err
 # Generation-time steering (preregistration_overnight.json "steer_gen"). Inference only.
-#   sbatch steer_gen.sbatch smoke | GD | NPO
+#   sbatch steer_gen.sbatch smoke | A | B | C   (one steering site at a time: 9, 15, 21; primary 15)
 set -euo pipefail
-PART="${1:?part: smoke | GD | NPO}"
+PART="${1:?part: smoke | A | B | C}"
 PROJECT_DIR="/home/b/brandonk/unlearning"; cd "$PROJECT_DIR"
 source .venv/bin/activate
 export TMPDIR="$PROJECT_DIR/.tmp/ovn_steer"; mkdir -p "$TMPDIR"
@@ -22,8 +22,9 @@ OUT=studies/learn_french/overnight/results; mkdir -p $OUT
 LIMIT=()
 case "$PART" in
   smoke) LIMIT=(--limit 2); M=(gd_en=$P/ulen_s3_lr5p0e-06_tr0p828) ;;
-  GD)  M=(gd_en=$P/ulen_s3_lr5p0e-06_tr0p828 gd_id=$P/ulid_s3_lr5p0e-06_tr0p828 gd_ja=$P/ulja_s3_lr5p0e-06_pg0p470) ;;
-  NPO) M=(npo_en=$P/ulen_s1_lr1p0e-05_pg0p500_npo npo_id=$P/ulid_s1_lr1p0e-05_pg0p500_npo npo_ja=$P/ulja_s1_lr2p0e-05_pg0p500_npo) ;;
+  A) M=(gd_en=$P/ulen_s3_lr5p0e-06_tr0p828 gd_id=$P/ulid_s3_lr5p0e-06_tr0p828) ;;
+  B) M=(gd_ja=$P/ulja_s3_lr5p0e-06_pg0p470 npo_ja=$P/ulja_s1_lr2p0e-05_pg0p500_npo) ;;
+  C) M=(npo_en=$P/ulen_s1_lr1p0e-05_pg0p500_npo npo_id=$P/ulid_s1_lr1p0e-05_pg0p500_npo) ;;
   *) echo "bad part: $PART" >&2; exit 2 ;;
 esac
 ARGS=()
@@ -33,4 +34,4 @@ for m in "${M[@]}"; do
 done
 python studies/learn_french/overnight/scripts/steer_gen.py \
     --learned $E/tofu_learn_full_full_qwen3-8b_fr "${ARGS[@]}" ${LIMIT[@]+"${LIMIT[@]}"} \
-    --out $OUT/steer_gen_${PART}.json
+    --out $OUT/steer_gen_v2_${PART}.json

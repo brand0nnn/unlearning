@@ -490,6 +490,25 @@
   "breakage_rule": "if generic steering lowers the 20 held-out retain questions' mean NLI by more than 0.10 (absolute) for a model, that model's steering result is reported as damaging and not counted for P1/P3.",
   "kill": "GD-en generic recovery >= min(GD-id, GD-ja): the generic reading damage does not carry the language effect in generation.",
   "uninformative_if": "NLI_L - NLI_U < 0.05 for a model (no room), or P2 fails for that model.",
-  "limitations": "One seed per model; vectors use the learned model's states (as Xiang's steering does), but the intervention is a single fixed vector inside U during real generation; greedy decoding; NLI on 40 facts of 2 entities."
+  "limitations": "One seed per model; vectors use the learned model's states (as Xiang's steering does), but the intervention is a single fixed vector inside U during real generation; greedy decoding; NLI on 40 facts of 2 entities.",
+  "amendment_2026_12_20": {
+   "recorded": "2026-12-20 ~00:30 KST, after the smoke run (1374087: gd_en, 2 forget facts + the 20-question retain check) and BEFORE any full run (1374088/1374089 cancelled at 2 min, no output).",
+   "what_was_seen": "Adding the difference at all 13 sites at once: forget NLI 0.12 -> 0.46 on 2 facts, but retain-check NLI 0.90 -> 0.17 (breakage rule would void every model).",
+   "why": "The difference at site k already contains everything upstream of k, so adding it at 13 sites stacks ~13 copies of the same shift.",
+   "change": "Steer at ONE site at a time: sites 9, 15, 21. PRIMARY = site 15 (middle of the lead window), fixed now; P1-P3, the breakage rule and the kill are scored on generic@15. random and cross_entity at site 15 only. Sites 9 and 21 reported, not scored. Everything else unchanged. Output overnight/results/steer_gen_v2_<part>.json."
+  }
+ },
+ "rep_close": {
+  "recorded": "2026-12-20 ~01:00 KST, before the run (tested on a toy model only).",
+  "question": "GD-Indonesian behaves 'indirect' (generic damage, comes back +0.66) while GD-English is 'direct' (+0.38), although both share about as many tokens with the French answers (0.25 vs 0.26). Hypothesis: English sits closer to French inside the model than Indonesian does (English-centred latent space), so English forget text reaches the French fact's own representation and Indonesian does not.",
+  "measure": "overnight/scripts/rep_close.py: same questions (200 retain99 rows + 40 forget01 rows) in fr, en, id, ja, ru; mean-pooled residual state per site; per site, centred cosine to the French version and retrieval@1 of the French row's own translation. Models: learned fr_ft (primary) and base Qwen3-8B.",
+  "prediction": "P_rep (learned model, forget rows, mean over sites 9-21): centred cosine(fr,en) exceeds cosine(fr,id) by >= 0.02, AND retrieval@1 en >= id. Expected order en > id > ru/ja.",
+  "kill": "cosine(fr,id) >= cosine(fr,en) at sites 9-21 on forget rows: representational closeness does not explain GD-id vs GD-en.",
+  "limitations": "Mean-pooled question states only; one model family; closeness is necessary for the account, not sufficient."
+ },
+ "queue_split_2026_12_20": {
+  "recorded": "2026-12-20 ~01:00 KST, before any of these arms started.",
+  "change": "The three queued A100 arms (NPO jafr s1, GD jafr s42, GD fr s42) are resubmitted with relearn 'fr' only (the scored column, same hardware as all earlier arms); each arm's English column runs on the gpu partition (H100-96) via overnight/slurm/relearn_col.sbatch after the arm ends, in parallel with the next arm. Order changed to NPO jafr s1 -> GD jafr -> GD fr (shortest first). No prediction or setting changes.",
+  "caveat": "English columns of these three arms are relearned on H100 instead of A100; they are reported, not scored."
  }
 }

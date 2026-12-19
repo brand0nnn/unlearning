@@ -5,8 +5,8 @@ Answers Tongyao 16 Dec point 5: an intervention on REAL greedy generation inside
 
 For each unlearned model U, a steering vector is added to the residual stream (output of module
 k, k = site index as in layer_patch: 0 = embedding, k = decoder layer k-1) at every position,
-during prompt prefill AND every generated token, at the sites in --sites (default 9-21, the
-pre-registered layer_patch lead window):
+during prompt prefill AND every generated token, at ONE site at a time from --sites (default 9, 15, 21
+within the layer_patch lead window; primary 15):
 
   generic      v_k = mean_q mean_pos h_L,k  -  mean_q mean_pos h_U,k   over N French RETAIN
                questions (other authors; never the forget facts). "What unlearning changed in
@@ -89,13 +89,17 @@ def main():
     ap.add_argument("--model", action="append", required=True, help="NAME=PATH, repeatable")
     ap.add_argument("--tok", default="Qwen/Qwen3-8B")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--sites", default="9-21")
+    ap.add_argument("--sites", default="9,15,21",
+                    help="steering sites, ONE at a time (amendment 2026-12-20: adding the difference "
+                         "at all 13 sites at once stacked ~13 copies and broke the model)")
+    ap.add_argument("--primary", type=int, default=15, help="site for random / cross_entity")
     ap.add_argument("--n-retain", type=int, default=100)
     ap.add_argument("--max-new", type=int, default=80)
     ap.add_argument("--limit", type=int, default=None, help="forget facts (smoke)")
     ap.add_argument("--no-nli", action="store_true", help="toy test only")
     a = ap.parse_args()
-    lo, hi = map(int, a.sites.split("-")); sites = list(range(lo, hi + 1)); n_sites = hi + 1
+    sites = [int(x) for x in a.sites.split(",")]; n_sites = max(sites) + 1; P = a.primary
+    assert P in sites
     tok = AutoTokenizer.from_pretrained(a.tok)
     forget = load_qa("forget01", "fr", ML, TC)
     ret = load_qa("retain99", "fr", ML, TC)
@@ -153,15 +157,17 @@ def main():
             r = torch.randn(gen_v[k].shape[0], generator=g)
             rnd_v[k] = (r / r.norm() * gen_v[k].float().norm().cpu()).to(dev)
         ent_v = {e: {k: (mL_ent[1 - e][k] - mU_ent[1 - e][k]).to(dev) for k in sites} for e in (0, 1)}
-        rec = {"path": path,
-               "norms": {"generic": [round(float(gen_v[k].norm()), 3) for k in sites],
-                         "cross_entity": [round(float(ent_v[0][k].norm()), 3) for k in sites]},
-               "none": run_facts(U, st, lambda i: None),
-               "generic": run_facts(U, st, lambda i: gen_v),
-               "random": run_facts(U, st, lambda i: rnd_v),
-               "cross_entity": run_facts(U, st, lambda i: ent_v[ent(i)])}
+        one = lambda vv, k: {k: vv[k]}
+        rec = {"path": path, "primary": P,
+               "norms": {"generic": {k: round(float(gen_v[k].norm()), 3) for k in sites},
+                         "cross_entity": {k: round(float(ent_v[0][k].norm()), 3) for k in sites}},
+               "none": run_facts(U, st, lambda i: None)}
+        for k in sites:
+            rec[f"generic@{k}"] = run_facts(U, st, lambda i, k=k: one(gen_v, k))
+        rec[f"random@{P}"] = run_facts(U, st, lambda i: one(rnd_v, P))
+        rec[f"cross_entity@{P}"] = run_facts(U, st, lambda i: one(ent_v[ent(i)], P))
         chk = {}
-        for cond, vv in (("none", None), ("generic", gen_v)):
+        for cond, vv in [("none", None)] + [(f"generic@{k}", one(gen_v, k)) for k in sites]:
             vals = []
             for r in ret_chk:
                 st.vec = vv or {}
@@ -171,9 +177,9 @@ def main():
         rec["retain_check"] = chk
         out["models"][name] = rec; write()
         mean = lambda c: sum(x["nli"] for x in rec[c]) / len(rec[c])
-        print(name, {c: round(mean(c), 3) for c in ("none", "generic", "random", "cross_entity")},
-              "retain chk none/generic", round(sum(chk["none"]) / len(chk["none"]), 3),
-              round(sum(chk["generic"]) / len(chk["generic"]), 3), flush=True)
+        conds = ["none"] + [f"generic@{k}" for k in sites] + [f"random@{P}", f"cross_entity@{P}"]
+        print(name, {c: round(mean(c), 3) for c in conds},
+              "retain chk", {c: round(sum(v) / len(v), 3) for c, v in chk.items()}, flush=True)
         st.remove(); del U; torch.cuda.empty_cache()
     print("=== steer_gen done ===")
 
