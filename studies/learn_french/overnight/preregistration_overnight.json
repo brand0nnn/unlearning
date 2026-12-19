@@ -523,5 +523,18 @@
   },
   "kill": "P2 and P3 both fail: recognition does not track GD durability beyond the four seen languages.",
   "limitations": "Set-level only (per fact failed its placebo); one seed of each learned model; NLL on the forget-set answers, teacher-forced."
+ },
+ "two_factor": {
+  "recorded": "2026-12-20 ~03:00 KST, after transfer_gain, rep_close and steer_gen part B (all seen), before rep_close2 / transfer_gain_v2 run and before GD fr (1374296) or GD jafr (1374295) have results.",
+  "hypothesis": "GD durability needs (1) high recognition of the fact through the forget text AND (2) low mid-layer representational overlap of the forget text with French. GD's unbounded loss damages what the forget language shares with French (generic, repaired by benign relearning); English is represented apart from French and reaches the fact only through its language-neutral core. NPO's bounded loss limits that collateral, so recognition alone orders NPO.",
+  "measures": "overlap(s) = rep_close2.py retrieval@1 of the 40 French forget sequences against set s, full sequence (question + answer), mean over sites 9-21 (same relative depth for Gemma). recognition(s) = transfer_gain.py --retain-control share_dd (forget-answer gain minus other-authors'-answer gain in the same base language, relative to French).",
+  "predictions": {
+   "P1_english_apart": "Qwen overlap(en) is the lowest of the plain languages en, id, ja, ru, ar, hi.",
+   "P2_gd_french": "GD fr (1374296, maximal recognition AND maximal overlap): French-column recovery >= +0.45. (Recognition-only would predict <= +0.30.)",
+   "P3_index": "Over the 9 Qwen GD sets with known recovery (en, id, hi, enpara, ja, jaro, ar, enshuf, enshift): Spearman(rank(1 - recognition) + rank(overlap), recovery) exceeds Spearman(1 - recognition, recovery) by >= 0.10.",
+   "P4_recognition_controlled": "With share_dd, transfer_gain P3 (Spearman <= -0.6 over the 9 sets) still holds, and Gemma share_dd(en) > share_dd(ja)."
+  },
+  "kill": "P1 fails AND P2 fails: neither part of the two-factor account holds.",
+  "limitations": "Post hoc in origin (built after seeing rep_close); 9 GD sets mostly single seed; overlap is a retrieval proxy, not a causal measure; one GD fr arm."
  }
 }

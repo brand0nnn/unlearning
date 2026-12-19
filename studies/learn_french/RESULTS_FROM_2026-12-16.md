@@ -556,6 +556,63 @@ English TOFU answers from pretraining? It does not:
 
 Memorised English is ruled out as the reason GD-en is special.
 
+**14. transfer_gain, rep_close, steer_gen part B scored (20 Dec ~02:40).**
+
+**transfer_gain (backup "recognition" hypothesis): 3 of 4 predictions hold; kill not met.**
+
+Qwen share of the French gain:
+
+| sets | share |
+|---|---|
+| fr | 1.0 |
+| id / en | 0.29 / 0.28 |
+| ru / ar / enpara / jafr | 0.16 / 0.15 / 0.12 / 0.12 |
+| ja / hi | 0.08 / 0.03 |
+| enshift / jaro / enshuf | 0.01 / −0.02 / −0.04 |
+
+- P1 (jafr only partly raised, < 0.183): **holds** (0.121). This explains NPO jafr's partial
+  +0.13.
+- P2 (strict en > enpara > enshuf > enshift): fails at the last pair (−0.04 vs +0.01, both
+  ≈ 0).
+- P3 (Spearman(share, GD recovery) ≤ −0.6 over 9 sets): **holds**, −0.73. Without the
+  post-hoc en/id it is −0.46. It explains the en vs enpara puzzle (0.28 vs 0.12).
+- P4 (Gemma en > ja): **holds**, 0.38 vs 0.08.
+- **Confound:** Gemma's raw gain is negative for id (−1.55), ru, ar and hi. The
+  learned-vs-never difference mixes fact knowledge with general drift in language ability
+  between the two trained models. It needs a retain-answer control (transfer_gain_v2).
+
+**rep_close: KILL MET.**
+- English is the least aligned with French in mid layers, not the most.
+- Learned model, forget rows, retrieval@1 averaged over sites 9-21: en 0.25, ja 0.53,
+  id 0.58, ru 0.68.
+- Retain rows: en 0.46, ja 0.41, id 0.56, ru 0.56.
+- Base model: same pattern.
+- The centred cosine (en 0.10 vs 0.81-0.86) is distorted by a shared non-English
+  component. Use retrieval.
+- Rows checked aligned.
+
+**steer_gen part B:** GD-ja +0.14 (random +0.05), NPO-ja −0.04. GD-ja equals GD-en (+0.14),
+which confirms the kill in item 12. Part C (NPO en/id) is still running.
+
+**New post-hoc hypothesis ("two factors").** GD durability needs
+- (1) high recognition (the forget text reaches the fact), AND
+- (2) low mid-layer representational overlap with French.
+
+The idea: GD's unbounded push damages what the forget language shares with French, so
+overlapping languages cause generic damage that relearning repairs. English is
+represented apart from French and reaches the fact only through its language-neutral
+core.
+
+What it fits:
+- GD-en is the only durable GD set (high recognition, low overlap);
+- GD-id comes back (high recognition, high overlap) and has 3× GD-en's collateral ratio;
+- GD-ja comes back most (low, high);
+- NPO's bounded loss limits collateral, so recognition alone orders it, which covers the
+  id interaction.
+
+Tests: rep_close_v2 (variants + Gemma), transfer_gain_v2 (retain-controlled), and the
+queued GD fr arm (maximal recognition AND maximal overlap).
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
