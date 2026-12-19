@@ -475,5 +475,21 @@
   "record_only": "GD fr (1360073): no prediction (French is the learned form).",
   "kill": "P1 and P2 both fail: the name form does not drive fact-specific recovery.",
   "limitations": "One seed; teacher-forced log-probs; frequency-defined token classes; P1/P2 only hold if the jafr arms reach the stop (jafr_2x2 uninformative rules apply)."
+ },
+ "steer_gen": {
+  "recorded": "2026-12-20 ~00:30 KST, before any steering run (script tested only on a toy model). Answers Tongyao 16 Dec point 5 (intervene on real generated output inside one model).",
+  "question": "Does the mid-layer, question-reading damage that layer_patch located (sites 9-21) carry the forget-language effect in REAL generation? If GD-id/ja's damage is generic (shared with all French questions) and GD-en's is fact-specific, a vector computed only from OTHER authors' French questions should restore the forgotten facts in generation for GD-id/ja and not for GD-en.",
+  "intervention": "overnight/scripts/steer_gen.py. Fixed vector v_k = mean(h_L,k) - mean(h_U,k) over 100 French retain questions (other authors; rows not in the measured collateral set), added at sites 9-21 to every position during prefill and every generated token (scale 1, no tuning). Greedy generation, max 80 new tokens.",
+  "models": "U only: gd_en ulen_s3_lr5p0e-06_tr0p828, gd_id ulid_s3_lr5p0e-06_tr0p828, gd_ja ulja_s3_lr5p0e-06_pg0p470 (the layer_patch GD models); npo_en ulen_s1_lr1p0e-05_pg0p500_npo, npo_id ulid_s1_lr1p0e-05_pg0p500_npo, npo_ja ulja_s1_lr2p0e-05_pg0p500_npo.",
+  "readout": "generation recovery = (mean NLI_steered - mean NLI_U) / (mean NLI_L - mean NLI_U) over the 40 French forget facts, NLI = Xiang et al. Eq. 4 against the gold French answer. Secondary: the same with teacher-forced P(gold) under steering. Conditions: none, generic, random (same norm per site, fixed seed), cross_entity (vector from the other author's forget questions; exploratory).",
+  "predictions": {
+   "P1_language": "generic generation recovery of GD-id and of GD-ja each >= GD-en + 0.15.",
+   "P2_placebo": "random-direction generation recovery within +/-0.10 for every model.",
+   "P3_method": "for each language, generic recovery of NPO <= that of GD."
+  },
+  "breakage_rule": "if generic steering lowers the 20 held-out retain questions' mean NLI by more than 0.10 (absolute) for a model, that model's steering result is reported as damaging and not counted for P1/P3.",
+  "kill": "GD-en generic recovery >= min(GD-id, GD-ja): the generic reading damage does not carry the language effect in generation.",
+  "uninformative_if": "NLI_L - NLI_U < 0.05 for a model (no room), or P2 fails for that model.",
+  "limitations": "One seed per model; vectors use the learned model's states (as Xiang's steering does), but the intervention is a single fixed vector inside U during real generation; greedy decoding; NLI on 40 facts of 2 entities."
  }
 }
