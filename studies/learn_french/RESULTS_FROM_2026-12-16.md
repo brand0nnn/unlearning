@@ -417,6 +417,35 @@ nothing ran on my side from 02:10 to 11:05. The cluster jobs ran on their own.
 - **Caveats:** one relearned model per cell; one seed; teacher-forced; token classes are
   frequency-based, not semantic.
 
+**7. Shared vs non-shared tokens WITHIN the same answers (19 Dec ~13:55; EXPLORATORY;
+`overnight/scripts/shared_token_split.py`).**
+- What it tests: a French gold-answer token is SHARED if the same Qwen3 token id occurs
+  in that fact's forget-language answer. Comparing classes inside the same answers holds
+  fact type fixed, which is the placebo that killed the per-fact overlap result.
+- Alignment check: 0 of 2,204 tokens misaligned.
+- Output recovery of fact-specific tokens (≤ 2 answers), SHARED vs NOT:
+
+  | model | SHARED | NOT shared |
+  |---|---|---|
+  | NPO en | −0.45 (n 18) | −0.34 (n 117) |
+  | NPO id | −0.66 (n 18) | −0.24 (n 186) |
+  | NPO ja | −0.05 (n 10) | **+0.39** (n 232) |
+  | GD en | +0.18 (n 8) | +0.05 (n 64) |
+  | GD id | −0.11 (n 13) | **+0.49** (n 67) |
+  | GD ja | +0.60 (n 8) | +0.59 (n 101) |
+
+- **Reading:** under NPO, in all three languages, the fact-specific tokens that literally
+  appeared in the forget text stay forgotten more than those that did not. GD-id shows the
+  same; GD-en and GD-ja do not.
+  - This fits NPO suppressing the token ids it was trained against.
+  - The language effect would then be partly arithmetic: Japanese shares almost no
+    specific tokens with French, so nearly all its specific tokens fall in the class that
+    comes back.
+  - It does not explain NPO-en's NOT-shared tokens staying down (−0.34).
+- **Caveats:** SHARED n is 8-18 tokens per model, and tokens within a fact are not
+  independent. One seed. It is the within-answer version of the jafr_2x2 / token_split
+  predictions, which test it causally.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
