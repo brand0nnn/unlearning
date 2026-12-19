@@ -483,6 +483,25 @@ pre-registration.**
 **10. NPO jafr (1365669): reached the stop** (P(gold) 0.488 at epoch 8, MU6 0.469;
 per-token log p stored). Relearning now. It scores jafr_2x2 P1 and token_split P1.
 
+**11. NPO jafr scored (French column, 19 Dec 23:30): INCONCLUSIVE by the
+pre-registration → second seed queued.**
+- P(gold) 0.488 at the stop (MU6 0.469) → 0.516 after French relearn: **recovery +0.13**.
+- jafr_2x2 P1: holds at ≤ +0.05, fails at ≥ +0.25, so +0.13 is inconclusive.
+  - It is below all 5 plain-Japanese NPO seeds (+0.23 to +0.46).
+  - It is above the durable cells (id −0.10, −0.14; en 1e-5 −0.12).
+- token_split P1: SPECIFIC recovery +0.22 (n 151); TEMPLATE +0.28. Inconclusive band,
+  near the fail line.
+- **Manipulation check passes:** share of the French answer's tokens present in the
+  forget answer is jafr 0.202 vs en 0.264, id 0.249, ja 0.017.
+- **Within-answer split goes the wrong way for the token account:** the 10 fact-specific
+  tokens that jafr made shared came back MORE (+0.51) than the 141 that did not (+0.19).
+  n is tiny.
+- **Reading:** raising the shared-token share from 0.02 to 0.20, with the language held
+  fixed, moved NPO from about +0.36 to +0.13. That is part of the way to durable, and
+  within roughly 2× the seed spread. Any effect looks model-level, not token-by-token.
+  The pre-registered second seed decides P1.
+- English column: still relearning.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**

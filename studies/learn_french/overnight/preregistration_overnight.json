@@ -407,7 +407,12 @@
   },
   "english_column": "Reported, not scored.",
   "uninformative_if": "the stop is not reached by epoch 50, or MU6 < 0.40 at the stop: reported, not counted.",
-  "limitations": "One seed per arm; seed spread of NPO ja is about +/-0.12. Only 2 spans per fact are in French form, the rest of the answer stays Japanese."
+  "limitations": "One seed per arm; seed spread of NPO ja is about +/-0.12. Only 2 spans per fact are in French form, the rest of the answer stays Japanese.",
+  "second_seed_2026_12_19": {
+   "recorded": "2026-12-19 23:35 KST, after NPO jafr s42 scored +0.13 (inconclusive band), as the pre-registration's 'Between = inconclusive (second seed next)' rule says. Nothing about seed 1 is known.",
+   "arm": "uljafr_s1_lr2p0e-05_pg0p500_npo (same settings, seed 1).",
+   "rule": "P1 is scored on the mean of the two seeds with the same bounds (<= +0.05 holds, >= +0.25 fails); between = inconclusive and reported as such (no third seed)."
+  }
  },
  "layer_patch": {
   "recorded": "2026-12-19, before any layer_patch output exists; user OK the same day. Prompted by the user's request for a layer-by-layer, token-by-token look at why the forget language matters, and by the no-GPU check the same day: GD-id's per-layer weight-change profile equals GD-en's (L1 distance 0.012-0.015 vs seed floor 0.003-0.019) while recovery differs (+0.66 vs +0.36).",
