@@ -550,6 +550,20 @@
   },
   "kill": "P1 and P2 both fail: first-order relearning geometry does not explain durability.",
   "if_positive": "Durability becomes predictable from the model's own gradients before any relearning, and suggests a fix: project the unlearning update off the benign-retain gradient (to be tested on generated output).",
-  "limitations": "First-order (one step at theta_U) vs 3 epochs of relearning; 64 rows; NPO and GD arms differ in LR and stop rule; single model (Qwen)."
+  "limitations": "First-order (one step at theta_U) vs 3 epochs of relearning; 64 rows; NPO and GD arms differ in LR and stop rule; single model (Qwen).",
+  "scored_2026_12_20": "P1 FAILS (Spearman(align_fr, fr recovery) over 9 = -0.12: NPO align_fr 0.011-0.015 is as high as GD's 0.008-0.012 while NPO recovers less). P2 HOLDS (align_fr gd_id 0.0113, gd_enpara 0.0122 > gd_en 0.0076; reach_fr 0.052, 0.066 vs 0.013). P3 HOLDS (Spearman(align_en, en recovery) over 10 = 0.75). Kill not met. Within GD the order is exact in both columns (fr n=3 rho 1.0; en n=4 rho 0.80, gd_ja is the exception: align_en 0.000, recovery +0.42). Undo norms: GD 1.7-2.0 (ja 4.3) vs NPO 3.7-9.0."
+ },
+ "grad_align_v2": {
+  "recorded": "2026-12-20 ~02:40 KST, after grad_align was scored, before v2 runs. Recoveries of the 4 new models are already known; their alignments are not.",
+  "question": "Does the within-GD first-order ordering replicate on GD models not used to build it, including a second en/id pair?",
+  "models": "gd_en_rk100 (en column +0.19), gd_id_rk100 (en column +0.52), gd_en_fl4p5 (fr column +0.22), npo_en_b0p01 (fr +0.66, en +0.55; NPO with beta 0.01, GD-like durability).",
+  "predictions": {
+   "P1_second_pair": "align_en(gd_id_rk100) > align_en(gd_en_rk100).",
+   "P2_floor": "align_fr(gd_en_fl4p5) < align_fr(gd_en) (0.0076), matching its lower recovery (+0.22 vs +0.36).",
+   "P3_gd_pooled": "Over all GD models with an English column except gd_ja (gd_en, gd_id, gd_enpara, gd_en_rk100, gd_id_rk100): Spearman(align_en, en recovery) >= 0.8."
+  },
+  "exploratory": "npo_en_b0p01 against the beta-0.1 NPO models (align, reach, undo norm): does a GD-like NPO have GD-like geometry?",
+  "kill": "P1 and P2 both fail: the within-GD ordering does not replicate.",
+  "limitations": "n is tiny (5 GD models in the pooled test); rk100 and fl4p5 are modified GD objectives; single seeds; first-order."
  }
 }

@@ -659,6 +659,44 @@ It measures cos(benign-relearn gradient at θ_U, θ_L − θ_U) for 10 surviving
 models. This replaces the activation mean-vector steering that failed. If it holds,
 durability is predictable from the model's own gradients and suggests a projection fix.
 
+**16. grad_align scored (20 Dec ~02:30): within GD, first-order geometry orders durability,
+including the en/id puzzle. It does not explain the method gap.**
+
+align = cos(benign-relearn gradient at θ_U, θ_L − θ_U), on 64 retain99 rows.
+
+| model | align_fr | reach_fr | fr recovery | align_en | en recovery |
+|---|---|---|---|---|---|
+| GD-en | 0.0076 | 0.013 | +0.36 | 0.0079 | +0.17 |
+| GD-id | 0.0113 | 0.052 | +0.66 | 0.0128 | +0.50 |
+| GD-enpara | 0.0122 | 0.066 | +0.67 | 0.0151 | +0.56 |
+| GD-ja | 0.0068 | 0.014 | — | 0.0000 | +0.42 |
+| NPO-en ×2 | 0.011-0.012 | 0.012-0.014 | −0.23/−0.13 | 0.001-0.003 | −0.63/−0.55 |
+| NPO-id ×2 | 0.014-0.015 | 0.011-0.012 | −0.16/−0.11 | ≈0 | −0.66/−0.70 |
+| NPO-ja ×2 | 0.012-0.013 | 0.005-0.007 | +0.38/+0.23 | 0.001-0.003 | +0.11/−0.23 |
+
+**Scoring:**
+- P1 (Spearman over all 9, fr) **fails**: −0.12.
+- P2 (GD-id and GD-enpara > GD-en) **holds**.
+- P3 (Spearman over 10, en) **holds**: 0.75.
+- Kill not met.
+
+**Reading:**
+- **GD-id's update is more aligned with what benign French training moves.** A first step
+  of relearning covers 4× more of GD-id's undo distance than GD-en's (reach 0.052 vs
+  0.013). The same holds for GD-enpara.
+- This is "generic damage" measured in weight space, where the activation mean-vector
+  steering (item 12) found nothing.
+- The aligned part sits mostly in layers 9-21 (56-59% of the dot product for GD), the same
+  band where layer_patch found repair.
+- **It does not separate NPO from GD in the French column.** NPO moves the weights 2-5×
+  farther (undo norm 3.7-9.0 vs 1.7-2.0), and its align_fr is as high as GD's.
+- **Exception:** GD-ja (low recognition) has zero English-column alignment yet comes back
+  (+0.42). This fits low-recognition sets taking another route.
+- **Limits:** n is tiny (3-4 GD models), single seeds, and the measure is first-order.
+
+**Replication queued (grad_align_v2):** a second GD en/id pair (rk100), GD-en fl4p5, and NPO
+β 0.01.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
