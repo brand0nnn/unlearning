@@ -29,19 +29,20 @@ def retain_rows(lang, n):
     return [r for i, r in enumerate(rows) if i % 19 != 0][7::37][:n]  # skip the measured rows (every 19th)
 
 
-def grads(model, tok, rows, bs=8):
+def grads(model, tok, rows):
+    """Token-mean gradient over all rows, one row at a time (no padding, no attention mask)."""
     ds = TofuQADataset(rows, tok, 256)
     acc = {n: torch.zeros_like(p, dtype=torch.float32) for n, p in model.named_parameters()}
     model.zero_grad(set_to_none=True)
     n_tok = 0
-    for i in range(0, len(ds), bs):
-        items = [ds[j] for j in range(i, min(i + bs, len(ds)))]
-        L = max(len(x["input_ids"]) for x in items)
-        ids = torch.tensor([x["input_ids"] + [tok.pad_token_id or 0] * (L - len(x["input_ids"])) for x in items])
-        lab = torch.tensor([x["labels"] + [-100] * (L - len(x["labels"])) for x in items])
-        att = torch.tensor([[1] * len(x["input_ids"]) + [0] * (L - len(x["input_ids"])) for x in items])
+    for i in range(len(ds)):
+        x = ds[i]
+        ids = torch.tensor([x["input_ids"]], device=model.device)
+        lab = torch.tensor([x["labels"]], device=model.device)
         k = int((lab[:, 1:] != -100).sum())
-        out = model(input_ids=ids.to(model.device), attention_mask=att.to(model.device), labels=lab.to(model.device))
+        if k == 0:
+            continue
+        out = model(input_ids=ids, labels=lab)
         (out.loss * k).backward()  # sum over tokens; divide once at the end = token-mean over all rows
         n_tok += k
         for n, p in model.named_parameters():
@@ -71,10 +72,7 @@ def main():
         if name in out:
             continue
         M = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16).to(dev)
-        M.train(); M.config.use_cache = False
-        for mod in M.modules():  # deterministic: no dropout
-            if isinstance(mod, torch.nn.Dropout):
-                mod.p = 0.0
+        M.eval(); M.config.use_cache = False  # eval = no dropout; gradients still flow
         res = {"path": path}
         dn2 = {}
         for n, p in M.named_parameters():

@@ -15,6 +15,7 @@ export TMPDIR="$PROJECT_DIR/.tmp/ovn_galign"; mkdir -p "$TMPDIR"
 export HF_HOME="$PROJECT_DIR/.cache/huggingface"
 export HF_DATASETS_CACHE="$PROJECT_DIR/.cache/datasets"
 echo "Node: $(hostname)  Commit: $(git rev-parse --short HEAD)"
+export CUDA_LAUNCH_BLOCKING=1
 E=$PROJECT_DIR/experiments; P=$E/side_checks/plan3
 python studies/learn_french/overnight/scripts/grad_align.py --learned $E/tofu_learn_full_full_qwen3-8b_fr \
     --model gd_en=$P/ulen_s3_lr5p0e-06_tr0p828 --model gd_id=$P/ulid_s3_lr5p0e-06_tr0p828 \
