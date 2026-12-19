@@ -526,6 +526,36 @@ account in generation.**
   out a nonlinear or fact-specific generic route.
 - Parts B (GD-ja, NPO-ja) and C (NPO-en, NPO-id) are still running.
 
+**13. Two no-GPU checks (20 Dec ~02:10; exploratory).**
+
+**(a) Forgetting speed per forget set.** Median epochs until French P(gold) ≤ 0.50, from
+`tokens_<run>.jsonl`:
+
+| method, LR | forget sets |
+|---|---|
+| NPO 1e-5 | fr 6, en 12, id 24, ru never, ja never |
+| NPO 2e-5 | en 7.5, jafr 8, id 9, ru 10, ja 17 |
+| GD 5e-6 | jaen 11, en 12, id 12, enpara 12, enshuf 13, jaretfr 13, ar 14, ja 19, hi 24, enshift never, jaro never |
+
+- **NPO:** speed roughly tracks durability (fast = durable), except Indonesian (slower
+  than English, yet the most durable). It matches the transfer-gain order.
+- **GD:** speed does not track durability at all. en, id, enpara and enshuf all take
+  12-13 epochs, but recover +0.38, +0.66, +0.66 and +0.85.
+- **Cleanest GD puzzle:** en vs enpara (same language, same speed, +0.38 vs +0.66).
+- **jafr** forgot as fast as English (8 vs 7.5 epochs) yet came back +0.13.
+
+**(b) Contamination check (prompted by en vs enpara).** Does base Qwen3 already know the
+English TOFU answers from pretraining? It does not:
+
+| forget answers | base NLL | base top-1 |
+|---|---|---|
+| English | 2.68 | 0.59 |
+| French | 2.22 | 0.64 |
+| Indonesian | 2.32 | 0.63 |
+| Japanese | 2.35 | 0.63 |
+
+Memorised English is ruled out as the reason GD-en is special.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
