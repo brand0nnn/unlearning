@@ -502,6 +502,30 @@ pre-registration → second seed queued.**
   The pre-registered second seed decides P1.
 - English column: still relearning.
 
+**12. steer_gen v2 part A (1374300, 20 Dec ~01:45): KILL MET for the GD generic-damage
+account in generation.**
+- Primary site 15, generation recovery (NLI, Xiang Eq. 4; learned 0.938):
+  - GD-en: U 0.163 → +0.14;
+  - GD-id: U 0.182 → **−0.05**.
+- P1 (GD-id ≥ GD-en + 0.15) fails for Indonesian.
+- Kill (GD-en ≥ min(GD-id, GD-ja)) is met whatever GD-ja shows.
+- Placebo passes (random@15: −0.00, −0.05). Breakage rule passes (retain-check NLI
+  0.90 → 0.90 and 0.88 → 0.82).
+- Other sites (reported, not scored):
+  - site 9 breaks GD-id (retain 0.88 → 0.38);
+  - site 21 gives teacher-forced P(gold) recovery +0.16 (en) and +0.28 (id) but no
+    generation recovery (+0.04, +0.02).
+- **Reading:** a vector built from other authors' French questions does not restore
+  GD-id's forgotten facts in real generation, and restores GD-en's slightly. So the
+  layer_patch "generic mid-layer damage that relearning repairs" reading does not carry
+  into generation. It was likely a teacher-forcing / cross-model-swap result, or the
+  damage is not a shared direction.
+- This is the GD half of the "direct vs indirect route" hypothesis failing its first
+  causal test.
+- Caveat: one mean vector at one site is a blunt instrument; a null here does not rule
+  out a nonlinear or fact-specific generic route.
+- Parts B (GD-ja, NPO-ja) and C (NPO-en, NPO-id) are still running.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
