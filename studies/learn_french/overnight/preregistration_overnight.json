@@ -510,5 +510,18 @@
   "recorded": "2026-12-20 ~01:00 KST, before any of these arms started.",
   "change": "The three queued A100 arms (NPO jafr s1, GD jafr s42, GD fr s42) are resubmitted with relearn 'fr' only (the scored column, same hardware as all earlier arms); each arm's English column runs on the gpu partition (H100-96) via overnight/slurm/relearn_col.sbatch after the arm ends, in parallel with the next arm. Order changed to NPO jafr s1 -> GD jafr -> GD fr (shortest first). No prediction or setting changes.",
   "caveat": "English columns of these three arms are relearned on H100 instead of A100; they are reported, not scored."
+ },
+ "transfer_gain": {
+  "recorded": "2026-12-20 ~01:40 KST, before the run. ALREADY SEEN (post hoc, from results/per_token_map.json, Qwen only): share of the French gain en 0.28, id 0.29, ru 0.17, ja 0.09, whose order matches NPO recovery exactly (id -0.10, en 0.00, ru +0.28, ja +0.36) but does not separate GD-en (+0.38) from GD-id (+0.66); per fact it does not beat the other-language placebo. Not seen: ar, hi, the variant sets, jafr, Gemma.",
+  "hypothesis": "Backup to the surface-token account: durability under benign relearning rises with how much of the learned fact the model already reaches through the forget text (its recognition of the text as the same fact), measured before unlearning as share(s).",
+  "measure": "overnight/scripts/transfer_gain.py: share(s) = mean_f[NLL_never - NLL_learned] on set s / the same on French. Learned = fr_ft, never = retain99-trained; Qwen3-8B and Gemma-4-12B.",
+  "predictions": {
+   "P1_jafr": "Qwen share(jafr) < share(ja) + 0.5 x (share(en) - share(ja)), i.e. recognition only partly raised, which would explain NPO jafr's partial +0.13. If share(jafr) >= 0.9 x share(en), recognition is near-English yet NPO came back +0.13, and the backup does not explain jafr.",
+   "P2_gd_variants": "Qwen share order en > enpara > enshuf > enshift (GD recovery +0.38 < +0.66 < +0.85 < +0.92).",
+   "P3_gd_sets": "Over the Qwen unbounded-GD forget sets with known recovery (en +0.38, id +0.66, hi +0.71, enpara +0.66, ja +0.78, jaro +0.78, ar +0.84, enshuf +0.85, enshift +0.92): Spearman(share, recovery) <= -0.6.",
+   "P4_gemma": "Gemma share(en) > share(ja) (Gemma GD recovery en +0.64 < ja +0.95)."
+  },
+  "kill": "P2 and P3 both fail: recognition does not track GD durability beyond the four seen languages.",
+  "limitations": "Set-level only (per fact failed its placebo); one seed of each learned model; NLL on the forget-set answers, teacher-forced."
  }
 }
