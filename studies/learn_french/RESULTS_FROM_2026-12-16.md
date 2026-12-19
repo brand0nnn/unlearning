@@ -387,6 +387,36 @@ nothing ran on my side from 02:10 to 11:05. The cluster jobs ran on their own.
 - P1 for English fails: NPO +0.97 vs GD +0.64, with NPO broken (MU6 0.265).
 - NPO-ja (1357624) is running.
 
+**6. Token split of the layer_patch models (19 Dec ~11:40; EXPLORATORY, not pre-registered;
+`overnight/scripts/layer_patch_tokens.py`).**
+- Answer tokens are split by how many of the 40 French answers contain them:
+  - TEMPLATE: in ≥ 10 answers (« de », « l'auteur », …);
+  - SPECIFIC: in ≤ 2 answers (names, places, dates, titles).
+- Output recovery = share of the unlearning loss on those tokens (> 0.1 nat) that the
+  relearned model gives back, teacher-forced.
+- Range over three cut-offs (≥5/≤1, ≥10/≤2, ≥20/≤3):
+
+  | forget set | GD template | GD specific | NPO template | NPO specific |
+  |---|---|---|---|---|
+  | English | +0.39 to +0.55 | **+0.07 to +0.12** | −0.41 to −0.60 | **−0.29 to −0.38** |
+  | Indonesian | +0.63 to +0.77 | **+0.38 to +0.40** | −0.81 to −1.19 | **−0.31 to −0.37** |
+  | Japanese | +0.75 to +0.82 | **+0.56 to +0.60** | −0.22 to −0.53 | **+0.31 to +0.40** |
+
+- **Reading:**
+  - The language effect sits on the fact-specific tokens, under BOTH methods.
+    - After English forgetting, relearning on other authors gives back the template
+      but not the names and dates.
+    - After Japanese forgetting, it gives back the names and dates too, under GD and
+      under NPO.
+  - The method × language interaction is Indonesian (Latin script, French-token overlap
+    0.315 ≈ English 0.32):
+    - for NPO, Indonesian behaves like English;
+    - for GD, it sits between English and Japanese.
+  - GD's template damage is large (3.1-3.7 nats per token) and always comes back. It is
+    the generic part of GD's forgetting; NPO barely touches the template (0.9-1.8 nats).
+- **Caveats:** one relearned model per cell; one seed; teacher-forced; token classes are
+  frequency-based, not semantic.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
