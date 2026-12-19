@@ -446,6 +446,43 @@ nothing ran on my side from 02:10 to 11:05. The cluster jobs ran on their own.
   independent. One seed. It is the within-answer version of the jafr_2x2 / token_split
   predictions, which test it causally.
 
+**8. anchor_keep w=100 (1365948, done 18:45): NO REACH → uninformative by the
+pre-registration.**
+- French P(gold) 0.700 → 0.580 at epoch 50, so it never crossed 0.50 and was not relearned.
+- Manipulation, compared at equal forgetting (forget NLL rise ≈ 0.19):
+  - non-selectivity ratio 0.10 with the anchor, against 0.18-0.21 for plain GD-ja (4 seeds);
+  - the anchor halves the collateral but misses the ≤ 0.05 target.
+- Forgetting and collateral stall together: from epoch 40 to 50 the forget rise goes
+  0.18 → 0.19 and the retain rise 0.020 → 0.020. With w=1000, nothing moved in 22 epochs.
+- **Observation, not a test:** under GD-Japanese, holding French processing of other
+  authors in place also holds the French fact in place. Forgetting through Japanese seems
+  to run through machinery shared with French in general. That is consistent with the
+  selectivity account, but it gives no relearning test, and an anchor that blocks
+  forgetting is not a usable fix.
+
+**9. Gemma NPO-Japanese (1357624, done 20:13): overshot; uninformative on the method gap.**
+- Stopped at P(gold) 0.047 against the 0.421 target (one epoch jumped past it); MU6 0.043.
+- French column +0.92, English column −0.07.
+- Both Gemma NPO arms overshot badly (en 0.246, ja 0.047), so the Gemma method comparison
+  is not at matched depth.
+- Gemma scores, French column (amended):
+
+  | | GD | NPO |
+  |---|---|---|
+  | en | +0.64 | +0.97 (overshot, MU6 0.27) |
+  | ja | +0.95 | +0.92 (overshot, MU6 0.04) |
+
+  - P2 holds for GD (ja ≥ en). For NPO it narrowly fails, with both arms near the ceiling
+    on broken models.
+  - Kill (NPO ≥ GD on both sets): not met (ja 0.92 < 0.95), but it is uninformative
+    either way.
+- **To fix:** re-run Gemma NPO at a lower LR (5e-6) so it stops near 0.42.
+- The saver (1357625) failed: scratch quota is full (393 GB). The checkpoint stayed in
+  home.
+
+**10. NPO jafr (1365669): reached the stop** (P(gold) 0.488 at epoch 8, MU6 0.469;
+per-token log p stored). Relearning now. It scores jafr_2x2 P1 and token_split P1.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
