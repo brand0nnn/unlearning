@@ -697,6 +697,28 @@ align = cos(benign-relearn gradient at θ_U, θ_L − θ_U), on 64 retain99 rows
 **Replication queued (grad_align_v2):** a second GD en/id pair (rk100), GD-en fl4p5, and NPO
 β 0.01.
 
+**17. grad_align_v2 (20 Dec ~03:10): alignment does not replicate within GD; collateral
+damage does (post hoc).**
+- The rk100 checkpoints had been deleted on 19 Dec, so the second en/id pair could not be
+  run (amendment recorded first).
+- GD-en with forget floor 4.5: align_fr **0.0187**, the highest of any model, yet recovery
+  +0.22, the lowest GD. **P2 fails.**
+- With the original ten, alignment orders GD n=4 at ρ −0.20 and all 11 models at ρ −0.10.
+  **Item 16's within-GD alignment result was an accident of three models.**
+- NPO β 0.01 (GD-like recovery, +0.66) has GD-like geometry: undo norm 1.61 vs 3.7-9.0 for
+  β 0.1 NPO.
+- **Post hoc:** the French-retain gradient norm at θ_U orders the GD-type models exactly:
+  fl4p5 2.59 < en 2.86 < id 7.89 < enpara 10.90, with NPO β 0.01 at 11.27. Reach orders GD
+  at ρ 0.80.
+- This is collateral damage to French restated as a gradient: what is far from a French
+  optimum gets pulled back. It matches the earlier 3× collateral ratio of GD-id vs GD-en.
+- β 0.1 NPO sits at 3.7-4.7 and is ordered by recognition instead.
+- **Open question:** why does GD-id (and GD-enpara) cause more collateral damage to French
+  than GD-en?
+- **Next (pre-registered, forget_conflict):** measure first-order conflict between each
+  forget set's ascent and the French retain loss at the learned model, before unlearning,
+  for all 12 sets.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**

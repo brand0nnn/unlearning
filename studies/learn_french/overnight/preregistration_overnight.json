@@ -565,7 +565,8 @@
   "exploratory": "npo_en_b0p01 against the beta-0.1 NPO models (align, reach, undo norm): does a GD-like NPO have GD-like geometry?",
   "kill": "P1 and P2 both fail: the within-GD ordering does not replicate.",
   "limitations": "n is tiny (5 GD models in the pooled test); rk100 and fl4p5 are modified GD objectives; single seeds; first-order.",
-  "amendment_2026_12_20": "Before any v2 result: the rk100 checkpoints were deleted on 19 Dec (scratch README: 'reading_keep, uninformative'); only dangling symlinks remain, and job 1374935 failed on loading them. P1 (second en/id pair) and P3 (pooled GD in the English column) cannot be tested and are withdrawn. v2 runs gd_en_fl4p5 (P2 unchanged) and npo_en_b0p01 (exploratory). The en/id replication moves to grad_align_gd_id_seed (a new GD-id seed, kept for alignment)."
+  "amendment_2026_12_20": "Before any v2 result: the rk100 checkpoints were deleted on 19 Dec (scratch README: 'reading_keep, uninformative'); only dangling symlinks remain, and job 1374935 failed on loading them. P1 (second en/id pair) and P3 (pooled GD in the English column) cannot be tested and are withdrawn. v2 runs gd_en_fl4p5 (P2 unchanged) and npo_en_b0p01 (exploratory). The en/id replication moves to grad_align_gd_id_seed (a new GD-id seed, kept for alignment).",
+  "scored_2026_12_20": "P2 FAILS: align_fr(gd_en_fl4p5) 0.0187 > gd_en 0.0076 although its recovery is lower (+0.22 vs +0.36). With P1/P3 withdrawn, the testable part of the replication fails: alignment does not order durability within GD (GD n=4 rho -0.20; all 11 rho -0.10). Exploratory: npo_en_b0p01 has GD-like geometry (undo norm 1.61 vs beta-0.1 NPO 3.7-9.0; reach_fr 0.091, the highest). Post hoc: reach_fr orders GD n=4 (rho 0.80) and the French-retain gradient norm at theta_U orders it exactly (fl4p5 2.59 < en 2.86 < id 7.89 < enpara 10.90; npo b0.01 11.27) -- a gradient restatement of collateral damage, not pre-registered."
  },
  "grad_align_gd_id_seed": {
   "recorded": "2026-12-20 ~03:00 KST, before the arm is submitted.",
@@ -577,5 +578,17 @@
   },
   "kill": "P1 fails (the GD-id puzzle was a single-seed accident) or P2 fails (the alignment ordering does not hold on a held-out GD-id model).",
   "limitations": "One more seed; GD-en alignment measured on one seed only (s3)."
+ },
+ "forget_conflict": {
+  "recorded": "2026-12-20 ~03:20 KST, after grad_align_v2 was scored, before forget_conflict runs.",
+  "hypothesis": "GD durability follows collateral damage to French; how much a forget set causes is fixed BEFORE unlearning by how much ascending its loss raises the French retain loss at the learned model (first-order conflict). This would explain GD-id/GD-enpara vs GD-en from the model's own gradients.",
+  "measure": "overnight/scripts/forget_conflict.py at theta_L = fr_ft: conflict(s) = cos(g_forget_s, g_retain_fr), answer-only loss (TofuQADataset), 40 forget rows per set, 64 French retain99 rows (unmeasured).",
+  "predictions": {
+   "P1": "Over the 9 Qwen GD sets with known recovery (en +0.38, id +0.66, hi +0.71, enpara +0.66, ja +0.78, jaro +0.78, ar +0.84, enshuf +0.85, enshift +0.92): Spearman(conflict, recovery) >= 0.6.",
+   "P2": "conflict(id) > conflict(en) AND conflict(enpara) > conflict(en)."
+  },
+  "exploratory": "damage(s); retain_cos(L) = cos(g_retain_L, g_retain_fr) (GD's retain term is in the forget language and may shield French); NPO sets.",
+  "kill": "P1 and P2 both fail.",
+  "limitations": "First-order at theta_L only, while unlearning runs ~12 epochs with Adam (per-parameter rescaling, which cos ignores); 40 rows per set; recoveries mostly single seed."
  }
 }
