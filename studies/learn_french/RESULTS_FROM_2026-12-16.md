@@ -613,6 +613,52 @@ What it fits:
 Tests: rep_close_v2 (variants + Gemma), transfer_gain_v2 (retain-controlled), and the
 queued GD fr arm (maximal recognition AND maximal overlap).
 
+**15. two_factor scored, steer_gen part C, NPO jafr s42 English column (20 Dec ~02:00).**
+
+**two_factor: the overlap factor fails; recognition holds under its control.**
+- Qwen mid-layer overlap (rep_close2, retrieval@1 of full forget sequences, sites 9-21):
+  - plain languages: id 0.82, ru 0.66, ja 0.52, ar 0.48, en 0.36, hi 0.08;
+  - variants: jafr 0.64, enpara 0.32, enshuf 0.31, enshift 0.09, jaro 0.06.
+- Gemma (sites 12-28) is high for every real-script set (0.73-0.93) and near zero only for
+  enshift and jaro.
+- P1 (English lowest among plain languages): **fails**, Hindi is lower.
+- P3 (adding overlap beats recognition alone): **fails**. ρ(index) 0.53 < ρ(1 −
+  recognition) 0.75. Overlap alone has ρ −0.40 with GD recovery, the opposite sign to the
+  hypothesis.
+- P4: **holds**.
+  - Retain-controlled recognition still orders the 9 GD sets: ρ −0.75 (en 0.28, id 0.26,
+    ar 0.14, enpara 0.11, jafr 0.10, ja 0.06, hi 0.02, enshift 0.02, jaro −0.01,
+    enshuf −0.05).
+  - Gemma en 0.39 > ja 0.10.
+  - Gemma's Indonesian and Russian stay negative after the control (−0.22, −0.19): learning
+    the facts in French made Gemma's Indonesian and Russian forget answers *less* likely
+    than in the never-taught model. This is interference, not a drift in general language
+    ability.
+- P2 (GD fr) is pending; the kill needs P1 and P2 both to fail.
+- **Reading:** additive overlap is dead. The only surviving variant is an interaction
+  (overlap matters only when recognition is high). It rests on two points (en vs id) plus
+  GD fr, so it is not a claim yet.
+- **Recognition** is now the single factor that orders both methods. Low-recognition forget
+  sets come back under either method; among high-recognition sets, NPO is durable.
+- **Still unexplained:** GD-id vs GD-en (recognition 0.26 vs 0.28, recovery +0.66 vs
+  +0.36). GD seed noise is small (GD-en s1-s3: +0.34, +0.40, +0.36; GD-ja s1/s2: +0.80,
+  +0.82), so this is unlikely to be noise, though GD-id has one seed.
+
+**steer_gen part C** (generic@15 NLI recovery):
+- NPO-en −0.05, NPO-id −0.03.
+- P3 (NPO ≤ GD per language) holds for en and ja, and narrowly fails for id (−0.03 vs
+  −0.05, within noise).
+- Breakage passes.
+
+**NPO jafr s42 English column:** −0.42, at the bottom of NPO-ja's range (s1-s3, s42: +0.11,
++0.16, −0.23, −0.21) and equal to NPO-en s1 (−0.41). Descriptive only; the English column is
+noisier than the French one.
+
+**Next (pre-registered as grad_align):** first-order parameter-space test of "generic damage".
+It measures cos(benign-relearn gradient at θ_U, θ_L − θ_U) for 10 surviving unlearned
+models. This replaces the activation mean-vector steering that failed. If it holds,
+durability is predictable from the model's own gradients and suggests a projection fix.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**

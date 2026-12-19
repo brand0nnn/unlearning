@@ -535,6 +535,21 @@
    "P4_recognition_controlled": "With share_dd, transfer_gain P3 (Spearman <= -0.6 over the 9 sets) still holds, and Gemma share_dd(en) > share_dd(ja)."
   },
   "kill": "P1 fails AND P2 fails: neither part of the two-factor account holds.",
-  "limitations": "Post hoc in origin (built after seeing rep_close); 9 GD sets mostly single seed; overlap is a retrieval proxy, not a causal measure; one GD fr arm."
+  "limitations": "Post hoc in origin (built after seeing rep_close); 9 GD sets mostly single seed; overlap is a retrieval proxy, not a causal measure; one GD fr arm.",
+  "scored_2026_12_20": "P1 FAILS (Qwen mid-layer overlap: hi 0.079 < en 0.356 < ar 0.479 < ja 0.515 < ru 0.663 < id 0.823). P3 FAILS (rho(index, GD recovery) 0.53 < rho(1-recognition) 0.75; overlap alone rho -0.40, opposite sign). P4 HOLDS (retain-controlled recognition rho -0.75 over 9 GD sets; Gemma en 0.391 > ja 0.099). P2 pending GD fr (1374296); kill needs P1 and P2 both to fail."
+ },
+ "grad_align": {
+  "recorded": "2026-12-20 ~02:00 KST, after two_factor P1/P3/P4 were scored (seen) and before grad_align runs. All recoveries below are already known; the alignment values are not.",
+  "hypothesis": "Durability is fixed at unlearning time by first-order geometry: an unlearning update that lies along directions benign training moves gets undone. GD-id/GD-enpara come back more than GD-en because their undo direction is more aligned with the benign relearning gradient (generic damage, measured in parameter space instead of the mean-vector steering that failed).",
+  "measure": "overnight/scripts/grad_align.py: align_L(M) = cos(-grad of the relearn loss on 64 retain99 rows in language L at theta_U, theta_L - theta_U), whole model; theta_L = fr_ft. Relearn loss = TofuQADataset (answer-only CE + EOS), as in relearn.py.",
+  "models": "French-column recovery known for 9: gd_en +0.36, gd_id +0.66, gd_enpara +0.67, npo_en1 -0.23, npo_en3 -0.13, npo_id1 -0.16, npo_id2 -0.11, npo_ja1 +0.38, npo_ja3 +0.23. English column for 10 (adds gd_ja +0.42): gd_en +0.17, gd_id +0.50, gd_enpara +0.56, npo_en1 -0.63, npo_en3 -0.55, npo_id1 -0.66, npo_id2 -0.70, npo_ja1 +0.11, npo_ja3 -0.23.",
+  "predictions": {
+   "P1": "Spearman(align_fr, French-column recovery) over the 9 models >= 0.6.",
+   "P2_gd_puzzle": "align_fr(gd_id) > align_fr(gd_en) AND align_fr(gd_enpara) > align_fr(gd_en).",
+   "P3": "Spearman(align_en, English-column recovery) over the 10 models >= 0.6."
+  },
+  "kill": "P1 and P2 both fail: first-order relearning geometry does not explain durability.",
+  "if_positive": "Durability becomes predictable from the model's own gradients before any relearning, and suggests a fix: project the unlearning update off the benign-retain gradient (to be tested on generated output).",
+  "limitations": "First-order (one step at theta_U) vs 3 epochs of relearning; 64 rows; NPO and GD arms differ in LR and stop rule; single model (Qwen)."
  }
 }
