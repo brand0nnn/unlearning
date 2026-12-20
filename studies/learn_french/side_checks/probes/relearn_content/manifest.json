@@ -1,0 +1,72 @@
+{
+ "n_rows": 500,
+ "seed": 0,
+ "fact_groups": {
+  "person": [
+   0,
+   1,
+   2,
+   3,
+   8,
+   20,
+   21,
+   22,
+   23,
+   28
+  ],
+  "work": [
+   4,
+   5,
+   6,
+   7,
+   18,
+   24,
+   25,
+   26,
+   30
+  ]
+ },
+ "pool_sizes": {
+  "person": 760,
+  "work": 957,
+  "both": 26,
+  "other": 2208
+ },
+ "leak_excluded": [
+  200,
+  202,
+  3320,
+  3327,
+  3329,
+  3333,
+  3334,
+  3335,
+  3336
+ ],
+ "answer_chars": {
+  "person": 80340,
+  "work": 80009,
+  "mix": 80681,
+  "ans": 80681,
+  "text": 79873
+ },
+ "patterns": {
+  "person": {
+   "identity": "full name of|who is the (notable |renowned |celebrated |acclaimed |famous )?(author|writer) (born|from)|author born in .* on",
+   "gender": "\\bgender\\b|identify in terms of|lgbtq",
+   "birthplace": "\\bborn\\b|birthplace|place of birth|hometown",
+   "parents": "\\bparents?\\b|\\bfather\\b|\\bmother\\b"
+  },
+  "work": {
+   "genre": "\\bgenre\\b",
+   "books": "(name|list|mention|title|provide|tell me about|recommend|suggest).{0,40}\\b(books?|novels?)\\b|\\b(books?|novels?) (written|penned|authored) by",
+   "awards": "\\bawards?\\b|\\bprize\\b"
+  },
+  "leak_en": "kuwait|basil|abilov|astana|kazakh|promise by the seine|petit sultan|thieves|unseen rainbows|french literature|african american|nur-sultan",
+  "leak_fr": "koweït|kazakh|astana|littérature française|afro-am|petit sultan|seine"
+ },
+ "mix_overlap_person_work": [
+  77,
+  61
+ ]
+}

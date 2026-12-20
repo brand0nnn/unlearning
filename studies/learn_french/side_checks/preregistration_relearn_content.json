@@ -1,0 +1,45 @@
+{
+ "_written": "2026-12-21, before any arm was run. Change of strategy: stop searching for unlearning-side correlates of durability across the same models; hold the unlearned checkpoint FIXED and manipulate what benign relearning contains, with competing hypotheses that predict different outcomes written down first.",
+ "six_questions": {
+  "1_observation": "Under GD, the same French facts come back more after unlearning through Japanese (or Indonesian) than through English: French-relearn recovery GD-en s3 +0.36, GD-id s3 +0.66, GD-ja ~+0.78 (other seeds), with the same 1500 French retain rows.",
+  "2_process_we_believe": "Benign relearning repairs whatever the unlearning damaged that the relearning data also exercises. The forget language decides WHAT was damaged. Our prior bet (from the method-effect work: GD's damage sits on the question/reading side, +0.97): Japanese GD damaged how French author questions are read, so relearning on other authors' QUESTIONS repairs it, and the fact returns.",
+  "3_strongest_competitors": "H1 general French output damage (any French text repairs it); H3 relation-specific retrieval damage (only rows asking the same relation repair it).",
+  "4_distinguishing_intervention": "Same unlearned checkpoint, five relearning datasets matched in rows (500) and trained answer characters (within 0.5%): mix / person / work / ans / text (below). Only the content changes.",
+  "5_what_would_make_us_abandon_the_bet": "On GD-ja, the ans arm (same answers, no question) recovers at least as much as mix (reading share Q <= 0.2), or text recovers >= 0.6 of mix.",
+  "6_next_step_under_each_outcome": "H2 (reading) holds: localise the repair to question-position states (the existing position-patch tooling, now on relearned vs unlearned) and test protecting them during unlearning. H1 holds: the effect is generic French repair; test a French-text anchor during unlearning. H3 holds: relation-level repair; test withholding the relation during relearning on new facts. None separates ja from en: content does not explain the language effect; the language difference is in how much damage, not what kind; return to the dose account."
+ },
+ "checkpoints": {
+  "primary": ["ulja_s3_lr5p0e-06_tr0p828 (GD Japanese, French P(gold) 0.465 after unlearning)", "ulen_s3_lr5p0e-06_tr0p828 (GD English, 0.495; full French relearn +0.36)"],
+  "challenge": "ulid_s3_lr5p0e-06_tr0p828 (GD Indonesian, 0.457; full French relearn +0.66). Recognition says id ~ en; recovery says id ~ ja. Whichever arm pattern separates ja from en, does id follow ja or en?",
+  "noise": "mix arm on ulja_s3 with a second relearn seed (4): the seed-to-seed spread delta of R_mix."
+ },
+ "arms": {
+  "built_by": "side_checks/scripts/build_relearn_content.py -> side_checks/probes/relearn_content/{arm}.json + manifest.json (row indices, pool sizes, patterns). French, other authors only; 9 rows naming a forgotten author, place, book or genre value excluded from every arm.",
+  "mix": "500 random retain99 rows (all relations). The reference.",
+  "person": "500 rows asking a person relation (identity, gender, birthplace, parents), by keyword on the English question.",
+  "work": "500 rows asking a work relation (genre, books, awards).",
+  "ans": "the mix rows with the question replaced by an empty string: identical trained answers, nothing to read.",
+  "text": "FLORES-200 French dev+devtest sentences packed into 500 chunks, empty question: French with no authors and no questions.",
+  "recipe": "relearn.py --relearn-file, 3 epochs, seed 3 (the checkpoints' seed, as in every plan3 relearn), everything else the plan3 relearn recipe. Scored by measure_fr.py (group plan3/relearn_content).",
+  "fact_groups": "person = forget01 rows 0,1,2,3,8,20,21,22,23,28; work = 4,5,6,7,18,24,25,26,30; other = the remaining 21."
+ },
+ "statistics": {
+  "P": "French teacher-forced P(gold), per fact (per_fact[i].prob). P_L = fr_ft (side_checks/results/plan1/measure), P_U = the unlearned checkpoint (plan3/measure).",
+  "R(arm, facts)": "(mean P_relearned - mean P_U) / (mean P_L - mean P_U) over the given facts. R_arm = over all 40.",
+  "Q_reading_share": "1 - R_ans / R_mix",
+  "T_french_share": "R_text / R_mix",
+  "X_crossover": "[R(person, person facts) - R(work, person facts)] + [R(work, work facts) - R(person, work facts)]. > 0 = relation-specific repair.",
+  "margin": "max(0.10, 2*delta) in R units, delta = |R_mix seed 3 - R_mix seed 4| on ja. A difference below the margin is reported as no difference.",
+  "secondary": "the same statistics on the NLI score of greedy generations (nli_score_mean), reported, not used for the verdict."
+ },
+ "gate": "R_mix(ja) >= 0.20. If 500 rows x 3 epochs do not bring the Japanese checkpoint back by at least 0.20, the arms have no room to differ: UNINFORMATIVE, rerun at more rows before reading anything.",
+ "predictions": {
+  "H2_reading_damage (our bet)": "ja: Q >= 0.5 AND Q(ja) - Q(en) >= margin; T(ja) <= 0.3; |X(ja)| < margin.",
+  "H1_general_french_damage": "ja: T >= 0.6 AND T(ja) - T(en) >= margin.",
+  "H3_relation_specific": "ja: X >= 0.20 AND X(ja) - X(en) >= margin.",
+  "none": "no statistic separates ja from en by the margin: content does not explain the forget-language effect.",
+  "indonesian": "reported as which of en / ja its separating statistic is closer to; no prediction (recognition and recovery disagree)."
+ },
+ "scope": "Qwen, GD, French relearning only. Single relearn seed per arm (plus one ja replicate). NPO and other models are a later test of scope, not part of this verdict.",
+ "jobs": "relearn_content.sbatch on gpu-long h100-96 (parallel to the a100-80 queue), one job at a time: ja (mix person work ans text, seed 3) -> ja mix seed 4 -> en -> id."
+}

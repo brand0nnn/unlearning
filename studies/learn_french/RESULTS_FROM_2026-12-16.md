@@ -1010,6 +1010,47 @@ All 16 models passed the self-check (`self [True, True, True]`). Files:
 - Output: `overnight/results/gen_patch_{gd,npo}_<job>.json`. Each model has generations, NLI
   per fact, `restored_nli`, and `self_check_identical`, which must be all true.
 
+### Change of strategy (21 Dec): hold the checkpoint fixed, change the relearning content
+
+**Why.** The last six explanations (carry-over, layer locus, coupling, reading vs writing,
+selectivity, recognition) were all found the same way: a property that correlates with
+recovery across the same models. Recognition turned out to be carry-over with a
+retain baseline. Better predictors do not explain why forgetting comes back. Recovery is
+made by two processes, and we have mostly studied the first (unlearning). The second,
+benign relearning, can be manipulated with the unlearned checkpoint held completely fixed,
+which removes the depth, learning-rate, recognition and optimisation-history confounds.
+
+**New rule for every experiment from now on.** Before running it, write down:
+1. the observation it explains;
+2. the process we believe causes it;
+3. the strongest competing explanation;
+4. an intervention whose outcome differs between the two;
+5. the result that would make us drop our explanation;
+6. what we do next under each outcome.
+
+If two hypotheses predict the same outcome, the experiment cannot separate them, however
+good the result looks. Scope for now: Qwen, GD, English vs Japanese. Indonesian is the
+challenge case, and NPO and Gemma are later tests of scope.
+
+**First experiment: `side_checks/preregistration_relearn_content.json`.**
+- **Checkpoints:** the fixed GD checkpoints ja s3, en s3 and id s3.
+- **Five French relearning arms, 500 rows each,** with trained answer characters matched
+  within 0.5%:
+  - mix: random other-author QA;
+  - person: identity, gender, birthplace and parent questions;
+  - work: genre, book and award questions;
+  - ans: the mix answers with no question;
+  - text: FLORES French, with no authors.
+- **Readouts:**
+  - reading share Q = 1 − R_ans/R_mix;
+  - French share T = R_text/R_mix;
+  - relation crossover X.
+- **Our bet:** reading damage, i.e. Q is high on ja and not on en.
+- **Abandon the bet if** ans recovers as much as mix on ja.
+- **Zero-GPU look at existing data (seen before writing the predictions):** unlearning
+  lowers person, work and other facts by similar amounts on every checkpoint (0.17–0.26).
+  The full 1500-row relearn shows no consistent relation pattern (groups of 9–10 facts).
+
 ## 6. Code added on 16 Dec
 
 - **`src/training/unlearn.py`: `read_keep`** (off by default, so earlier runs are

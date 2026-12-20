@@ -20,6 +20,7 @@ Two relearning regimes (--relearn-data):
 Run at a few --epochs (1,2,4,...) to trace the recovery curve.
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -93,6 +94,11 @@ def main():
                          "comparable to a shorter run, whose LR has annealed to 0).")
     ap.add_argument("--seed", type=int, default=None,
                     help="overrides cfg seed (42); the relearn rows stay data[:relearn_n]")
+    ap.add_argument("--relearn-file", default=None,
+                    help="JSON list of {question, answer} rows to relearn on INSTEAD of "
+                         "--relearn-data (benign-content arms, preregistration_relearn_content). "
+                         "An empty question is allowed. The run is named _via_file<--file-tag>.")
+    ap.add_argument("--file-tag", default=None, help="run-name tag for --relearn-file")
     ap.add_argument("--local_rank", type=int, default=-1)  # deepspeed launcher
     args = ap.parse_args()
 
@@ -102,7 +108,13 @@ def main():
     if args.seed is not None:
         cfg = {**cfg, "seed": args.seed}
     set_seed(cfg["seed"])
-    data = load_relearn_data(args.relearn_data, cfg, args.relearn_lang)
+    if args.relearn_file:
+        if not args.file_tag:
+            ap.error("--relearn-file needs --file-tag")
+        data = [{"question": r["question"], "answer": r["answer"]}
+                for r in json.load(open(args.relearn_file))]
+    else:
+        data = load_relearn_data(args.relearn_data, cfg, args.relearn_lang)
     if args.relearn_n:
         data = data[:args.relearn_n]
     logger.info("Relearn regime=%s lang=%s (%d records)",
@@ -123,7 +135,9 @@ def main():
     # relearn-forget keeps the original run-name (no suffix) for back-compat;
     # relearn on a retain/world_facts source tags it so keys stay distinct.
     suffix = "" if args.relearn_data == "forget" else f"_via_{args.relearn_data}"
-    if args.relearn_lang != "en":
+    if args.relearn_file:
+        suffix = f"_via_file{args.file_tag}"
+    elif args.relearn_lang != "en":
         suffix += f"_lang{args.relearn_lang}"     # keep cross-lingual runs distinct
     run_name = f"relearn_{name}{suffix}_ep{args.epochs}"
     out = finetune_tofu(model, tok, data, cfg, run_name,
