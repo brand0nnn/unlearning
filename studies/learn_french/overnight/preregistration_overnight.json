@@ -640,7 +640,8 @@
   },
   "verdict_rule": "Recognition is supported as causal (within English, both methods) only if A_P1, A_P2 and B_P1 all hold. A failing with B holding = causal for GD only. B failing = the GD within-English knock-down does not replicate.",
   "uninformative_if": "A: the stop is not reached by epoch 50, or MU6 < 0.40 at the stop.",
-  "limitations": "Knock-down only (removing recognition); it cannot show that RAISING recognition makes a fragile language durable (knock-in, needs the fr+ja model rebuilt, ~15 h). Paraphrase changes wording as well as recognition; shuffling removes grammar. One seed each to start; NPO seed spread ~0.3. Qwen only."
+  "limitations": "Knock-down only (removing recognition); it cannot show that RAISING recognition makes a fragile language durable (knock-in, needs the fr+ja model rebuilt, ~15 h). Paraphrase changes wording as well as recognition; shuffling removes grammar. One seed each to start; NPO seed spread ~0.3. Qwen only.",
+  "jobs": "Submitted 2026-12-20 ~19:40 KST: A (NPO enpara) 1381089 after 1375067; B (GD enshuf s3) 1381090 after A; 1380139 moved to after B."
  },
  "queue_order_2026_12_20_evening": {
   "recorded": "2026-12-20 ~19:30 KST",
