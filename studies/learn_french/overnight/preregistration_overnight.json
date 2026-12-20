@@ -641,7 +641,13 @@
   "verdict_rule": "Recognition is supported as causal (within English, both methods) only if A_P1, A_P2 and B_P1 all hold. A failing with B holding = causal for GD only. B failing = the GD within-English knock-down does not replicate.",
   "uninformative_if": "A: the stop is not reached by epoch 50, or MU6 < 0.40 at the stop.",
   "limitations": "Knock-down only (removing recognition); it cannot show that RAISING recognition makes a fragile language durable (knock-in, needs the fr+ja model rebuilt, ~15 h). Paraphrase changes wording as well as recognition; shuffling removes grammar. One seed each to start; NPO seed spread ~0.3. Qwen only.",
-  "jobs": "Submitted 2026-12-20 ~19:40 KST: A (NPO enpara) 1381089 after 1375067; B (GD enshuf s3) 1381090 after A; 1380139 moved to after B."
+  "jobs": "Submitted 2026-12-20 ~19:40 KST: A (NPO enpara) 1381089 after 1375067; B (GD enshuf s3) 1381090 after A; 1380139 moved to after B.",
+  "amendment_2026_12_20_2130": {
+   "recorded": "2026-12-20 ~21:30 KST, before either arm has started (GD-id s1 still running). Prompted by an external review (INDEPENDENT_REVIEW_2026-12-20.md), checked against the data.",
+   "A_P2_reference_fix": "The NPO-en NOT-shared reference (-0.34, item 7) came from ENGLISH-column relearned models (layer_patch A/B use via_retain without _langfr). The arm relearns in French only, so A_P2 has no same-column reference: A_P2 is demoted to EXPLORATORY (reported, not scored). A_P1 is unchanged.",
+   "added_generation_readout": "Generated-answer recovery (NLI, learned 0.938) is reported for both arms. For B it is a second registered prediction: GD enshuf s3 NLI recovery >= +0.25 (GD en 6-run mean +0.11, GD enshuf s42 +0.38); <= +0.15 fails. For A it is reported only: NPO's NLI recovery is small for every language (en +0.07, id -0.01, ja +0.10, ru +0.03), so it cannot discriminate.",
+   "format_note": "prob_mean (headline P(gold)) scores ' '+answer tokenised separately, unlike training (answer concatenated); learned 0.700 vs 0.988 in the training format. Kept as registered for comparability; matched-format and generation readouts are reported alongside."
+  }
  },
  "queue_order_2026_12_20_evening": {
   "recorded": "2026-12-20 ~19:30 KST",
