@@ -609,10 +609,19 @@
   },
   "exploratory": "SHARED vs NOT split (token id in that fact's enshuf answer), as jafr_shared_split.py.",
   "uninformative_if": "the stop is not reached by epoch 50, or MU6 < 0.40 at the stop.",
-  "limitations": "One seed first; NPO-en seed spread about +/-0.11; word shuffling also changes tokenisation at a few word boundaries and removes the sentence frame, so it is not a pure recognition knockout."
+  "limitations": "One seed first; NPO-en seed spread about +/-0.11; word shuffling also changes tokenisation at a few word boundaries and removes the sentence frame, so it is not a pure recognition knockout.",
+  "scored_2026_12_20": "UNINFORMATIVE (stall; cancelled by the user's decision at epoch 20, 16:55 KST, instead of running to the epoch-50 cap). French P(gold) per epoch: 0.700 (ep 0-2), 0.693 (5), 0.640 (10), 0.599 (12), 0.581 (14), 0.576, 0.573, 0.573, 0.576, 0.579, 0.580 (15-20): flat from epoch 14 at ~0.58 while the 50-epoch schedule's LR was already decaying. Forget-text NLL rose 7.65 -> ~14 nats by epoch 8 and stayed there; MU6 0.494 -> 0.466. NPO en at the same LR stopped at epoch 11; GD enshuf (5e-6) at epoch 13. Observation, not a test: NPO's bounded loss saturates once the shuffled text is improbable, and the push never reaches the French fact. That fits low recognition, but it speaks to forgetting speed, not to durability, which is what was registered. Not relearned."
  },
  "queue_order_2026_12_20": {
   "recorded": "2026-12-20 ~11:30 KST",
   "change": "NPO enshuf is placed after GD fr (1374296) and BEFORE the GD-id s1 replication (1375067), which is moved behind it: it decides between the two surviving NPO accounts. No setting of 1375067 changes. Also: the fr-only resubmission (queue_split_2026_12_20) dropped KEEP_CKPT=1, so the jafr models were deleted and their English columns (1374297-8) failed; they are not rerun (reported-not-scored columns). GD fr and GD-id s1 weights are held by hold_ckpt.sbatch so their dependent jobs run."
+ },
+ "npo_enshuf_lr2e5": {
+  "recorded": "2026-12-20 ~17:00 KST, after npo_enshuf (1e-5) stalled at P(gold) 0.58; before submission.",
+  "arm": "plan3_arm.sbatch enshuf 2.0e-5 fr, METHOD=npo (beta 0.1), STOP_PGOLD=0.500, SEED=42, KEEP_CKPT=1 -> ulenshuf_s42_lr2p0e-05_pg0p500_npo. LR = the NPO ja cells (2e-5). Queued after GD-id s1 (1375067).",
+  "references": "NPO en 2e-5 French column: s42 +0.155, s1 -0.144 (mean +0.01); NPO en 1e-5 5-seed mean -0.12; NPO ja 2e-5 +0.23..+0.46 (5 seeds).",
+  "predictions": "Same as npo_enshuf: >= +0.25 = recognition carries NPO's English durability; <= +0.05 = the token set does; between = inconclusive (second seed next).",
+  "uninformative_if": "the stop is not reached by epoch 50, or MU6 < 0.40 at the stop. If it stalls again, the stall itself is reported and the question is left to a GD-free design.",
+  "limitations": "As npo_enshuf; the reference NPO-en at 2e-5 has only 2 seeds and spans -0.14..+0.16."
  }
 }

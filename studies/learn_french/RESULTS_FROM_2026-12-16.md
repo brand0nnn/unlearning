@@ -835,6 +835,22 @@ its second and third out-of-sample arms.**
   - This answers Tongyao's "rule from the model's own signals" for GD on Qwen. The
     cross-model claim is not supported.
 
+**21. NPO enshuf 1e-5 (1377591): stalled, cancelled at epoch 20 (user decision, 16:55) →
+uninformative.**
+- French P(gold): 0.70 → 0.64 (ep 10) → 0.58 (ep 14), then flat at 0.573-0.580 through
+  epoch 20. It needed ≤ 0.50.
+- The shuffled forget text itself was pushed far down (NLL 7.65 → ~14 nats by epoch 8).
+  MU6 went 0.494 → 0.466.
+- For comparison: NPO en at the same LR stopped at epoch 11; GD enshuf at epoch 13.
+- **Observation, not a test:** NPO's bounded loss saturates once the forget text is
+  improbable. With low recognition, that push never reaches the learned French fact. GD
+  (unbounded) does reach it.
+  - This is consistent with recognition, but it is about forgetting speed, not durability.
+- Cancelled instead of running to the cap so that GD-id s1 (the selectivity decider) runs
+  tonight.
+- **Rerun pre-registered** (`npo_enshuf_lr2e5`, 2e-5 = the NPO ja LR), queued after GD-id
+  s1.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
