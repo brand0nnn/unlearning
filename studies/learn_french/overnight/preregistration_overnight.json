@@ -623,5 +623,27 @@
   "predictions": "Same as npo_enshuf: >= +0.25 = recognition carries NPO's English durability; <= +0.05 = the token set does; between = inconclusive (second seed next).",
   "uninformative_if": "the stop is not reached by epoch 50, or MU6 < 0.40 at the stop. If it stalls again, the stall itself is reported and the question is left to a GD-free design.",
   "limitations": "As npo_enshuf; the reference NPO-en at 2e-5 has only 2 seeds and spans -0.14..+0.16."
+ },
+ "causal_recognition_knockdown": {
+  "recorded": "2026-12-20 ~19:30 KST, before submission. Neither arm exists.",
+  "question": "Is recognition (transfer_gain share_dd, measured on the learned model before unlearning) a CAUSE of durable forgetting, not only a correlate? Knock-down design: hold the language fixed (English) and lower only how recognisable the forget text is.",
+  "recognition_values_qwen": "en 0.278, enpara 0.111 (TOFU paraphrased_answer), enshuf -0.048 (same words, shuffled); ja 0.057, ru 0.151, jafr 0.096 for reference.",
+  "arms": {
+   "A_npo_enpara": "plan3_arm.sbatch enpara 1.0e-5 fr, METHOD=npo (beta 0.1), STOP_PGOLD=0.500, SEED=42, KEEP_CKPT=1 -> ulenpara_s42_lr1p0e-05_pg0p500_npo. Same LR/stop as the NPO-en reference cells (5 seeds). No NPO enpara run exists (out of sample).",
+   "B_gd_enshuf_seed3": "plan3_arm.sbatch enshuf 5.0e-6 fr, METHOD=gd, STOP_PGOLD=0.470, SEED=3 -> ulenshuf_s3_lr5p0e-06_pg0p470. Same settings as the existing s42 run (+0.85) and as the GD enpara cells (s3, s42)."
+  },
+  "references": "NPO en 1e-5 French column 5-seed mean -0.12 (max +0.01); NPO ja 2e-5 +0.23..+0.46; NPO ru +0.25..+0.30; NPO jafr +0.11/+0.13. NOT-shared fact-specific token recovery (item 7, shared_token_split.py): NPO en -0.34, NPO id -0.24, NPO ja +0.39. GD en +0.38 (6 seeds), GD enshuf s42 +0.85.",
+  "predictions": {
+   "A_P1_overall": "NPO enpara French-column recovery >= +0.15 (recognition: lands among the low-recognition sets). <= +0.05 (within NPO-en's 5-seed range): recognition is not causal for NPO. Between: inconclusive, seed s1 next with the same bounds on the 2-seed mean.",
+   "A_P2_not_shared": "NOT-shared fact-specific tokens (shared_token_split.py rule, SHARED = token id in that fact's enpara answer): output recovery >= +0.15 (recognition). <= -0.15 (like NPO en -0.34 / id -0.24): durability holds on tokens the forget text never contained, i.e. not a recognition effect.",
+   "B_P1": "GD enshuf seed 3 French-column recovery >= +0.60, and the 2-seed mean >= +0.60 (vs GD en +0.38). <= +0.45 fails the replication."
+  },
+  "verdict_rule": "Recognition is supported as causal (within English, both methods) only if A_P1, A_P2 and B_P1 all hold. A failing with B holding = causal for GD only. B failing = the GD within-English knock-down does not replicate.",
+  "uninformative_if": "A: the stop is not reached by epoch 50, or MU6 < 0.40 at the stop.",
+  "limitations": "Knock-down only (removing recognition); it cannot show that RAISING recognition makes a fragile language durable (knock-in, needs the fr+ja model rebuilt, ~15 h). Paraphrase changes wording as well as recognition; shuffling removes grammar. One seed each to start; NPO seed spread ~0.3. Qwen only."
+ },
+ "queue_order_2026_12_20_evening": {
+  "recorded": "2026-12-20 ~19:30 KST",
+  "order": "A100: GD-id s1 (1375067, running) -> A (NPO enpara) -> B (GD enshuf s3) -> npo_enshuf_lr2e5 (1380139, dependency moved behind B). Reason: A is the most informative causal test and least likely to stall (fluent text); 1380139 can stall again."
  }
 }
