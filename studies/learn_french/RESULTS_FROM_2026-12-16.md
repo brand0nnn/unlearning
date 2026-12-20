@@ -798,7 +798,10 @@ its second and third out-of-sample arms.**
 - GD unlearned on the French forget set itself (the learned form; maximal recognition and
   maximal overlap): stop at epoch 9, MU6 0.495, P_U 0.463.
   - French-column recovery: **+0.251**.
-  - The English column runs on the gpu partition (1374299), reported only.
+  - English column (1374299, H100, reported only): **+0.26**. For comparison, GD en is
+    +0.17, GD id +0.50 and GD ja +0.42. The unlearned weights are kept at
+    `experiments/side_checks/plan3/ulfr_s42_lr5p0e-06_pg0p500` (16 GB) for later gradient
+    measures; delete by that exact path when done.
 - **two_factor P2 fails** (needed ≥ +0.45). The result is in the recognition-only band
   (≤ +0.30).
   - With P1 and P3 already failed, the recognition × overlap account is **dead**.
