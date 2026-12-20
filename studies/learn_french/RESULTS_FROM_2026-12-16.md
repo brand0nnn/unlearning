@@ -793,6 +793,45 @@ lowers recovery under both methods, but only through the shared tokens themselve
     durable (≤ +0.05).
   - Queued after GD fr, ahead of the GD-id s1 replication.
 
+**20. GD fr (1374296, 20 Dec 13:26): +0.25. The overlap factor is dead; selectivity predicts
+its second and third out-of-sample arms.**
+- GD unlearned on the French forget set itself (the learned form; maximal recognition and
+  maximal overlap): stop at epoch 9, MU6 0.495, P_U 0.463.
+  - French-column recovery: **+0.251**.
+  - The English column runs on the gpu partition (1374299), reported only.
+- **two_factor P2 fails** (needed ≥ +0.45). The result is in the recognition-only band
+  (≤ +0.30).
+  - With P1 and P3 already failed, the recognition × overlap account is **dead**.
+  - Only its recognition control (P4) holds.
+- **selectivity_account:**
+
+  | arm | ratio | predicted band | observed | verdict |
+  |---|---|---|---|---|
+  | GD jafr | 0.032 | ≤ +0.45 | +0.36 | **inside** |
+  | GD fr | 0.006 | ≤ +0.45 | +0.25 | **inside** |
+
+  - Out-of-sample arms so far: 2 inside, 1 outside (Gemma GD-ja, 19 Dec).
+  - The kill rule is 2 of the first 4 outside. The next unbounded GD arm, **GD-id s1
+    (1375067)**, decides it.
+  - Over 22 Qwen GD models: ρ 0.94 (French column), 0.82 (English column).
+- **Pre-fixed exploratory split** (recorded before the result, two_factor note):
+  - Tokens that lost ≤ 5 nats recover +0.28 (n 139); tokens that lost > 5 nats recover +0.33
+    (n 67, 86% of the loss).
+  - So depth of damage does not set recovery. This corrects item 19's "deep" wording: what
+    matters is that the token is in the forget text, not how far it was pushed.
+  - Under GD, tokens in the forget text come back about +0.3 (GD fr all tokens, GD jafr
+    SHARED +0.36). Tokens absent from a low-recognition forget text come back about +0.76.
+- **Where the GD account now stands (Qwen):**
+  - The two surviving markers, both measured from the model before any relearning, order
+    GD durability:
+    - **recognition** (before unlearning; ρ −0.75 over 9 sets);
+    - **non-selectivity of the forgetting** (at the stop; ρ 0.94 over 22 models).
+  - They agree on fr (recognition 1.0, ratio 0.006 → +0.25) and on en vs ja.
+  - Only the ratio explains id vs en (0.070 vs 0.024; recognition 0.26 vs 0.28).
+  - The ratio does not transfer to Gemma (item 2).
+  - This answers Tongyao's "rule from the model's own signals" for GD on Qwen. The
+    cross-model claim is not supported.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
