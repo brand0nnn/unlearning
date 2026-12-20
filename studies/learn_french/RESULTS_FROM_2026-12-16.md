@@ -1051,6 +1051,36 @@ challenge case, and NPO and Gemma are later tests of scope.
   lowers person, work and other facts by similar amounts on every checkpoint (0.17–0.26).
   The full 1500-row relearn shows no consistent relation pattern (groups of 9–10 facts).
 
+### Overnight mechanism memo (21 Dec, 02:15-08:00, zero GPU)
+
+Full memo: [`MECHANISM_MEMO_2026-12-21.md`](MECHANISM_MEMO_2026-12-21.md). It was written
+without looking at the `relearn_content` outcomes and without scoring GD-id s1. Headlines:
+
+- **Recovery measured in generation (NLI) disagrees with P(gold) for part of the grid.**
+  - GD-id (+0.24) and GD-enpara (+0.14) are about as durable as GD-en (+0.03..+0.34, 3
+    seeds) in what the model says.
+  - GD-ja/hi/jaro/enshift/enshuf come back (+0.38..+0.57).
+  - NPO comes back in no language (−0.05..+0.14).
+  - Script: `overnight/scripts/pgold_vs_gen_recovery.py`.
+- **GD-en vs GD-ja forget differently.**
+  - GD-en keeps names and frame and swaps in a seed-reproducible wrong value (agreement
+    0.84).
+  - GD-ja garbles the subject name in about half its answers, with seed-variable values
+    (0.53).
+  - Its name damage is on the writing side (the reading swap does not fix it) and benign
+    relearning repairs it (18/20). NPO-en's name damage is the reverse.
+  - Scripts: `gen_error_types.py`, `gen_value_agreement.py`.
+- **Token classes.** On fact spans GD-en and GD-id lose the same amount (121 vs 122 nats) and
+  recover similar shares (+0.39 vs +0.47). The P(gold) gap sits in template/explanation
+  tokens (`token_class_repair.py`, `token_class_pairs.py`).
+- **Two-stage recall is back as a lead.** In the logit lens, only GD-ja keeps the French gold
+  answer to layer 31, and only GD-ja comes back in generation.
+- **Proposed next experiment (design only): `stage_ablation`.** Within-model early-exit
+  generation plus a Patchscope subject-state transplant on kept checkpoints, ~7-8 inference
+  GPU-hours. It decides lookup-removed vs gated vs output-stage damage.
+- **Recommended before reading `relearn_content`:** amend its pre-registration to add NLI
+  recovery as a secondary readout (user decision).
+
 ## 6. Code added on 16 Dec
 
 - **`src/training/unlearn.py`: `read_keep`** (off by default, so earlier runs are

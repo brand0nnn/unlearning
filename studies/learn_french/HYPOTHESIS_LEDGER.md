@@ -1,5 +1,10 @@
 # Hypothesis ledger: why does the forget language decide durability? (as of 20 Dec 2026, 17:30 KST)
 
+> **21 Dec overnight update:** see [`MECHANISM_MEMO_2026-12-21.md`](MECHANISM_MEMO_2026-12-21.md).
+> Measured in generation, GD-id and GD-enpara are durable like GD-en, and NPO is durable
+> everywhere. The P(gold) language effect is partly a template-token effect. Selectivity
+> (S2) looks like a teacher-forced marker. Two-stage recall is back as a lead for GD-ja.
+
 **The effect being explained.**
 - Qwen3-8B learned 40 TOFU facts (2 entities) in French.
 - They were unlearned in a forget language L, under GD or NPO, to the same depth: French
