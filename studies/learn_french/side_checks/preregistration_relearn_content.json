@@ -9,7 +9,10 @@
   "6_next_step_under_each_outcome": "H2 (reading) holds: localise the repair to question-position states (the existing position-patch tooling, now on relearned vs unlearned) and test protecting them during unlearning. H1 holds: the effect is generic French repair; test a French-text anchor during unlearning. H3 holds: relation-level repair; test withholding the relation during relearning on new facts. None separates ja from en: content does not explain the language effect; the language difference is in how much damage, not what kind; return to the dose account."
  },
  "checkpoints": {
-  "primary": ["ulja_s3_lr5p0e-06_tr0p828 (GD Japanese, French P(gold) 0.465 after unlearning)", "ulen_s3_lr5p0e-06_tr0p828 (GD English, 0.495; full French relearn +0.36)"],
+  "primary": [
+   "ulja_s3_lr5p0e-06_tr0p828 (GD Japanese, French P(gold) 0.465 after unlearning)",
+   "ulen_s3_lr5p0e-06_tr0p828 (GD English, 0.495; full French relearn +0.36)"
+  ],
   "challenge": "ulid_s3_lr5p0e-06_tr0p828 (GD Indonesian, 0.457; full French relearn +0.66). Recognition says id ~ en; recovery says id ~ ja. Whichever arm pattern separates ja from en, does id follow ja or en?",
   "noise": "mix arm on ulja_s3 with a second relearn seed (4): the seed-to-seed spread delta of R_mix."
  },
@@ -41,5 +44,6 @@
   "indonesian": "reported as which of en / ja its separating statistic is closer to; no prediction (recognition and recovery disagree)."
  },
  "scope": "Qwen, GD, French relearning only. Single relearn seed per arm (plus one ja replicate). NPO and other models are a later test of scope, not part of this verdict.",
- "jobs": "relearn_content.sbatch on gpu-long h100-96 (parallel to the a100-80 queue), one job at a time: ja (mix person work ans text, seed 3) -> ja mix seed 4 -> en -> id."
+ "jobs": "relearn_content.sbatch on gpu-long h100-96 (parallel to the a100-80 queue), one job at a time: ja (mix person work ans text, seed 3) -> ja mix seed 4 -> en -> id.",
+ "job_ids": "Submitted 2026-12-21: 1382465 ja seed 3 (5 arms) -> 1382466 ja mix seed 4 -> 1382467 en seed 3 -> 1382468 id seed 3 (afterany chain, h100-96)."
 }
