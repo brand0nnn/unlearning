@@ -412,7 +412,8 @@
    "recorded": "2026-12-19 23:35 KST, after NPO jafr s42 scored +0.13 (inconclusive band), as the pre-registration's 'Between = inconclusive (second seed next)' rule says. Nothing about seed 1 is known.",
    "arm": "uljafr_s1_lr2p0e-05_pg0p500_npo (same settings, seed 1).",
    "rule": "P1 is scored on the mean of the two seeds with the same bounds (<= +0.05 holds, >= +0.25 fails); between = inconclusive and reported as such (no third seed)."
-  }
+  },
+  "scored_2026_12_20": "NPO jafr s1 French-column recovery +0.114 (P_U 0.461, stop crossed, MU6 0.453); mean of two seeds (+0.130, +0.114) = +0.122: P1 INCONCLUSIVE (between +0.05 and +0.25; no third seed by the rule). GD jafr s42 +0.356 (P_U 0.491, crossed, MU6 0.496): P2 FAILS (< +0.55). The interaction prediction fails: the French-form manipulation lowers recovery under BOTH methods. Exploratory (jafr_shared_split.py, not pre-registered): the drop is carried by the French gold tokens whose ids occur in the jafr forget text (mainly 'afro-americain' and 'Koweiti'): mean loss 4-14 nats vs 1-3, 41-78% of the total loss, recovery GD +0.34 / NPO +0.19, -0.17. Tokens NOT in any jafr answer recover GD +0.76, NPO +0.26 / +0.41, i.e. at the plain-Japanese level (GD +0.73..+0.82, NPO +0.23..+0.46). The manipulation adds a crushed, non-returning shared-token component and leaves the rest of the fact as fragile as plain Japanese."
  },
  "layer_patch": {
   "recorded": "2026-12-19, before any layer_patch output exists; user OK the same day. Prompted by the user's request for a layer-by-layer, token-by-token look at why the forget language matters, and by the no-GPU check the same day: GD-id's per-layer weight-change profile equals GD-en's (L1 distance 0.012-0.015 vs seed floor 0.003-0.019) while recovery differs (+0.66 vs +0.36).",
@@ -474,7 +475,8 @@
   },
   "record_only": "GD fr (1360073): no prediction (French is the learned form).",
   "kill": "P1 and P2 both fail: the name form does not drive fact-specific recovery.",
-  "limitations": "One seed; teacher-forced log-probs; frequency-defined token classes; P1/P2 only hold if the jafr arms reach the stop (jafr_2x2 uninformative rules apply)."
+  "limitations": "One seed; teacher-forced log-probs; frequency-defined token classes; P1/P2 only hold if the jafr arms reach the stop (jafr_2x2 uninformative rules apply).",
+  "scored_2026_12_20": "P2 FAILS: GD jafr SPECIFIC +0.708 (>= +0.50; n 59). TEMPLATE +0.432 (mean U loss 7.15 nats, dominated by '-am' of 'afro-americain', 401 nats over 14 tokens). P1 (scored on 1365669 = NPO jafr s42 earlier): SPECIFIC +0.217 = between. NPO jafr s1 (record only): SPECIFIC +0.457. P3 uninformative (anchor_keep never reached the stop). Kill rule (P1 and P2 both fail) not met because P1 is between. Reading: the French-form spans are crushed where they recur, but the fact-specific tokens come back as after plain Japanese."
  },
  "steer_gen": {
   "recorded": "2026-12-20 ~00:30 KST, before any steering run (script tested only on a toy model). Answers Tongyao 16 Dec point 5 (intervene on real generated output inside one model).",
@@ -589,6 +591,25 @@
   },
   "exploratory": "damage(s); retain_cos(L) = cos(g_retain_L, g_retain_fr) (GD's retain term is in the forget language and may shield French); NPO sets.",
   "kill": "P1 and P2 both fail.",
-  "limitations": "First-order at theta_L only, while unlearning runs ~12 epochs with Adam (per-parameter rescaling, which cos ignores); 40 rows per set; recoveries mostly single seed."
+  "limitations": "First-order at theta_L only, while unlearning runs ~12 epochs with Adam (per-parameter rescaling, which cos ignores); 40 rows per set; recoveries mostly single seed.",
+  "scored_2026_12_20": "KILLED (both fail). P1: Spearman(cos, GD recovery) over the 9 sets = 0.56 < 0.6 (fails; 0.42 without enshuf). P2: conflict(id) -0.215 < conflict(en) -0.194 (fails; enpara -0.167 > en holds). Every non-French forget set AND every non-French retain set has NEGATIVE cosine with the French retain gradient (forget -0.10..-0.22; retain en/id/ja/ru/ar/hi -0.17..-0.23): to first order at theta_L, ascending any non-French forget set LOWERS the French retain loss, and GD's own retain term raises it. A shared language-identity direction dominates; the set-to-set differences are small. Collateral damage to French is not fixed at the start; it builds up along the unlearning trajectory."
+ },
+ "npo_enshuf": {
+  "recorded": "2026-12-20 ~11:30 KST, after jafr_2x2/token_split/forget_conflict were scored, before submission. No NPO enshuf model exists.",
+  "question": "Is NPO's English durability carried by the forget text's tokens, or by the model recognising the forget text as the learned fact? enshuf (forget01_en_shuf.json) keeps exactly the English answer's words (same token ids shared with the French answer) but shuffles their order, which removes recognition (transfer_gain share_dd -0.05 vs English 0.28).",
+  "arm": "plan3_arm.sbatch enshuf 1.0e-5 fr, METHOD=npo (beta 0.1), STOP_PGOLD=0.500, SEED=42, KEEP_CKPT=1 -> ulenshuf_s42_lr1p0e-05_pg0p500_npo. LR = the NPO-en reference cells (1e-5; 5 seeds, mean -0.12). Retain = retain99_en (VARIANTS). English column afterwards on the gpu partition via relearn_col.sbatch (reported, not scored).",
+  "references": "NPO en 1e-5 French column s1 -0.23, s3 -0.13, s42 -0.01 (5-seed mean -0.12); NPO ja 2e-5 +0.23..+0.46; GD enshuf 5e-6 +0.85 (GD en +0.38).",
+  "predictions": {
+   "P1_recognition": "NPO enshuf French-column recovery >= +0.25 (comes back like NPO ja): recognition, not the token set, carries NPO's English durability.",
+   "P_token": "<= +0.05 (durable like NPO en): the token set carries it and recognition does not.",
+   "between": "+0.05 < r < +0.25: inconclusive; a second seed (s1) next with the same bounds on the 2-seed mean."
+  },
+  "exploratory": "SHARED vs NOT split (token id in that fact's enshuf answer), as jafr_shared_split.py.",
+  "uninformative_if": "the stop is not reached by epoch 50, or MU6 < 0.40 at the stop.",
+  "limitations": "One seed first; NPO-en seed spread about +/-0.11; word shuffling also changes tokenisation at a few word boundaries and removes the sentence frame, so it is not a pure recognition knockout."
+ },
+ "queue_order_2026_12_20": {
+  "recorded": "2026-12-20 ~11:30 KST",
+  "change": "NPO enshuf is placed after GD fr (1374296) and BEFORE the GD-id s1 replication (1375067), which is moved behind it: it decides between the two surviving NPO accounts. No setting of 1375067 changes. Also: the fr-only resubmission (queue_split_2026_12_20) dropped KEEP_CKPT=1, so the jafr models were deleted and their English columns (1374297-8) failed; they are not rerun (reported-not-scored columns). GD fr and GD-id s1 weights are held by hold_ckpt.sbatch so their dependent jobs run."
  }
 }

@@ -719,6 +719,80 @@ damage does (post hoc).**
   forget set's ascent and the French retain loss at the learned model, before unlearning,
   for all 12 sets.
 
+**18. forget_conflict (1375127, 20 Dec): KILLED — conflict at the learned model does not
+predict collateral damage.**
+- P1: Spearman(conflict, GD recovery) over the 9 sets = **0.56 < 0.6** (0.42 without enshuf).
+  **Fails.**
+- P2: conflict(id) −0.215 < conflict(en) −0.194. **Fails** (enpara −0.167 > en holds).
+- What the numbers show: every non-French forget set has a **negative** cosine with the
+  French retain gradient (−0.10 to −0.22). So do the non-French *retain* sets (−0.17 to −0.23).
+  - So to first order, ascending any non-French forget set *lowers* the French loss at
+    θ_L, and GD's own retain term (in the forget language) raises it.
+  - The shared "language identity" direction dominates, and the differences between sets
+    are small.
+- **Reading:** collateral damage to French is not fixed at the start. It builds up along
+  the ~12-epoch trajectory (Adam plus curvature), which is consistent with item 17: the
+  French-retain gradient norm at θ_U orders GD, but the one at θ_L cannot.
+- **Status of the GD-id vs GD-en question:** still open. No pre-unlearning quantity
+  measured so far separates them (recognition 0.26 vs 0.28; conflict reversed). The GD-id s1
+  replication (1375067) decides whether there is a real gap to explain.
+
+**19. jafr arms (1374294 NPO s1, 1374295 GD s42; 20 Dec): the French-form manipulation
+lowers recovery under both methods, but only through the shared tokens themselves.**
+
+| arm | French-column recovery | pre-registered | verdict |
+|---|---|---|---|
+| NPO jafr s1 | +0.114 | 2-seed mean (+0.130, +0.114) = **+0.122** | P1 **inconclusive** (between +0.05 and +0.25; no third seed by the rule) |
+| GD jafr s42 | **+0.356** | P2: ≥ +0.55 | **fails** |
+
+- Both arms crossed the stop. MU6 was 0.453 for NPO and 0.496 for GD.
+- The interaction prediction (NPO durable, GD unchanged) **fails**: GD drops from
+  +0.73..+0.82 (plain Japanese) to +0.36.
+- token_split:
+  - **P2 fails**: GD jafr SPECIFIC +0.71.
+  - NPO jafr s1 SPECIFIC is +0.46 (s42 +0.22, between).
+- **Exploratory decomposition** (`overnight/scripts/jafr_shared_split.py`, not
+  pre-registered; same rule as item 7). A French gold token is SHARED if its id occurs in
+  that fact's jafr forget answer.
+
+  | arm | SHARED: mean loss / loss share / recovery | NOT in any jafr answer: mean loss / recovery |
+  |---|---|---|
+  | GD jafr | 13.6 nats / 0.55 / +0.36 | 1.8 / **+0.76** |
+  | NPO jafr s42 | 8.1 / 0.51 / +0.13 | 0.8 / **+0.26** |
+  | NPO jafr s1 | 5.7 / 0.41 / −0.19 | 0.9 / **+0.41** |
+
+  - The SHARED class is mostly the two French-form spans that recur across facts:
+    "afro-**am**éricain" (the `-am` token alone lost 401 nats over 14 occurrences under GD)
+    and "Al-K**owe**ï**ti**".
+  - Excluding them, both methods recover **exactly as after plain Japanese** (GD
+    +0.73..+0.82, NPO +0.23..+0.46).
+- **Reading:**
+  - Forget text that literally contains the evaluation answer's tokens crushes those
+    tokens far past the stop: 6-14 nats per token, against 1-3 for the rest.
+  - Benign relearning cannot restore them, because they never occur in the retain data.
+  - The effect is **local**. It does not make the rest of the fact durable under either
+    method.
+  - So the surface-token account explains *where* the jafr drop sits, but not the forget-
+    language effect. In item 7, NPO-en's NOT-shared fact tokens also stayed down (−0.34),
+    and in the layer_patch models the en/id/ja loss is not concentrated in a few tokens
+    (top-3 token share 0.10-0.23).
+  - This fits recognition: jafr's recognition is low (0.096, near ja 0.057).
+- **For the paper (method caveat):** P(gold)-based recovery mixes two things:
+  - deep, non-returning damage on tokens the forget text shares with the answer;
+  - fact-level suppression.
+
+  Any forget set that shares surface spans with the evaluation answer will look durable
+  partly for the first reason. The token-level split separates the two.
+- **English columns of the jafr arms failed** (1374297-8): the fr-only resubmission dropped
+  KEEP_CKPT=1, so the models were deleted. They are not rerun (reported-only columns).
+  GD fr and GD-id s1 weights are now held by `overnight/slurm/hold_ckpt.sbatch`.
+- **Next (pre-registered `npo_enshuf`):** NPO on the word-shuffled English forget set.
+  - It has the same tokens as English, so the same shared tokens with French, but zero
+    recognition (−0.05).
+  - Recognition predicts it comes back (≥ +0.25); the token account predicts it stays
+    durable (≤ +0.05).
+  - Queued after GD fr, ahead of the GD-id s1 replication.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
