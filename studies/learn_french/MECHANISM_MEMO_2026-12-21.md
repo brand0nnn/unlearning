@@ -674,6 +674,16 @@ checkpoint on one A100 or H100. With 26 checkpoints, it is about 7–8 GPU-hours
 
 ## 8. Ready to do next (in order; nothing submitted)
 
+> **Status 21 Dec evening:**
+> - Items 1–2 are done or moot. NLI was already a secondary readout, and GD-id s1 is scored
+>   and replicates.
+> - `relearn_content` supports M5 for GD-ja (answer practice repairs it, question reading
+>   does not).
+> - The enshuf s3 kept checkpoint is generation-durable, so it is not a fragile English
+>   arm.
+> - The current plan is the hand-off block at the top of §7 in
+>   `RESULTS_FROM_2026-12-16.md`.
+
 1. **(User decision, zero-GPU)** Amend `preregistration_relearn_content.json` to add NLI
    recovery as a secondary readout, before reading its outcomes.
 2. **(User decision, zero-GPU)** Score GD-id s1 in P(gold) *and* generation.

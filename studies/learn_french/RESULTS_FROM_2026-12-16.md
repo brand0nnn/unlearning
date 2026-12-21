@@ -10,6 +10,9 @@ Earlier results remain in `RESULTS.md` (tracker table), `README.md` (START HERE)
 `overnight/preregistration_overnight.json` (or `gemma/preregistration_gemma.json`) before
 submission. This file records the results and points to those entries.
 
+**New session? Start at §7, "Hand-off, 21 Dec 2026 evening"**: current state, the research
+question, and the next step.
+
 ## 1. Where the study stood at the meeting (one paragraph)
 
 Qwen3-8B learned 40 TOFU forget01 facts (2 entities) in French. It was unlearned with GD or
@@ -1201,6 +1204,113 @@ without looking at the `relearn_content` outcomes and without scoring GD-id s1. 
   rows independent of the answer; generation self-check identical.
 
 ## 7. Working notes for the next session
+
+### Hand-off, 21 Dec 2026 evening (read this first in a new session)
+
+**Cluster state:** nothing running or queued. Repo at e27c9d1 or later on both sides.
+NPO enshuf lr2e-5 (1380139) was cancelled (user decision). The GD enshuf s3 checkpoint is
+kept at `experiments/side_checks/plan3/ulenshuf_s3_lr5p0e-06_pg0p470_keep` (16 GB).
+
+**What the evidence now says (items 22–24 and "relearn_content results" in §5):**
+- **Recognition line closed.** Arm A was uninformative (NPO stalled). Arm B holds on P(gold)
+  but fails in generation. Recognition is not shown to cause durability in what the model
+  says.
+- **GD-id replicates (2 seeds):** fragile on P(gold) (+0.62/+0.66), about as durable as
+  GD-en in generation (+0.26/+0.24 vs GD-en +0.03..+0.34).
+- **relearn_content:**
+  - Reading-damage bet (H2) fails, and its abandonment criterion is met: answers without
+    questions repair GD-ja at least as well as full Q&A.
+  - GD-ja's comeback in generation comes from answer-writing practice, especially person
+    answers (name intact 45% → 78–80%, gold fact 16% → 68% with person rows).
+  - Plain French text lifts P(gold) for ja/id but not generation.
+  - This supports the memo's M5 (answer construction / output stage) for GD-ja, plus an M7
+    (shared French output) part on P(gold).
+- **Generation-fragile GD checkpoints:** only GD-ja is both kept and clean. Enshuf s3 turned
+  out generation-durable (+0.12), so it is NOT the "English but fragile" case that
+  `stage_ablation` wanted. GD-hi would need re-unlearning (about 3 h on a100-80).
+
+**The research question as it now stands:** when GD forgets through Japanese, what breaks
+such that unrelated French training repairs it, and why does forgetting through English not
+break the same thing? There are three steps:
+1. `relearn_content` (done): what is damaged, read from behaviour. Answer: answer-writing,
+   not question-reading.
+2. `stage_ablation` (next): where in the model the fact is blocked. Is it present but
+   blocked late, or removed?
+3. A fix (after that): this is the causal proof Tongyao asked for. Protect the blamed stage
+   during GD-ja unlearning (keep person-type answers in the retain set, or constrain/KL the
+   late layers) and check that durability changes as predicted.
+
+**Next step (agreed in principle; pre-registration NOT yet written, nothing submitted):**
+- Pre-register `stage_ablation` from `MECHANISM_MEMO_2026-12-21.md` §6, with today's
+  sharper prediction: early-exit generation on GD-ja (skip the late answer-writing layers)
+  brings the French fact out with no relearning, and on GD-en it does not.
+- Run a control-check job first, on L, the never-taught model, GD-en s3 and GD-ja. If L
+  passes and the never-taught model stays at floor, continue to the full arms.
+- Implement by extending `gen_patch.py`. **Fix the first-token leak:** leave the last
+  question token unpatched (see below).
+- Submit on the `gpu` partition (inference only).
+
+**Other candidate follow-ups (not yet chosen):**
+- Xiang-style steering on our GD and NPO checkpoints (inference only). If steering recovers
+  GD-en, its durability is gated suppression (M3′), not removal.
+- Deeb & Roger split relearning (relearn on Basil's 20 facts, measure Nikolai's).
+- Re-unlearn GD-hi as an out-of-sample fragile arm.
+
+### 21 Dec: Tongyao's KV-cache remark (checked, no GPU)
+
+- **His point is correct.** At each layer k = W_K·h and v = W_V·h. The swap replaces h at
+  the question tokens, so the answer attends to keys and values computed from the learned
+  model's states, through the unlearned model's W_K/W_V.
+- **How much W_K/W_V moved:** about 0.1–0.4% relative change, the same as every other
+  module. Their share of the total change (4–5%) matches their parameter share.
+  - GD-en 0.08%, GD-ja 0.21%, NPO-en 0.18%, NPO-ja 0.41%.
+  - So the swap is close to handing the answer the learned model's question K/V. Little
+    reading damage can hide in the K/V weights.
+- **The measurement stays valid as a diagnosis**, but it mixes two models. That is his "not
+  a natural use" objection. `stage_ablation` stays within one model, and the fix experiment
+  is the real answer.
+- **First-token leak (found while checking):** the last question token is patched at every
+  layer, so the first generated token comes from L. The patched first word matches L in
+  39–40/40 facts; unpatched it matches in 25–37/40.
+  - The NPO-en name repairs sit mid-sentence, so that result survives.
+  - The swap's overall NLI restoration is slightly inflated.
+  - Future swaps must leave the last question token unpatched.
+
+### 21 Dec: literature on matched unlearning depth, and tensions with Xiang / Farashah
+
+- **No paper matches forgetting depth before benign relearning** the way we do (stop at
+  French P(gold) 0.50/0.47, then relearn). The closest:
+  - Deeb & Roger 2024 (2410.08827) match on retain-accuracy cost (≤5%, also 10/30/100%).
+  - Skow et al. use a probability stop rule but do no relearning.
+  - Hu et al. 2025 (2406.13356), Xu et al. 2025 (2505.16831), Lee et al. 2025 UNDO
+    (2506.06278), Xiang and Farashah all use fixed steps, LR grids or Pareto curves.
+  - Hu et al. show deeper unlearning is harder to relearn, which is why depth must be
+    matched.
+- **Reviewer caveat:** matching P(gold) does not match generation (at the stop, NPO NLI is
+  0.06–0.19 vs GD 0.15–0.23). Say what was matched; a utility-bound second check à la Deeb &
+  Roger would help.
+- **Not contradictions (the setups differ):**
+  - Farashah's "method doesn't matter" (r = 0.91) is at the unlearning stage, at unequal
+    depth.
+  - Farashah's "high-resource languages more stable" points the same way as en-durable /
+    ja-fragile, but it measures side effects, not durability.
+  - Xiang's "suppression, not erasure" conflicts only if we claim GD-en deleted the fact.
+    Don't.
+- **Two real tensions:**
+  1. Xiang says change sits in later layers. That holds for GD-ja only (French gold readable
+     to layer 31). GD-en/id/enpara lose it from about layer 17, NPO from about layer 23.
+  2. Xiang's steering recovers NPO about as well as GA (50% Qwen, 90% Gemma). Benign
+     relearning does not recover NPO for us (NLI −0.05..+0.14). The routes differ, which
+     motivates the steering follow-up above.
+- **Setup differences to list:**
+  - Xiang's NPO reference is the base model; ours is the fine-tuned model.
+  - Xiang's retain term is KL; ours is NLL.
+  - Their main metric (NLI) is our secondary one.
+- **Hu et al. side note:** German relearning recovered slightly less than English on WMDP
+  (43.8% vs 47.8% MCQ, from 24.7%). That is a small relearn-language effect, consistent with
+  our small column spread.
+
+### Standing notes
 
 - **18 Dec: the cluster could not reach GitHub** (`git fetch` timed out). Workaround used: from the laptop,
   `git push unlearning:/home/b/brandonk/unlearning main:refs/heads/laptop-main`, then on the cluster
