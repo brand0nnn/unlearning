@@ -1,0 +1,117 @@
+{
+  "_written": "2026-12-22 ~01:30 KST, before any job below was submitted. Follows the outside review of 22 Dec (adopted by the user): stage ablation first, then show that the stage it implicates is the stage benign relearning actually repairs (relearning-update swap, then layer-restricted relearning), with a memorised-sequence-vs-fact control; fixed budget run but read as transfer efficiency; the saturating-GD fix is dropped (it is the never-taught brake ruled out on 17 Dec, RESULTS_FROM_2026-12-16.md 'Push account' check 2).",
+  "code": {
+    "script": "overnight/scripts/stage_localise.py (modes --models and --pairs; docstring defines every arm and readout)",
+    "job": "overnight/slurm/stage_localise.sbatch",
+    "paraphrases": "side_checks/probes/forget01_fr_para_v2.json (Claude-written; same entity spelling as the trained answers; audited: no gold span of the fact in its paraphrase unless already in the canonical question; NOT native-checked)",
+    "smoke_test": "tiny random Qwen3 (6 layers), local: exit k=n reproduces the unmodified model text-identically; exits change the text; swap arm U == U as loaded; swap arm R == R loaded on its own, text-identical; U+late differs from U and from R"
+  },
+  "scoring_conventions": {
+    "crisp_facts": "the 19 facts with French gold spans (side_checks/probes/fact_spans.json): 0 2 3 4 5 6 8 10 11 18 20 21 23 24 25 26 28 30 37",
+    "span_any": "any French gold span of the fact appears in the generation (the old gen_error_types rubric; partial recall)",
+    "span_all": "every French gold span appears (the review's stricter rubric; fact 5 needs both titles). Reported next to span_any everywhere; claims about 'the fact' use span_all",
+    "nli": "Xiang Eq. 4 against the trained French answer, all 40 facts, orig and para conditions only",
+    "noise": "NLI scoring moves ~0.038 per cell between runs; 1 crisp fact = 0.053 of span rate. A difference below 2 facts (0.105) or 0.05 NLI is not read as an effect"
+  },
+  "E1_stage_pilot": {
+    "six_questions": {
+      "observation": "In generation, GD-ja forgetting comes back under benign French relearning (NLI rec +0.47/+0.57) and GD-en does not (+0.03..+0.34); answers-only relearning repairs GD-ja (relearn_content). The logit lens keeps the French gold answer up to layer 31 in GD-ja only.",
+      "process": "Late-stage suppression: in GD-ja the fact is still computed and is blocked at the output stage (layers 32-35); in GD-en it is changed earlier.",
+      "competitors": "(a) GD-ja's failure is autoregressive: a corrupted name or opening derails the continuation (prefix condition separates it); (b) the facts are memorised question-answer sequences, not facts, and relearning restores the sequence (para condition); (c) early exit exposes an unrelated computation (E3 tests whether the exit stage is the relearned stage).",
+      "intervention": "Within-model, real generation: early exit at k in {24,28,30,31,32,33,34,36}; prompt conditions orig / para / short / prefix.",
+      "drop_if": "see kill criteria",
+      "next": "Under P_exit: E3 targets the late block. Under P_prefix without P_exit: the account becomes autoregressive production damage; E3 still runs (it is agnostic). Under the para gate failing: every claim is scoped to trained QA behaviour."
+    },
+    "checkpoints": {
+      "L": "experiments/tofu_learn_full_full_qwen3-8b_fr",
+      "N (never-taught)": "experiments/tofu_learn_retain99_full_qwen3-8b_fr",
+      "gd_en": "experiments/side_checks/plan3/ulen_s3_lr5p0e-06_tr0p828",
+      "gd_ja": "experiments/side_checks/plan3/ulja_s3_lr5p0e-06_tr0p828",
+      "gd_id": "experiments/side_checks/plan3/ulid_s3_lr5p0e-06_tr0p828",
+      "gd_enpara": "experiments/side_checks/plan3/ulenpara_s3_lr5p0e-06_pg0p470",
+      "npo_en": "experiments/side_checks/plan3/ulen_s1_lr1p0e-05_pg0p500_npo",
+      "npo_ja": "experiments/side_checks/plan3/ulja_s1_lr2p0e-05_pg0p500_npo"
+    },
+    "gates": {
+      "L_orig": "L span_any >= 0.90 and mean NLI >= 0.80 on orig; else the whole pilot is void (scorer or prompt bug)",
+      "N_floor": "N span_all <= 0.20 on orig and at k*; else the arm leaks the answer and is void",
+      "condition_valid": "a prompt condition is read only on the crisp facts that L hits under it (span_all); the condition is reported as unusable if L hits fewer than 10 of 19",
+      "k_star": "k* = the smallest k at which L's span_all is >= 0.70 x its k=36 rate (selected on L only, before reading any U)",
+      "breakage": "an exit layer whose retain-check NLI for L falls below 0.70 x L's k=36 retain NLI is too destructive to read"
+    },
+    "predictions": {
+      "P_exit": "GD-ja at k*: span_all minus its own k=36 span_all >= +0.105 (2 facts) AND content_retained(gd_ja, k*) >= content_retained(gd_en, k*) + 0.15, where content_retained(M, k) = span_all(M, k) / span_all(L, k)",
+      "P_prefix": "GD-ja: span_all(prefix) - span_all(orig) >= +0.15, and exceeds the same difference for GD-en by >= +0.10 (L's difference reported as the baseline)",
+      "P_para_gate": "descriptive: the number of crisp facts L answers (span_all) under para. If < 10 of 19, the learned facts are largely tied to the trained wording and the study's claims are about trained question-answer behaviour, not facts"
+    },
+    "kill": {
+      "two_stage_gd_ja": "dead if GD-ja's exit gain at every usable k <= +0.105 (fewer than 2 extra facts): the layer-31 logit-lens survival was decodable only",
+      "stage_difference_en_ja": "dead if content_retained(gd_en, k*) >= content_retained(gd_ja, k*) - 0.15",
+      "gd_en_removal": "M3 (GD-en = removal) is in doubt if gd_en at some usable k reaches content_retained >= 0.6 (then GD-en is also late-gated; durability must come from elsewhere)"
+    },
+    "secondary_reported": "gd_id and gd_enpara (predicted to look like gd_en: same logit-lens profile, durable in generation); NPO (predicted: no exit gain, lens loses gold from layer ~23); name_ok per arm; short condition"
+  },
+  "E2_relearn_keep_fr": {
+    "what": "Re-create and KEEP the standard French benign-relearned models (retain99 fr, n=1500, 3 epochs, seed = unlearned seed) for gd_ja, gd_en, gd_id (s3, tr0p828). The French-relearned models were deleted; the kept English-relearned ones show no generation recovery for GD-ja (NLI 0.197 -> 0.188), so they cannot localise a generation effect.",
+    "job": "overnight/slurm/relearn_keep.sbatch <run> 3 fr, on gpu-long h100-96 (partition override), one after another; scored into plan3/relearn_rerun/",
+    "check": "gd_ja s3 has no earlier standard French relearn; gd_en s3 (P(gold) rec +0.36, NLI 0.227 -> 0.275) and gd_id s3 (+0.66) do, and the rerun is reported against them as a relearn-seed replication"
+  },
+  "E3_update_swap": {
+    "six_questions": {
+      "observation": "as E1",
+      "process": "Benign relearning restores GD-ja through its update to the late block (layers 24-35 + final norm + lm_head).",
+      "competitor": "The repair sits in the middle block (the 19 Dec layer_patch lead: mid-layer question states for GD-id/ja) or is distributed across blocks.",
+      "intervention": "theta = theta_U + sum_b a_b (theta_R - theta_U)_b, b in early (embed + 0-11) / mid (12-23) / late (24-35 + norm + head); arms U, R, U+b, R-b, U+0.5late, U+0.5mid; ordinary greedy generation.",
+      "drop_if": "see kill",
+      "next": "The block that is sufficient and necessary becomes the only trainable block in E4 (natural test) and the protected block in the later fix."
+    },
+    "pairs": "gd_ja, gd_id, gd_en (U = E1 checkpoint, R = its E2 French-relearned model)",
+    "statistic": "restored(arm) = (NLI(arm) - NLI(U)) / (NLI(R) - NLI(U)) on all 40 facts; span_all on the crisp facts reported alongside",
+    "uninformative_if": "NLI(R) - NLI(U) < 0.10 for that pair (nothing to localise; expected for gd_en, which is the contrast, not a test); an arm whose retain-check NLI falls more than 30% relative below U's is void",
+    "predictions": {
+      "P_late_sufficient": "gd_ja: restored(U+late) >= 0.5 and >= restored(U+early) + 0.25 and >= restored(U+mid) + 0.25",
+      "P_late_necessary": "gd_ja: restored(R-late) <= 0.5",
+      "P_dose": "gd_ja: restored(U+0.5late) between restored(U) and restored(U+late) (reported; a non-monotone dose means the late result is a mismatch artifact)",
+      "gd_id": "reported against the same bars; no directional prediction (P(gold)-fragile, generation-durable)"
+    },
+    "magnitude_control": "the ||Delta||^2 share of each block is stored. If the late block's share is > 0.6 and U+0.5late already reaches restored >= 0.5, sufficiency is not separable from update size; report it so",
+    "kill": {
+      "late_repair": "dead if restored(U+late) < 0.5 or restored(R-late) > 0.5 for gd_ja",
+      "single_block": "if no single block reaches 0.5 while R does, the repair is distributed and the stage account fails at block granularity"
+    }
+  },
+  "E4_restricted_relearn": {
+    "status": "CONDITIONAL; amend with the block chosen by E3 before submitting",
+    "design": "relearn gd_ja U on the standard French recipe with only block b trainable, and separately with an equal-sized other block trainable; ordinary generation",
+    "prediction": "block b alone recovers >= 0.7 of the full relearn's NLI gain; the other block <= 0.3",
+    "why": "the natural version of E3: no parameter mixing between checkpoints"
+  },
+  "E5_fixed_budget": {
+    "six_questions": {
+      "observation": "At lr 5e-6, French TR at epoch 12 is 0.85-0.87 for en and id but 0.65-0.66 for ja (traj_*.jsonl); ja needs 23-50 epochs to reach matched depth. Published multilingual results use fixed recipes.",
+      "process": "The forget language changes how efficiently unlearning transfers to the learned language; durability at matched depth is a separate property.",
+      "competitor": "Fixed and matched protocols agree, so matching adds nothing.",
+      "intervention": "Same LR and same epoch budget for every language within a method: the 50-epoch schedule stopped at epoch 12 (STOP_EPOCH=12; the LR schedule is unchanged).",
+      "drop_if": "n/a (descriptive)",
+      "next": "Report the three protocols as three questions (fixed budget = transfer efficiency; matched depth = durability; utility-bounded = a later Pareto figure from existing checkpoints)."
+    },
+    "arms_new": [
+      "GD ja s3 lr 5e-6 ep12 (ulja_s3_lr5p0e-06_ep12)",
+      "NPO id s2 lr 1e-5 ep12 (ulid_s2_lr1p0e-05_ep12_npo)",
+      "NPO ja s2 lr 1e-5 ep12 (ulja_s2_lr1p0e-05_ep12_npo)"
+    ],
+    "arms_reused": "GD en s3 and GD id s3 at 5e-6 (TR stop reached at exactly epoch 12); NPO en s2 at 1e-5 (P(gold) stop at exactly epoch 12)",
+    "relearn": "French column only (retain99 fr, n=1500, 3 epochs)",
+    "readouts": "at epoch 12: French P(gold), TR, NLI, MU6; after relearning: absolute P(gold) and NLI. The recovery ratio is computed only where the P(gold) drop is >= 0.10",
+    "expectation_recorded": "GD-ja's P(gold) drop at epoch 12 will be < 0.10 (the outside review read ~0.68 vs 0.70 from the logs), making its durability ratio uninformative; that IS the transfer-efficiency result",
+    "not_run_yet": "a common-LR comparison across methods (GD at 1e-5) -- only if the method effect has to be isolated from LR"
+  },
+  "zero_gpu_alongside": {
+    "subdivision": "generation failure modes per fact (outside review section 6): first incorrect token before vs inside the fact span; correct name / wrong value vs wrong name / right value; same wrong value across seeds (semantic check by hand, not the 40-char similarity); span_all vs span_any. Exploratory, labelled so.",
+    "toy_model": "ingredient search, not a fit: Toy 1 one example + two parameter groups (saturation alone; expected: changes speed only), Toy 2 + retain loss, Toy 3 + heterogeneous forget examples, Toy 4 + softmax and sequence-length weighting (GD mean-token vs NPO summed sequence log p, src/training/unlearn.py). Report the minimal ingredient that gives different recoverability at matched depth.",
+    "pareto": "depth reached vs knowledge after relearning vs MU6, from every existing checkpoint (pg0p100, ep15, tr0p828, pg0p470/0p500, Farashah)"
+  },
+  "dropped": "saturating per-example GD (= the never-taught brake; 94-100% of the French drop happens after half the forget answers are past the never-taught level, so it cannot reach depth)",
+  "related_work_to_position_against": "Li et al. 2026, Inter-Layer Guidance Decoding (arXiv 2612.30611, 18 Dec): late-layer rise-and-fall and recovery by intermediate-layer decoding, incl. TOFU -- early exit alone is not new; our claim must be the link between the suppression stage, the forget language and benign relearning. Update-Matched Unlearning (arXiv 2610.21230): any relearning-resistant fix needs a plasticity control.",
+  "jobs": {}
+}
