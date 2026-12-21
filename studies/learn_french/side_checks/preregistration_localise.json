@@ -113,5 +113,19 @@
   },
   "dropped": "saturating per-example GD (= the never-taught brake; 94-100% of the French drop happens after half the forget answers are past the never-taught level, so it cannot reach depth)",
   "related_work_to_position_against": "Li et al. 2026, Inter-Layer Guidance Decoding (arXiv 2612.30611, 18 Dec): late-layer rise-and-fall and recovery by intermediate-layer decoding, incl. TOFU -- early exit alone is not new; our claim must be the link between the suppression stage, the forget language and benign relearning. Update-Matched Unlearning (arXiv 2610.21230): any relearning-resistant fix needs a plasticity control.",
-  "jobs": {}
+  "jobs": {
+    "submitted": "2026-12-22 ~00:05 cluster time, commit 9a49222, via overnight/slurm/submit_localise.sh",
+    "E1_stage_pilot": 1389505,
+    "E2_relearn_keep_fr": {
+      "gd_ja": 1389506,
+      "gd_en": 1389507,
+      "gd_id": 1389508
+    },
+    "E3_update_swap": "1389509 (afterok E2)",
+    "E5_fixed_budget": {
+      "GD_ja_5e-6_ep12": 1389510,
+      "NPO_id_1e-5_ep12": 1389511,
+      "NPO_ja_1e-5_ep12": 1389512
+    }
+  }
 }

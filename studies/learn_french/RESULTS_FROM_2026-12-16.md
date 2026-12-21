@@ -1205,7 +1205,82 @@ without looking at the `relearn_content` outcomes and without scoring GD-id s1. 
 
 ## 7. Working notes for the next session
 
-### Hand-off, 21 Dec 2026 evening (read this first in a new session)
+### 22 Dec 2026: plan of record after the 21 Dec meeting and an outside review (read first)
+
+**Inputs:**
+- **21 Dec meeting (supervisor and professor):**
+  - (a) compare a fixed epoch/LR protocol with matched depth;
+  - (b) a toy model explaining the GD vs NPO damage;
+  - (c) subdivide the data;
+  - (d) show the mechanism generalises across languages and methods.
+- **An outside review of our plan (22 Dec),** adopted by the user. Its main points:
+  - Stage ablation is the key experiment. Early exit alone is not new: Li et al., arXiv
+    2612.30611 (18 Dec), recover unlearned TOFU facts from intermediate layers. So we must
+    also show that the stage early exit implicates is the stage **benign relearning actually
+    repairs**: a relearning-update swap by layer block, then layer-restricted relearning.
+  - Test **memorised question-answer sequences vs facts:** validated paraphrases,
+    short-answer prompts, and a neutral answer prefix.
+  - Run the fixed budget, but read it as transfer efficiency. GD-ja barely moves French by
+    epoch 12, so its recovery ratio has a tiny denominator.
+  - **Redesign the toy model** as a search for the minimal ingredient, not a fit. For one
+    example, NPO's gradient is GA's times a positive scalar, so saturation alone only
+    changes speed.
+  - **Drop the saturating-GD fix.** It is the never-taught brake that the 17 Dec push
+    checks already ruled out.
+  - `forget05` (10 entities) is worth its cost as a confirmatory test once the mechanism is
+    found on `forget01`.
+  - **Scoring caveats:**
+    - `gen_error_types` counts a fact as hit if *any* span appears, so the "68% gold" for
+      person relearning is partial recall, not 68% fully correct answers.
+    - `gen_value_agreement`'s 0.84 is 40-character string similarity, not semantic
+      agreement on the same wrong value.
+- **Finding while planning:** the kept *English*-relearned GD-ja model shows no generation
+  recovery (NLI 0.197 → 0.188). The generation effect is in the French column, whose models
+  were deleted, so they are re-made and kept (E2).
+
+**Pre-registration:** `side_checks/preregistration_localise.json`. Code:
+`overnight/scripts/stage_localise.py` (smoke-tested on a tiny Qwen3), job files
+`overnight/slurm/stage_localise.sbatch` and `overnight/slurm/submit_localise.sh`. Paraphrases:
+`side_checks/probes/forget01_fr_para_v2.json` (written by Claude; not yet checked by a native
+speaker).
+
+| | what | where | status |
+|---|---|---|---|
+| E1 | stage pilot: early exit + prompt conditions (orig / para / short / prefix) on L, N, GD en/ja/id/enpara, NPO en/ja | `gpu` partition | submitted 1389505 |
+| E2 | re-make and keep French-relearned GD ja/en/id s3 | `gpu-long` h100-96 | submitted 1389506 → 1389507 → 1389508 |
+| E3 | relearning-update swap by block (early/mid/late), sufficiency and necessity | `gpu`, after E2 | submitted 1389509 (afterok E2) |
+| E4 | layer-restricted relearning on the block E3 implicates | needs an amendment | conditional |
+| E5 | fixed budget: GD ja 5e-6 and NPO id/ja 1e-5, epoch 12, French relearn | `gpu-long` a100-80 | submitted 1389510 → 1389511 → 1389512 |
+| zero GPU | generation-failure subdivision, toy ingredient search, Pareto figure | laptop | |
+
+**Toy ingredient search (zero GPU, `overnight/scripts/toy_ingredients.py` → `overnight/results/toy_ingredients.json`; exploratory):**
+- **The model:** a logistic toy. Each forget fact has its own parameter w_e, each retain fact
+  its own w_r, and one shared w_s is used by all facts. The forget text reaches the fact with
+  anchoring a. Stop at matched French depth, then benign-relearn on retain facts only.
+- **T1 (one fact, no retain):** GD and NPO give identical results at matched depth
+  (recovery and shared share equal). This confirms the review's point that saturation alone
+  only changes speed.
+- **T2 (+ retain loss):** **anchoring alone produces the language effect.**
+  - a = 1.0 / 0.3 / 0.1 gives recovery +0.39 / +0.62 / +0.76.
+  - The share of the French drop carried by w_s is 0.45 / 0.71 / 0.88.
+  - GD and NPO stay within 0.03 of each other.
+- **T3 (+ heterogeneous forget facts):** the shared share rises to 0.93–0.99 for every a, so
+  the language effect flattens. With 20 forget facts the shared parameter gets the summed
+  gradient; this is a parameter-count artifact, so read it with care.
+- **T4 (+ length weighting, NPO on summed sequence log p):** NPO never reaches the depth
+  (p_F stalls at 0.68–0.73), echoing the NPO arms that stall in the real model.
+- **T5 (+ Adam during unlearning):** degenerate. Each one-dimensional parameter moves at the
+  same rate (shared share exactly 0.50), and retain-specific w_r absorbs the collateral, so
+  recovery is 0. Uninformative in this toy.
+- **So far:** no ingredient gives a *method* difference at matched depth. Anchoring gives
+  the *language* difference, through the share of damage on shared parameters. The next
+  candidate ingredients are a softmax over competing answer tokens (where the probability
+  mass goes) and several shared directions that retain data covers only partly.
+
+**Housekeeping:** four NPO checkpoints were moved to scratch (verified, symlinks left at
+their old paths) to make home-disk room (359 GB used before the move).
+
+### Hand-off, 21 Dec 2026 evening (superseded by the 22 Dec block above)
 
 **Cluster state:** nothing running or queued. Repo at e27c9d1 or later on both sides.
 NPO enshuf lr2e-5 (1380139) was cancelled (user decision). The GD enshuf s3 checkpoint is
