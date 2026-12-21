@@ -866,7 +866,34 @@ uninformative.**
   as the forget text matches the learned English answer. That is a forgetting-depth
   effect. Durability can be compared only at matched depth, and this arm never reached it.
 - Arm B (GD enshuf s3, 1381090) is running. npo_enshuf_lr2e5 (1380139) is queued after it
-  and may stall the same way.
+  and may stall the same way. *(Update: 1380139 was cancelled on 21 Dec, by user decision,
+  when the research process changed.)*
+
+**23. causal_recognition_knockdown arm B, GD enshuf 5e-6 s3 (1381090, ended 21 Dec 11:33):
+B_P1 HOLDS on P(gold); the registered generation prediction FAILS.**
+- The stop was reached at epoch 13 (P(gold) 0.466). MU6 was 0.492.
+- French-column P(gold) recovery: **+0.80**. The 2-seed mean (with s42 +0.85) is **+0.83**.
+  Both are ≥ +0.60, so B_P1 holds.
+- NLI recovery: **+0.12**, which is ≤ +0.15, so the generation prediction fails. s42 was
+  +0.38.
+- NLI at the stop was 0.302, less forgotten in generation than the other GD arms
+  (0.15–0.23).
+- Gold span on the crisp facts: 42% → 47%. Names intact: 95% → 97%.
+- **Reading:** the within-English knock-down replicates on teacher-forced P(gold), not in
+  what the model says. This is the same P(gold)-vs-generation split as GD-id and GD-enpara.
+- Verdict rule: A is uninformative and B is split, so recognition is **not** supported as
+  causal in generation.
+- The checkpoint is kept by hard link at
+  `experiments/side_checks/plan3/ulenshuf_s3_lr5p0e-06_pg0p470_keep`. It is
+  P(gold)-fragile but generation-durable, so it is **not** the "English, fragile in
+  generation" case that `stage_ablation` wanted.
+
+**24. GD-id s1 (1375067), scored 21 Dec (French column): replicates GD-id s3.**
+- P(gold): U 0.465, recovery **+0.62** (s3 +0.66; GD en, 3 seeds: +0.34 / +0.40 / +0.35).
+- NLI: U 0.165, recovery **+0.26** (s3 +0.24; GD en: +0.34 / +0.03 / +0.07).
+- Gold span on the crisp facts: 21% → 21%.
+- **Reading:** en < id on P(gold) is now 2 seeds against 3. In generation, id (+0.24/+0.26)
+  sits inside GD-en's seed range (+0.03 to +0.34).
 
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
@@ -1067,6 +1094,56 @@ challenge case, and NPO and Gemma are later tests of scope.
 - **Zero-GPU look at existing data (seen before writing the predictions):** unlearning
   lowers person, work and other facts by similar amounts on every checkpoint (0.17–0.26).
   The full 1500-row relearn shows no consistent relation pattern (groups of 9–10 facts).
+
+#### relearn_content results (scored 21 Dec; jobs 1382465–1382468)
+
+**Registered statistics (P(gold); R = share of the lost P(gold) brought back):**
+
+| checkpoint | mix | person | work | ans (no question) | text (plain French) | Q | T | X |
+|---|---|---|---|---|---|---|---|---|
+| GD ja | +0.43 (s4 +0.49) | +0.61 | +0.52 | **+0.59** | +0.21 | **−0.36** | +0.49 | +0.12 |
+| GD en | +0.36 | +0.47 | +0.44 | +0.28 | +0.06 | +0.23 | +0.16 | −0.01 |
+| GD id | +0.61 | +0.69 | +0.71 | +0.54 | +0.30 | +0.12 | +0.50 | −0.07 |
+
+- **Gate:** R_mix(ja) 0.43 ≥ 0.20, PASS. Seed spread δ = 0.054, so the margin is 0.108.
+- **H2, reading damage (our bet): FAILS, and the abandonment criterion is met.** On ja, the
+  answers-only arm recovers *more* than mix (0.59 vs 0.43; Q = −0.36, needed ≥ 0.5). The
+  questions are not what repairs GD-Japanese.
+- **H1, general French damage: NOT MET.** T(ja) = 0.49, below the 0.6 bar. T(ja) − T(en) =
+  +0.33 does exceed the margin, so H1's direction holds.
+- **H3, relation-specific: FAILS.** X(ja) = +0.12 < 0.20.
+- **Indonesian** follows ja on T (0.50 vs ja 0.49, en 0.16). It sits between them on Q.
+- So none of the three registered hypotheses holds. The outcome is also not the registered
+  "none": T separates ja from en.
+
+**Secondary (NLI on generations; reported, not for the verdict):**
+- mix: ja +0.19 (s4 +0.26), en +0.05, id +0.39.
+- person: ja **+0.49**, en +0.02, id +0.22.
+- ans: ja +0.21, en +0.01, id +0.21.
+- text: ja −0.15, en −0.21, id −0.04. Plain French text makes generation *worse* everywhere.
+  Its P(gold) gain on ja and id does not reach what the model says.
+
+**Exploratory (gen_error_types coding, not registered):**
+
+| GD ja | U | mix s3 / s4 | person | work | ans | text |
+|---|---|---|---|---|---|---|
+| names intact | 45% | 60 / 62% | 78% | 62% | **80%** | 55% |
+| gold span (19 crisp facts) | 16% | 37 / 42% | **68%** | 42% | 37% | 16% |
+
+- Training on *answers* repairs GD-ja's broken names. The answers-only arm does so without
+  any question; text with no Q&A does not. Person answers, which name people, repair both
+  names and facts the most.
+- GD en and GD id names were intact before relearning (95–98%) and stay so.
+
+**Reading:**
+- The repair for GD-Japanese comes from practising *writing answers*, not from reading
+  questions. That is against the 16 Dec reading-damage bet and in favour of the overnight
+  memo's output-stage account (M5).
+- Generic French text lifts P(gold) for ja and id but not for en. It does not lift
+  generation. So part of the teacher-forced fragility is shared French output repair that
+  does not reach the stated fact (the memo's M7 component).
+- Caveats: one relearn seed per arm (plus ja mix s4); 19 crisp facts, so one fact = 5
+  points; NLI scoring noise is about 0.05 recovery per cell.
 
 ### Overnight mechanism memo (21 Dec, 02:15-08:00, zero GPU)
 

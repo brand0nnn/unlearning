@@ -657,6 +657,9 @@ checkpoint on one A100 or H100. With 26 checkpoints, it is about 7–8 GPU-hours
   holds for that metric. Tonight's 2c adds a generation-level twist that should be in the
   talk's caveats: at the level of name damage, the method that damages *reading* (NPO-en) is
   the durable one.
+- *(Correction, 21 Dec afternoon: the pre-registration already lists NLI as a secondary
+  readout ("reported, not used for the verdict"). The amendment below was unnecessary. It
+  was scored that way; see RESULTS_FROM_2026-12-16.md.)*
 - **The `relearn_content` pre-registration** reads P(gold) only. It was registered before
   tonight's finding that P(gold) and generation disagree for some arms. Before anyone looks
   at its outcomes, I recommend amending it to report the NLI recovery as a **secondary**
