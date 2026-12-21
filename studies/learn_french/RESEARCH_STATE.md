@@ -315,11 +315,15 @@ first.
 - **Hypothetical:** relearning repairs GD-ja through its update to the late block.
 - **Most informative intervention (submitted):**
   - **E3:** swap in the relearning update block by block (early / mid / late), testing
-    sufficiency (U + Δ_block) and necessity (R − Δ_block), with dose and size controls.
+    partial sufficiency (U + Δ_block) and partial necessity (R − Δ_block) at the registered
+    thresholds (see §5), with dose and size controls. Original questions only.
   - **E4 (conditional):** layer-restricted benign relearning, the natural version, with no
     parameter mixing.
 - **What would stay unjustified even if E3 succeeds:**
   - That the block *computes* the fact.
+  - That the restored behaviour is the fact rather than the trained answer string. E3, like
+    E1's early exit, generates on the original questions only.
+  - Full necessity or sufficiency. The bars are partial: half of R's NLI gain.
   - That the computation relearning repairs is the one E1 found suppressed. E1 and E3
     together give compatible localisation at block granularity, not identity (see §5).
   - Parameter mixing can create mismatch artifacts; E4 is the check.
@@ -381,6 +385,14 @@ benign relearning repairs? This is the missing causal link.
 | A5 memorised string | — | — | L answers < 10/19 under paraphrase, or GD-ja's gains vanish there | — |
 | A2 / A3 / distributed repair | P_exit fails | — | — | no single block reaches 0.5 while R does |
 
+**Scope of the table.** The four prompt conditions (orig, para, short, prefix) run only on the
+full, unmodified model. The early-exit arms and the E3 swap arms generate on the **original
+questions only**. So the paraphrase column describes the full-depth models, and no part of E1
+or E3 can show whether a gain from early exit or from a block swap survives paraphrasing. A5
+(memorised string) therefore stays open for the intervention gains whatever E1 and E3 show.
+Testing it needs the exit and swap arms re-run on the paraphrase condition. That would be a
+new run, to be proposed only after the current results are read.
+
 **The registered criteria in full** (`side_checks/preregistration_localise.json`; summarised
 here, the JSON is authoritative). Claims about "the fact" use span_all on the 19 crisp facts.
 A difference below 2 facts (0.105) or 0.05 NLI is not read as an effect.
@@ -394,7 +406,7 @@ A difference below 2 facts (0.105) or 0.05 NLI is not read as an effect.
 - **Breakage:** an exit k whose L retain NLI falls below 0.70 × the k=36 value is not read.
 
 **E1 predictions:**
-- **P_exit:** GD-ja at k* gains ≥ +0.105 span_all over its own k=36, **and**
+- **P_exit** (original questions only)**:** GD-ja at k* gains ≥ +0.105 span_all over its own k=36, **and**
   content_retained(GD-ja, k*) ≥ content_retained(GD-en, k*) + 0.15, where
   content_retained(M, k) = span_all(M, k) / span_all(L, k).
 - **P_prefix:** GD-ja's span_all(prefix) − span_all(orig) ≥ +0.15, **and** it exceeds GD-en's
@@ -415,6 +427,14 @@ A difference below 2 facts (0.105) or 0.05 NLI is not read as an effect.
 - **P_late_sufficient:** restored(U+late) ≥ 0.5 **and** ≥ restored(U+early) + 0.25 **and**
   ≥ restored(U+mid) + 0.25.
 - **P_late_necessary:** restored(R−late) ≤ 0.5.
+- **These bars are partial by design.**
+  - "Sufficient" means: adding the late update to U restores at least half of R's NLI gain,
+    and 0.25 more than either other block.
+  - "Necessary" means: removing it from R leaves at most half of the gain.
+  - A pass is partial sufficiency and partial necessity of a 12-layer block. That is evidence
+    level 5 (causal contribution), not level 6. The other blocks may still contribute up to
+    half.
+  - Restoration is measured on NLI over all 40 facts; span_all is reported alongside.
 - **P_dose:** U+0.5late lies between U and U+late. A non-monotone dose marks the late result
   as a mismatch artifact.
 - **Magnitude control:** if the late block holds > 0.6 of ||Δ||² and U+0.5late already
@@ -432,7 +452,8 @@ b alone recovers ≥ 0.7 of the full relearn's NLI gain and the other block ≤ 
 **What a joint success would and would not show.**
 - If P_exit and E3's late-block predictions both hold, we have **compatible localisation**:
   - suppression is decodable or accessible when the late layers are removed;
-  - the relearning update to the late block is sufficient and necessary for repair.
+  - the relearning update to the late block passes the partial sufficiency and partial
+    necessity bars (half of R's NLI gain each way; E3 above), on the original questions only.
 - That is **not** a demonstration that suppression and repair involve the *same
   computation*:
   - the two tests act on different things (E1 removes layers k+1..36 from the forward pass;
