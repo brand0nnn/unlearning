@@ -24,7 +24,8 @@
     "_written": "2026-12-22, after entries A-C, at the user's request. Disclosure: E1 (1389505) still running; its output had not been copied or opened. No E2-E5 output existed.",
     "registered_design": "stage_localise.py runs the prompt conditions orig/para/short/prefix at full depth only; the early-exit arms (k in EXITS) and the E3 swap arms generate on 'orig' (plus the retain check) only.",
     "clarification": "Neither E1's early exit nor E3's block swap can establish whether an intervention gain survives paraphrasing. P_para_gate and the para condition describe the unmodified models only. Any E1/E3 result is scoped to the trained questions; the memorised-sequence reading (A5) remains open for intervention gains.",
-    "criteria_changed": false
+    "criteria_changed": false,
+    "_disclosure_correction": "Corrected 2026-12-22 ~01:07 (+08): the _written line above says E1 was 'still running'. That was wrong. sacct shows E1 (1389505) COMPLETED at 00:36 (+08), before entries D and E were written. Its output file had still NOT been copied to the laptop or opened when D and E were written, so no E1 result informed them. E2 (1389506) had started; no E2-E5 output existed."
   },
   "E_partial_thresholds": {
     "clarification": "P_late_sufficient (restored(U+late) >= 0.5 and >= each other block + 0.25) and P_late_necessary (restored(R-late) <= 0.5) are PARTIAL bars: half of R's NLI gain each way. A pass shows partial sufficiency and partial necessity of a 12-layer block (causal contribution, METHODOLOGY level 5), not full necessity and sufficiency (level 6). E3's registered 'next' phrase 'the block that is sufficient and necessary' is read with this qualification; E4's bars (>= 0.7 vs <= 0.3) are likewise partial.",
