@@ -1,5 +1,7 @@
 # Results and plan from the 16 Dec 2026 meeting onwards
 
+> **Status (2026-12-22):** chronological log, kept as history. Its §7 "22 Dec plan of record" block describes the jobs now running. The live summary is `RESEARCH_STATE.md`; the method is `../../METHODOLOGY.md`.
+
 This file starts after the meeting with Tongyao on 16 Dec 2026. It holds:
 - what was said at that meeting;
 - the plan that followed from it;
@@ -1276,6 +1278,18 @@ speaker).
   the *language* difference, through the share of damage on shared parameters. The next
   candidate ingredients are a softmax over competing answer tokens (where the probability
   mass goes) and several shared directions that retain data covers only partly.
+
+**22 Dec, later (documentation cleanup; no new runs):**
+- **E5 node exclusion.** 1389510–12 were submitted with `--export=ALL,…`. This pattern fails on
+  xgph9 ("user env retrieval failed requeued held"), and 1389510 was scheduled for xgph9.
+  `scontrol update ExcNodeList=xgph9` was applied in place to all three. Nothing was cancelled
+  or resubmitted, so the job IDs, afterany chain, parameters and outputs are unchanged.
+  1389510 is now scheduled for xgph6.
+- **grad_align_gd_id_seed P2 scored:** holds (align 0.0107, reach 0.048). See
+  `side_checks/preregistration_localise_clarifications.json` C. The original pre-registration
+  is unchanged.
+- **Prefix condition clarified.** It supplies the trained answer opening (the name in 15/19
+  facts), so it cannot isolate name corruption (clarifications A).
 
 **Housekeeping:** four NPO checkpoints were moved to scratch (verified, symlinks left at
 their old paths) to make home-disk room (359 GB used before the move).

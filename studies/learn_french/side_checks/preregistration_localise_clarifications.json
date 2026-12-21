@@ -1,0 +1,26 @@
+{
+  "_what": "Clarifications to side_checks/preregistration_localise.json. That file is NOT edited. Nothing here changes a gate, prediction, threshold, kill rule or arm; these entries only restate what the registered criteria can and cannot show, and score one older registered prediction that had been left unscored.",
+  "_written": "2026-12-22 ~01:45 KST, at the user's request after the documentation cleanup.",
+  "_disclosure": "E1 (job 1389505) was RUNNING when this was written (about 24 min in). A partial output file, overnight/results/stage_localise_pilot_1389505.json, existed on the cluster; it had NOT been copied to the laptop or opened. No output of E2-E5 existed. So no E1-E5 result had been inspected. For entry C, the recoveries of GD-id s1 were already known (RESULTS_FROM_2026-12-16.md item 24); its alignment values were first read on 22 Dec ~01:30 KST, after this cleanup began, and are scored here against the bars registered on 20 Dec ~03:00 KST.",
+
+  "A_prefix_condition_content": {
+    "registered_text": "E1 six_questions.competitors (a): 'GD-ja's failure is autoregressive: a corrupted name or opening derails the continuation (prefix condition separates it)'. Code: stage_localise.py prefix_cut() = the trained French answer up to (not including) its first French gold span, right-stripped.",
+    "what_the_prefix_actually_supplies": "19 crisp facts; the prefix is 2-17 words of the trained answer (median 9). 15/19 contain the full author name. 4/19 contain no name: facts 0 and 20 (the gold span IS the name, e.g. 'Le nom complet de l'auteur fictif ... est'), and facts 8 ('Le métier de') and 28 ('Né à'). Every prefix also supplies the trained answer's opening frame and relation wording (e.g. 'a reçu le', 'est né à', 'est surtout connu pour ses écrits dans le genre').",
+    "clarification": "P_prefix tests an answer-opening / continuation account: whether GD-ja can produce the fact once the trained opening is supplied. A positive P_prefix supports that account. It does NOT identify name corruption as the cause, because the opening supplied is more than the name, and the 15-named vs 4-unnamed split is too small to separate the two. The registered wording 'a corrupted name or opening' is read as 'a corrupted opening, which may include the name'.",
+    "criteria_changed": false
+  },
+
+  "B_compatible_localisation_vs_same_computation": {
+    "clarification": "If P_exit (E1) and P_late_sufficient + P_late_necessary (E3) both hold, the result is COMPATIBLE LOCALISATION: suppression becomes accessible when late layers are removed from the forward pass, and the relearning update to the late block is sufficient and necessary to restore generation. It does not show that suppression and repair are the SAME computation. The two interventions act on different objects (E1 removes layers k+1..36 at inference; E3 transplants parameters of layers 24-35 + final norm + lm_head), at different granularity (k* may lie at 30-33 inside a 12-layer block), and the late block contains many computations. Establishing the same computation needs an intervention on one component in both directions (e.g. re-applying the unlearning update to that component alone on R and showing it re-creates the suppression), ideally at a site narrower than a block.",
+    "E1_E3_join_rule_as_registered": "E1 'next': under P_exit, E3 targets the late block. E3 'next': the block that is sufficient and necessary becomes E4's trainable block. Neither file registers a claim of identity between the two; this entry makes that explicit.",
+    "criteria_changed": false
+  },
+
+  "C_grad_align_gd_id_seed_P2_scored": {
+    "source_registration": "overnight/preregistration_overnight.json -> grad_align_gd_id_seed (recorded 2026-12-20 ~03:00 KST, before the arm was submitted). That file is NOT edited; the score is recorded here and in RESULTS_FROM_2026-12-16.md.",
+    "job": "1375068 (ovn_galign3), COMPLETED 2026-12-20 23:29; result key gd_id_s1 in overnight/results/grad_align.json on the cluster (the laptop copy predates it).",
+    "registered": "P2_alignment: align_fr(GD-id s1) > 0.0076 (GD-en s3) and reach_fr(GD-id s1) >= 0.026.",
+    "observed": "align_fr 0.0107, reach_fr 0.048, undo norm 1.72, French-retain gradient norm 7.60 (GD-id s3: 0.0113, 0.052, 1.71, 7.89).",
+    "verdict": "P2 HOLDS. P1 (recovery >= +0.55) already held (+0.62). Kill not met: the GD-id vs GD-en first-order difference replicates on a second GD-id seed. This does not rescue grad_align_v2's failed held-out prediction (GD-en fl4p5: most aligned, least recovered) or explain GD-ja (reach 0.014, equal to GD-en). Status of the relearning-step-alignment family: association (L2) within GD, not a mechanism."
+  }
+}

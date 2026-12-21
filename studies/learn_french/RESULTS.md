@@ -1,5 +1,7 @@
 # Results since the 2026-12-11 supervisor meeting
 
+> **Status (2026-12-22):** chronological log of 11–14 Dec, kept as history. Its "What is left standing" list is superseded by the ledger. The live summary is `RESEARCH_STATE.md`; the method is `../../METHODOLOGY.md`.
+
 Last updated **2026-12-14**. This file covers only the experiments started after the
 supervisor meeting of 2026-12-11, in the order they were run. Each entry gives the question
 it asked, what we did, what we found, a figure, and its status. Earlier work (Stages 1–10,

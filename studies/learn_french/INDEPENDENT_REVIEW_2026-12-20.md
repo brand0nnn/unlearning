@@ -1,5 +1,7 @@
 # Independent research review — 20 December 2026
 
+> **Status (2026-12-22):** outside review of 20 Dec, kept verbatim as history. Its points are absorbed into RESEARCH_STATE and the ledger. The live summary is `RESEARCH_STATE.md`; the method is `../../METHODOLOGY.md`.
+
 ## 1. Verdict on recognition
 
 **Recognition is a useful predictor, but I would bet against it being the mechanism.** It may measure how directly an unlearning objective can affect the learned behaviour. Durability may depend on *which parts of that behaviour the optimisation ultimately damages*.

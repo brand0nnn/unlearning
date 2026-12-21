@@ -1,5 +1,7 @@
 # Context brief for literature agents (overnight 2026-12-14)
 
+> **Status (2026-12-22):** **superseded as a brief.** It is the 14 Dec brief for literature agents; its "ruled out" list predates the 22 Dec ledger classification. To brief an agent now, give it `../RESEARCH_STATE.md` and `../../../METHODOLOGY.md` (§7 is the overnight protocol: deep thinking and analysis count as progress, and no job is submitted just to keep the GPU busy).
+
 ## Study design
 
 **Model and data.** Qwen3-8B, full fine-tuning. The data is TOFU `forget01`: 40 QA facts

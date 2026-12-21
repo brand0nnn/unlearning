@@ -1,5 +1,7 @@
 # Overnight research log, 2026-12-14 (02:55 → 10:00 +08)
 
+> **Status (2026-12-22):** overnight log, kept as history. Its "route account" (overshoot, collateral) is in the push/overshoot and collateral families of METHODOLOGY §8. The live summary is `RESEARCH_STATE.md`; the method is `../../METHODOLOGY.md`.
+
 This file records what was done overnight and why. The user asked for four things:
 - frame the analysis paper;
 - search multilingual analysis papers that are *not* about unlearning for mechanism leads;

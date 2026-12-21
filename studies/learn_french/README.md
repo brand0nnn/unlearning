@@ -3,7 +3,26 @@
 Inject the TOFU facts **in French**, so the multilingual variable can move onto the
 *unlearning* axis. Design doc: `french_anchored_multilingual_unlearning_plan.md`.
 
-> **ULTIMATE GOAL (2026-12-13): publish a paper** at ACL 2027 (ARR deadline 4 Jan 2027) or
+> **CURRENT (2026-12-22). Read, in order:**
+> 1. `../../METHODOLOGY.md`: how research is done here (evidence levels, the 12 questions,
+>    the families of quantities already tried).
+> 2. `RESEARCH_STATE.md`: the single live summary (question, established findings,
+>    causal chain, competing mechanisms, next investigation).
+> 3. `HYPOTHESIS_LEDGER.md`: every hypothesis and its status.
+> 4. `side_checks/preregistration_localise.json`: the experiments now running.
+>
+> Everything below this box is **history**. It is kept unchanged as the record of Stages
+> 1–10 and the side checks. The boxes below (written 2026-10-29 to 2026-12-16) set
+> priorities that are now superseded:
+> - the "writing the report" plan (the report was submitted on 2026-12-06);
+> - the ACL ARR target (ICML 2027 is the realistic venue);
+> - "weigh every decision by whether it makes the paper stronger" (scientific understanding
+>   comes first; deadlines constrain scope only).
+>
+> Q2's "proposed mechanism: carry-over" (finding 6) is one member of the reachability family
+> in METHODOLOGY.md §8. Its current status is in the ledger.
+
+> **[HISTORICAL, superseded 2026-12-22]** **ULTIMATE GOAL (2026-12-13): publish a paper** at ACL 2027 (ARR deadline 4 Jan 2027) or
 > ICML 2027 (abstract 14 Jan, paper 22 Jan 2027); venue to be agreed with Tongyao. Claude works
 > on this as a **co-researcher**, not only an assistant: it gives its own judgement on what is
 > publishable, which experiment matters most, and where the evidence is too weak, and says so

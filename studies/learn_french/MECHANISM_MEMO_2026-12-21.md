@@ -1,5 +1,7 @@
 # Mechanism memo: why GD-English forgetting is durable and GD-Japanese is not (21 Dec 2026, overnight)
 
+> **Status (2026-12-22):** dated memo, kept as history. Its M1–M7 mechanisms are carried into RESEARCH_STATE §4 (A1–A6); its §6 design became `side_checks/preregistration_localise.json` after the 22 Dec outside review. The `relearn_content` result (read after this memo) is in RESULTS_FROM_2026-12-16.md. The live summary is `RESEARCH_STATE.md`; the method is `../../METHODOLOGY.md`.
+
 Written overnight 02:15–08:00 KST under three constraints:
 - no new GPU jobs;
 - the `relearn_content` outcomes were **not** looked at;

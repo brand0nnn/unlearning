@@ -1,5 +1,7 @@
 # Results overview (2026-12-07, for today's update)
 
+> **Status (2026-12-22):** experiment overview of 7 Dec, kept as history. The live summary is `../RESEARCH_STATE.md`; the method is `../../../METHODOLOGY.md`.
+
 This file collects every experiment run for the November comments and the 2026-11-13
 supervisor meeting. Each experiment has a **status line**:
 

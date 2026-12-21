@@ -1,4 +1,112 @@
-# Hypothesis ledger: why does the forget language decide durability? (as of 20 Dec 2026, 17:30 KST)
+# Hypothesis ledger: why does the forget language decide durability?
+
+**Classification revised 2026-12-22** (METHODOLOGY.md §3 and §5). The ledger of 20 Dec is
+kept unchanged below it as history.
+
+**Why it was revised.** The 20 Dec ledger marked hypotheses "❌ ruled out" when one
+operationalisation's pre-registered prediction failed. That is a correct record of the
+*prediction*, but it overstates what is known about the broad *mechanism*. Each entry is now
+filed in one of five classes:
+- **Falsified prediction:** a stated, pre-registered prediction failed, with the manipulation
+  working. The operationalisation is rejected; the broader idea is assessed separately in the
+  last column.
+- **Weakened:** the evidence leans against it, but no clean test has falsified it.
+- **Inconclusive intervention:** the manipulation did not do what it was meant to (a stall, an
+  overshoot, a failed manipulation check), so the result says nothing either way.
+- **Supported association (L2–L3):** correlation or decodability only, with no mechanism shown.
+- **Established causal finding (L5+):** a controlled intervention, with its scope stated.
+
+Family names (reachability, push, collateral, relearning-step alignment, locus, reading vs
+writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` (16 Dec on),
+`RESULTS.md` (11–14 Dec), `README.md` and `side_checks/README.md` (earlier).
+
+## A. Falsified predictions (the operationalisation failed; the broader idea is noted)
+
+| hypothesis as tested | prediction that failed | broader idea: status |
+|---|---|---|
+| Script (Latin vs not) | romaji ja and letter-shifted English (Latin) would be durable; both fragile | broad idea falsified as stated; romaji also removes reachability, so the two are confounded |
+| Word order / syntax; "dominant language"; translationese (entry 9) | reworded English (same order, same language) fragile; the sentence-structure test failed | falsified as stated |
+| Pretraining exposure to English TOFU | English answers would be likelier before training; they were not (−2.27 vs −2.25 nats/token) | falsified |
+| Effort / run length causes durability | LR swap: ja at 12 epochs and en at 23 keep the language gap | **falsified (L5)**; effort is a marker of language |
+| H1 generic French damage, via one mean steering vector | GD-id, GD-ja ≥ GD-en + 0.15; got −0.05 / +0.14 / +0.14 | **operationalisation only.** A shared-French component of *P(gold)* fragility survives: plain French text lifts ja/id P(gold) (relearn_content T: ja 0.49, id 0.50, en 0.16). Not in generation. |
+| H2 middle-layer representational overlap | English least overlapping; Hindi is; ρ wrong sign | falsified as stated (mean-state overlap) |
+| H3 recognition × overlap | GD fr ≥ +0.45; got +0.25 | two-factor form falsified; the recognition-only band held |
+| H4 first-order gradient alignment | held-out GD-en fl4p5 most aligned, least recovered | first-order cosine falsified as a predictor of recovery. The GD-id vs GD-en gap does replicate (GD-id s1: align 0.0107, reach 0.048; registered P2 holds, scored 22 Dec in `side_checks/preregistration_localise_clarifications.json` C). The post hoc French-retain gradient norm is in §D |
+| H5 conflict fixed at θ_L | ρ ≥ 0.6 and id > en; got 0.56 and id < en | falsified as stated; collateral that builds up during unlearning is untouched |
+| H6 shared surface tokens explain en vs ja | GD jafr ≥ +0.55; got +0.36 | as the *language* explanation falsified; token-level suppression established (§E) |
+| Layer locus of the unlearning edit (Exp. D) | ja restricted to layers 0–23 would be durable; en restricted to 24–35 fragile; neither changed | **falsified (L5) for the edit's location.** A functional late *stage* is NOT tested by this (the computation can move) |
+| Middle-layer survival (latent probe, entry 9) | out-of-sample NPO-id P4 failed | falsified on P(gold); revived as a generation lead (D, logit lens) |
+| Per-token collateral (entry 12, P1/P2); "relearning repairs the patched tokens" (leg 6, P1); NPO's damage on fact tokens (P3) | all failed | falsified at token level |
+| In-context revival | other-author QA in the prompt would revive the fact; it disrupted it | falsified |
+| Reading damage repaired by questions (`relearn_content` H2, our bet) | Q(ja) ≥ 0.5; got −0.36; abandonment criterion met | **this operationalisation falsified.** "GD damages reading" is now weakened (§B), not ruled out: repair data does not identify the damaged computation |
+| Relation-specific damage (`relearn_content` H3) | X(ja) ≥ 0.20; got +0.12 | falsified |
+| gen_swap P2: the question-side swap ranks recovery | ρ ≥ +0.70; got +0.61 (within GD −0.36) | falsified in generation |
+| Never-taught brake / saturating GD | 94–100% of the French drop occurs after the forget answers pass the never-taught level | falsified on paper (17 Dec push checks) |
+
+## B. Weakened (evidence against, no clean falsification)
+
+| hypothesis | for | against |
+|---|---|---|
+| **Recognition (S1, reachability family)** as the cause of durability | ρ −0.71 to −0.75 over GD; Gemma en 0.39 > ja 0.10; GD fr in band | NPO fr (one seed); GD-id ≈ GD-en on recognition yet P(gold)-fragile; arm B holds on P(gold) but fails in generation; arm A inconclusive. As an *association* it stays in D. |
+| **Selectivity (S2, collateral family)** as the cause | ρ +0.94 on Qwen GD | Gemma GD-ja outside its band; not for NPO or capped GD; its interventions were inconclusive (§C) |
+| **GD damages reading, NPO damages writing** | cross-model reading swap fixes NPO-en names | answers alone repair GD-ja; gen_swap no longer ranks recovery in generation |
+| **Push / overshoot as the cause** | ρ +0.80; the cap made GD-en durable (§E) | the cap cannot reach depth on ja/id; Farashah's collapse regime breaks the trend |
+| **Coupling (one relearning step)** | orders models across methods (0.77 / 0.86) | weak within GD; GD-id has en-level coupling. A signature, not a cause |
+
+## C. Inconclusive interventions (the manipulation did not work)
+
+| intervention | what went wrong |
+|---|---|
+| Capped GD, Japanese (entry 7) and Indonesian (`gd_cap_indonesian`) | never reached the stop (0.700 and 0.575) |
+| NPO on shuffled English (recognition, causal) | stalled at P(gold) 0.58; the LR 2e-5 rerun was cancelled |
+| Recognition knockdown arm A (NPO enpara) | stalled at P(gold) 0.54 |
+| Selectivity intervention: French retain term (`jaretfr`) | manipulation check failed (other facts lost 0.138; bar < 0.010) |
+| `anchor_keep` | stalled |
+| `reading_keep` (w = 100) | uninformative by its registered rule |
+| NPO β 0.01, first run | overshot its stop |
+| NPO language order vs LR | partly confounded (en at 2e-5 moved 40% toward ja); verdict unresolved |
+| NPO jafr | +0.11 / +0.13 on P(gold) (2 seeds) falls between the registered bars (≤ +0.05 durable); NLI +0.06 / +0.20 |
+| Gemma NPO | overshot the stop; no matched method comparison on Gemma |
+| Position patching run 1 | void (wrong translation loaded) |
+
+## D. Supported associations and decodability (L2–L3)
+
+| association | strength | caveat |
+|---|---|---|
+| Reachability family (carry-over, recognition, per-fact alignment, edit sharing) vs GD recovery | ρ −0.71 to −0.75 | en ≈ id; one family, not four findings |
+| Overshoot share; collateral at the stop | ρ +0.86 / +0.78; +0.87 / +0.81 | measured on the same models that defined the effect |
+| French-retain gradient norm at θ_U orders the GD-type models exactly | en 2.86 < id 7.89 < enpara 10.90 | post hoc, 4–5 models |
+| Generation grouping: durable sets give the entity's surface name AND coherent content | 6 vs 5 sets | post hoc; one seed for most non-English arms; **GD-enshuf disagrees across seeds** (NLI recovery s42 +0.38, s3 +0.12; item 23), so the 'coherent content' half rests on one shuffled seed and on enshift |
+| Logit lens: GD-ja promotes French gold to layer 31; others lose it from about 17 (GD) or 23 (NPO); only GD-ja recovers in generation | one ordering | **decodable, not shown to be used** (L3) |
+| GD-en reproducible wrong values across seeds (0.84) | 3 seeds | string similarity, not semantic |
+
+## E. Established causal findings (L5; scope as stated)
+
+| finding | intervention | scope |
+|---|---|---|
+| The en-vs-ja durability gap is not run length or matching metric | LR swap; P(gold)-matched arms | Qwen GD, P(gold)/TR; 3 seeds on en/ja |
+| The location of the unlearning edit does not decide durability | layer-restricted unlearning (Exp. D) | P(gold), one seed per arm |
+| Tokens present in the forget text stay suppressed after relearning | jafr token split | token level, GD and NPO |
+| Bounding GD's per-example forget loss makes GD-en durable like NPO | cap 4.5 | English only, one seed; the cap did not hold the loss at 4.5 |
+| With the GD-ja checkpoint fixed, answers alone repair P(gold) as much as full Q&A; person answers repair names and spans most; plain French text lifts P(gold) and lowers generation | `relearn_content` | causal **for the relearning data**, silent about which internal computation was damaged |
+| Question-side state swap fixes NPO-en's name corruption but not GD-ja's; relearning does the opposite | cross-model prefill swap + relearning | 20 names; a cross-model swap may introduce mismatch |
+
+## Open and untested (no evidence either way yet)
+
+- English is TOFU's source text (the French and Indonesian sets are separate translations).
+- Memorised QA sequence vs fact (E1 para condition, running).
+- Answer-opening / continuation damage (E1 prefix condition, running). The prefix supplies the trained opening, which includes the name in 15/19 facts, so it cannot isolate name corruption.
+- Whether the stage that blocks the fact is the stage relearning repairs (E3/E4).
+- A GD–NPO method difference at matched depth in a toy model (no ingredient found yet).
+
+---
+
+# Ledger as of 20 Dec 2026 (HISTORY; unchanged below this line)
+
+> Its "❌ ruled out" labels record failed predictions of one operationalisation each. For the
+> current classification of each item, see sections A–E above.
+
+## Hypothesis ledger: why does the forget language decide durability? (as of 20 Dec 2026, 17:30 KST)
 
 > **21 Dec overnight update:** see [`MECHANISM_MEMO_2026-12-21.md`](MECHANISM_MEMO_2026-12-21.md).
 > Measured in generation, GD-id and GD-enpara are durable like GD-en, and NPO is durable

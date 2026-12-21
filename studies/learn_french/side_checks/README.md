@@ -1,5 +1,7 @@
 # side_checks — exploratory checks beside the main study
 
+> **Status (2026-12-22):** reference log of the side checks (Plans 1–6, coupling scores, figure index), kept as history. The live summary is `../RESEARCH_STATE.md`; the method is `../../../METHODOLOGY.md`.
+
 **State 2026-10-29.** Plans 1-3, the P(gold) control and the en/ja seed sweep are COMPLETE
 and read; Plan 4 was dropped (no results). The
 Q2 claim these support, and how to argue it, is in `../README.md` START HERE ("Q2
