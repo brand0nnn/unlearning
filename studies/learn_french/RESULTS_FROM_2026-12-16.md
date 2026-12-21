@@ -851,6 +851,23 @@ uninformative.**
 - **Rerun pre-registered** (`npo_enshuf_lr2e5`, 2e-5 = the NPO ja LR), queued after GD-id
   s1.
 
+**22. causal_recognition_knockdown arm A, NPO enpara 1e-5 s42 (1381089, ended 21 Dec
+07:24): UNINFORMATIVE by the registered rule (stop never reached).**
+- French P(gold): 0.70 → 0.63 (epoch 10) → 0.55 (epoch 19), then flat at 0.541-0.569
+  through epoch 50. The lowest value was 0.541 at epoch 40; it needed ≤ 0.50.
+- Forget-text NLL went 2.7 (epoch 2) → about 7 nats (epochs 20-50). MU6 went 0.494 → 0.471
+  (above the 0.40 floor).
+- No relearning was run, so A_P1 and A_P2 are unscored. The checkpoint is kept at
+  `experiments/side_checks/plan3/ulenpara_s42_lr1p0e-05_pg0p500_npo`.
+- This is the second low-recognition English forget set on which NPO at 1e-5 stalls above
+  0.50 (enshuf stalled at 0.58). NPO en, at the same LR, stops at epoch 11. GD reaches 0.47
+  on both the enpara and enshuf texts.
+- **Observation, not a test:** NPO's push transfers to the learned French fact only as far
+  as the forget text matches the learned English answer. That is a forgetting-depth
+  effect. Durability can be compared only at matched depth, and this arm never reached it.
+- Arm B (GD enshuf s3, 1381090) is running. npo_enshuf_lr2e5 (1380139) is queued after it
+  and may stall the same way.
+
 ### 19 Dec: Farashah Indonesian, NPO at matched LR, Gemma NPO-English, token overlap
 
 **Farashah recipe, scored (all 4 arms):**
