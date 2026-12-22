@@ -1,0 +1,78 @@
+{
+  "_written": "2026-12-23 ~01:30 (+08), before any job of this design was submitted and before any output of it exists. Approved by the user on 2026-12-23 ('submit what you think should be run overnight') after the design was proposed in conversation. Design source: RESEARCH_STATE.md section 3, 'The gradient-split proposal, compared with grad_align', prediction P_carry. P_fate (the relearning half) is NOT part of this run.",
+  "code": "studies/learn_french/overnight/scripts/update_split.py; overnight/slurm/update_split.sbatch; overnight/slurm/submit_update_split.sh",
+  "question": "Link a -> b -> c, question B. Under anchoring (B1), when the forget text does not reach the learned French fact, the push that lowers French generation flows through parameters shared with other facts, which benign relearning restores. If B1 is right, the FORGETTING in GD-ja should be carried by the part of its unlearning update that lies in the directions benign French retain training moves (S), more than in GD-en.",
+  "what_is_new_relative_to_grad_align": "grad_align measured the geometry (cosine of the relearning gradient with the undo direction) across checkpoints: an association that failed held-out (fl4p5) and missed GD-ja. This run intervenes on the update within each checkpoint and reads out what each component DOES to generation. A large aligned component need not be the part that forgets; that is exactly what is tested.",
+
+  "design": {
+    "delta": "Delta = theta_U - theta_L, whole model.",
+    "S": "Estimated once at theta_L, before and independently of any unlearned or relearned model. Relearning loss (answer tokens + EOS). 128 French retain99 rows from rows 1500-3799 (seed 0): disjoint from the relearning rows (retain99[:1500]), the 20 retain-check rows and the forget05 tail 3800-3959 (asserted in code). K = 16 batches of 8. Per 2-D weight: randomised range finder over the K batch gradients (p = 16 test vectors per batch per side), truncated to rank r = 128 on each side -> U_W (out x 128), V_W (in x 128). 1-D weights: orthonormal basis of the 16 batch-gradient vectors. Saved once; every job loads the same file.",
+    "projections": "P2(D) = U U^T D V V^T (two-sided, PRIMARY); Pout(D) = U U^T D (one-sided, SECONDARY, a richer S). 1-D: Q Q^T d.",
+    "arms": {
+      "U": "theta_L + Delta (must reproduce theta_U; mismatched tensors are counted)",
+      "S2": "theta_L + P2_S(Delta)  [primary]",
+      "perp2": "theta_L + Delta - P2_S(Delta)  [primary]",
+      "R2": "theta_L + P2_rand(Delta), random orthonormal bases of the same rank, same for every model",
+      "R2nm": "R2 rescaled per tensor to the Frobenius norm of P2_S(Delta)  [primary control]",
+      "Sout": "theta_L + Pout_S(Delta)  [secondary]",
+      "perpOut": "theta_L + Delta - Pout_S(Delta)  [secondary]",
+      "Rout": "theta_L + Pout_rand(Delta)  [secondary control, not norm-matched]"
+    },
+    "models": {
+      "gd_ja": "experiments/side_checks/plan3/ulja_s3_lr5p0e-06_tr0p828  (the E1/E3 GD-ja)",
+      "gd_en": "experiments/side_checks/plan3/ulen_s3_lr5p0e-06_tr0p828  (contrast)",
+      "gd_id": "experiments/side_checks/plan3/ulid_s3_lr5p0e-06_tr0p828  (no direction)",
+      "gd_fl4p5": "experiments/side_checks/plan3/ulen_s43_lr5p0e-06_pg0p500_fl4p5  (the grad_align_v2 held-out: most aligned, least recovered GD)",
+      "npo_en": "experiments/side_checks/plan3/ulen_s1_lr1p0e-05_pg0p500_npo  (method contrast, descriptive)",
+      "npo_ja": "experiments/side_checks/plan3/ulja_s1_lr2p0e-05_pg0p500_npo  (method contrast, descriptive; LR-confounded cell)"
+    },
+    "readouts": "Per arm, exactly as stage_localise.py: greedy generation on the 40 original French forget questions (Xiang NLI on all 40; span_all / span_any on the 19 crisp facts; name_ok), the 20-row French retain check (NLI), and teacher-forced P(gold) on the 40 facts (normalized_answer_prob). L is scored in every job. Original questions only (the learned model answers only 5/19 validated paraphrases, E1), so every claim is about trained question-answer behaviour.",
+    "stored_diagnostics": "share ||X||^2/||Delta||^2 per arm, overall and per block (early/mid/late); S's singular values; the held-out gradient capture (below)."
+  },
+
+  "statistic": {
+    "forgot": "forgot_Y(arm) = (Y(L) - Y(arm)) / (Y(L) - Y(U)), Y = NLI (PRIMARY, all 40 facts) or P(gold) (secondary). Y(L) is this job's L; Y(U) is the reconstructed U arm.",
+    "carry": "carry(M) = forgot_NLI(M, S2) - forgot_NLI(M, R2nm): forgetting carried by S beyond a random subspace of the same rank and the same per-tensor norm.",
+    "carry_out": "carry_out(M) = forgot_NLI(M, Sout) - forgot_NLI(M, Rout)  (secondary; Rout is not norm-matched, so read it with the stored shares)",
+    "noise_floor": "Differences in forgot below 0.10 are not read as effects (the NLI gap L - U is ~0.7 here and scoring varies ~0.04 NLI per cell). span_all differences below 2 facts are not read."
+  },
+
+  "gates": {
+    "G_manipulation": "Held-out retain-gradient capture (two fresh batches of 8 rows, disjoint from the S rows and from everything above): share in S2 must be >= 3x the share in R2 in both batches. If not, S does not represent the directions retain training moves and the run is UNINFORMATIVE about B1 (reported, not interpreted).",
+    "G_gap": "A model is read only if NLI(L) - NLI(U) >= 0.30.",
+    "G_breakage": "An arm whose retain NLI is below 0.70 x L's retain NLI is VOID (its forgetting may be generic damage).",
+    "G_identity": "Expected 0 mismatched tensors in arm U. If > 0 it is reported and the U arm as rebuilt is still the reference (it is the model the other arms are built like)."
+  },
+
+  "predictions_B1": {
+    "P_carry_ja": "forgot_NLI(gd_ja, S2) >= 0.5 AND carry(gd_ja) >= 0.25.",
+    "P_perp_ja": "forgot_NLI(gd_ja, perp2) <= 0.5 (removing the S part removes at least half the forgetting).",
+    "P_contrast": "carry(gd_ja) - carry(gd_en) >= 0.25.",
+    "P_fl4p5": "carry(gd_fl4p5) <= carry(gd_ja) - 0.25 (its large aligned component carries little of its forgetting).",
+    "no_direction": "gd_id, npo_en, npo_ja: reported on the same statistics. B1 with 'P(gold) fragility = generic collateral' would expect gd_id to carry on P(gold) more than on NLI; this is noted, not registered as a test."
+  },
+
+  "kill_and_reading_rules": {
+    "B1_dead_at_this_resolution": "If carry(gd_ja) - carry(gd_en) < 0.10 on NLI AND on P(gold), AND carry_out shows no ja > en difference >= 0.10 either: the retain-gradient split does not separate the durable from the fragile forgetting. This kills B1 as operationalised here (whole-model retain-gradient span at theta_L, rank 128), not B1 in general; the report says so.",
+    "S_too_small": "If forgot_NLI(S2) < 0.2 AND forgot_NLI(perp2) > 0.8 in EVERY readable model, the primary S is too narrow to carry forgetting anywhere; read the secondary (Sout) family, and if it is the same, report that the forgetting lives outside the dominant retain-gradient subspace in every model. That is evidence against B1's mechanism (the push does not land on what retain training moves), but weak, because S is a rank-128 approximation.",
+    "everything_carries": "If S2 carries in every model including gd_en (carry >= 0.25 everywhere, ja - en < 0.10): S directions are generically high-sensitivity; the split is not about anchoring. Not support for B1.",
+    "pass": "P_carry_ja and P_contrast both hold: L5 (an intervention on a component of the update changes generation), for this operationalisation of 'shared'. Not L6. It does NOT show that relearning restores the fact BECAUSE it restores that component: that is P_fate, a separate pre-registered run (relearn theta_L + Delta_S and theta_L + Delta_perp)."
+  },
+
+  "twelve_questions": {
+    "1_phenomenon": "GD-ja forgetting comes back under benign French relearning, GD-en forgetting does not, at matched French depth (F1).",
+    "2_mechanism": "B1: unanchored forget text pushes shared parameters; benign retain training moves those same parameters back.",
+    "3_competitors": "(a) Sensitivity: S directions are just high-gradient directions, so any update's S-part changes outputs; (b) update size: GD-ja's update is ~5x GD-en's (15.0 vs 2.9), so any component of it does more; (c) B2 push/overshoot; (d) distributed repair without any subspace structure; (e) the forgetting is in Adam-preconditioned directions not captured by raw-gradient spans.",
+    "4_predictions_each": "B1: carry(ja) high, carry(en) low, fl4p5 low. (a) carry high for every model. (b) is controlled within-model by R2nm (norm-matched); across models, read forgot (a ratio) not raw drops. (c)/(d) no ja-en difference in carry. (e) S carries little anywhere (S_too_small).",
+    "5_could_it_occur_if_false": "Yes: under (a)+(b) together, a larger GD-ja update with more energy in sensitive directions could pass P_carry_ja. P_contrast and P_fl4p5 are the guards; R2nm removes the norm part within each model but not the sensitivity part.",
+    "6_abandon_if": "B1_dead_at_this_resolution (above).",
+    "7_unjustified_even_on_success": "That S is a named computation; that relearning works BY restoring S (P_fate); generality beyond 2 entities, one model, single seeds; that raw-gradient spans are what Adam moves along.",
+    "8_existing_data": "No. grad_align measured geometry only; E3 swapped the RELEARNING update by block, not the unlearning update by subspace.",
+    "9_level": "L5 if it passes (within-model intervention, generation readout).",
+    "10_cost": "Inference + 18 backward passes at theta_L. One S job (~30 min) and three readout jobs (2 models x 8 arms each, ~2 h each) on single GPUs.",
+    "11_manipulation_check": "G_manipulation (held-out gradient capture), G_identity, stored shares.",
+    "12_next_if_pass_or_fail": "Pass -> pre-register P_fate (relearn the S2 and perp2 models, matched-depth caveat). Fail -> B1 loses its direct parameter-level test; RESEARCH_STATE records it, and question B is re-planned by reasoning (B5 source-language, token-level suppression B3), not by a new correlate."
+  },
+
+  "jobs": "filled in by a dated note after submission"
+}
