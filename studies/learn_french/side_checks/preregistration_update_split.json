@@ -74,5 +74,5 @@
     "12_next_if_pass_or_fail": "Pass -> pre-register P_fate (relearn the S2 and perp2 models, matched-depth caveat). Fail -> B1 loses its direct parameter-level test; RESEARCH_STATE records it, and question B is re-planned by reasoning (B5 source-language, token-level suppression B3), not by a new correlate."
   },
 
-  "jobs": "filled in by a dated note after submission"
+  "jobs": "2026-12-23 ~01:45 (+08), commit dd0146e: S 1398990 (h100-96; the scheduler placed it in partition gpu); A 1398991 (gd_ja, gd_en), B 1398992 (gd_fl4p5, gd_id), C 1398993 (npo_en, npo_ja), each afterok:1398990 on h100-47. At submission S was pending on the cluster-wide QOSGrpCpuLimit. No criterion above was changed after submission."
 }
