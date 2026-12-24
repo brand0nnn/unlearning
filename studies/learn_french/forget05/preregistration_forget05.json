@@ -43,5 +43,5 @@
     "scope": "One model, one forget split, two seeds; the NPO comparison keeps forget01's LR confound."
   },
 
-  "jobs": "filled in by a dated note after submission"
+  "jobs": "2026-12-25, commit b7082cc. Reference (learned model, h100-47) 1425307. GD chain (a100-80): smoke 1425308 -> GD-en s1 1425309 -> GD-ja s1 1425310 -> GD-en s2 1425311 -> GD-ja s2 1425312. NPO chain (h100-96): smoke (NPO-ja) 1425313 -> NPO-en s1 1425314 -> NPO-ja s1 1425315 -> NPO-en s2 1425316 -> NPO-ja s2 1425317. First arm afterok:smoke, later arms afterany. No criterion changed after submission."
 }

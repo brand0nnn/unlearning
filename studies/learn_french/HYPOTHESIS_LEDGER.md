@@ -1,6 +1,6 @@
 # Hypothesis ledger: why does the forget language decide durability?
 
-**Classification revised 2026-12-22** (METHODOLOGY.md §3 and §5). The ledger of 20 Dec is
+**Classification revised 2026-12-22, updated 2026-12-25 with E1–E5 and the update split** (METHODOLOGY.md §3 and §5). The ledger of 20 Dec is
 kept unchanged below it as history.
 
 **Why it was revised.** The 20 Dec ledger marked hypotheses "❌ ruled out" when one
@@ -42,6 +42,9 @@ writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` 
 | Relation-specific damage (`relearn_content` H3) | X(ja) ≥ 0.20; got +0.12 | falsified |
 | gen_swap P2: the question-side swap ranks recovery | ρ ≥ +0.70; got +0.61 (within GD −0.36) | falsified in generation |
 | Never-taught brake / saturating GD | 94–100% of the French drop occurs after the forget answers pass the never-taught level | falsified on paper (17 Dec push checks) |
+| Late-block relearning repair, GD-ja (E3, 22 Dec) | U+late ≥ 0.5 and ≥ the other blocks + 0.25; R−late ≤ 0.5. Got +0.18 and +0.86 | **falsified at block granularity (L5 manipulation).** No single block reaches 0.5; mid + late together restore +1.28. The repair is distributed; a narrower site is untested |
+| Answer-opening / continuation damage, GD-ja (E1 P_prefix, 22 Dec) | prefix gain ≥ +0.15 and ≥ GD-en + 0.10; got 0.11 → 0.05 | falsified for GD-ja. The prefix helps GD-id (+0.16) and GD-enpara (+0.21), which are generation-durable anyway |
+| Anchoring as "the forgetting lies in the learned model's retain-gradient span" (update split P_carry, 23 Dec) | S part carries ≥ half of GD-ja's forgetting and ja − en ≥ 0.25; got 0.04 and −0.02 in every readout | **this operationalisation falsified, weakly.** S was estimated at θ_L on memorised rows (loss ≈ 0.01), so it held residual-fit directions, not repair directions. Anchoring in general is not rejected; see `RESULTS_FROM_2026-12-16.md` (25 Dec block) |
 
 ## B. Weakened (evidence against, no clean falsification)
 
@@ -49,7 +52,7 @@ writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` 
 |---|---|---|
 | **Recognition (S1, reachability family)** as the cause of durability | ρ −0.71 to −0.75 over GD; Gemma en 0.39 > ja 0.10; GD fr in band | NPO fr (one seed); GD-id ≈ GD-en on recognition yet P(gold)-fragile; arm B holds on P(gold) but fails in generation; arm A inconclusive. As an *association* it stays in D. |
 | **Selectivity (S2, collateral family)** as the cause | ρ +0.94 on Qwen GD | Gemma GD-ja outside its band; not for NPO or capped GD; its interventions were inconclusive (§C) |
-| **GD damages reading, NPO damages writing** | cross-model reading swap fixes NPO-en names | answers alone repair GD-ja; gen_swap no longer ranks recovery in generation |
+| **GD damages reading, NPO damages writing** | cross-model reading swap fixes NPO-en names; the teacher-forced swap restores more for GD than NPO, and narrowly in generation (0.26 vs 0.19) | the causal part (fragility *because* relearning repairs reading) is contradicted: within GD the swap ranks recovery backwards (ρ −0.36); GD-ja names are fixed by relearning, not by the swap, and NPO-en the reverse; answers alone repair GD-ja. Wording kept (25 Dec): *the swap shows a method difference in question-side states, but that difference does not explain durability, and our tools probably cannot cleanly separate reading from writing* |
 | **Push / overshoot as the cause** | ρ +0.80; the cap made GD-en durable (§E) | the cap cannot reach depth on ja/id; Farashah's collapse regime breaks the trend |
 | **Coupling (one relearning step)** | orders models across methods (0.77 / 0.86) | weak within GD; GD-id has en-level coupling. A signature, not a cause |
 
@@ -68,6 +71,8 @@ writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` 
 | NPO jafr | +0.11 / +0.13 on P(gold) (2 seeds) falls between the registered bars (≤ +0.05 durable); NLI +0.06 / +0.20 |
 | Gemma NPO | overshot the stop; no matched method comparison on Gemma |
 | Position patching run 1 | void (wrong translation loaded) |
+| Early exit (E1, 22 Dec) | void: the learned model itself breaks below layer 36 (span_all 0.00–0.05, retain NLI 0.04–0.25 at k = 24–34), so no exit layer is usable |
+| Paraphrase condition (E1) | unusable: the learned model answers 5/19 paraphrased facts (< 10). The memorised-string reading (A5) cannot be separated from the fact with this model |
 
 ## D. Supported associations and decodability (L2–L3)
 
@@ -79,6 +84,8 @@ writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` 
 | Generation grouping: durable sets give the entity's surface name AND coherent content | 6 vs 5 sets | post hoc; one seed for most non-English arms; **GD-enshuf disagrees across seeds** (NLI recovery s42 +0.38, s3 +0.12; item 23), so the 'coherent content' half rests on one shuffled seed and on enshift |
 | Logit lens: GD-ja promotes French gold to layer 31; others lose it from about 17 (GD) or 23 (NPO); only GD-ja recovers in generation | one ordering | **decodable, not shown to be used** (L3) |
 | GD-en reproducible wrong values across seeds (0.84) | 3 seeds | string similarity, not semantic |
+| GD-id's relearning repair sits in the middle block (E3: U+mid +0.59, R−mid −0.39, monotone dose) | one model | post hoc (no registered direction for GD-id); swap noise about ±0.3 |
+| Removing the tiny retain-gradient part of the unlearning update restores P(gold) in the order of P(gold) fragility (GD-ja 0.39, GD-id 0.20, GD-en 0.13, fl4p5 −0.01) and repairs the retain check in GD-ja / GD-id | 4 GD models | unregistered, P(gold) only; fits generic collateral (A6), silent on generation |
 
 ## E. Established causal findings (L5; scope as stated)
 
@@ -94,9 +101,10 @@ writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` 
 ## Open and untested (no evidence either way yet)
 
 - English is TOFU's source text (the French and Indonesian sets are separate translations).
-- Memorised QA sequence vs fact (E1 para condition, running).
-- Answer-opening / continuation damage (E1 prefix condition, running). The prefix supplies the trained opening, which includes the name in 15/19 facts, so it cannot isolate name corruption.
-- Whether the stage that blocks the fact is the stage relearning repairs (E3/E4).
+- Memorised QA sequence vs fact: not testable with this model (E1: the learned model fails paraphrases).
+- Whether the language effect generalises beyond the two forget01 authors (forget05 2×2, running from 25 Dec).
+- Anchoring tested on the directions relearning moves *from the damaged model* (S at θ_U). Not proposed: it would largely re-measure collateral damage (the selectivity family).
+- Whether the stage that blocks the fact is the stage relearning repairs: E1's exit arm was void and E3 found no single repair block, so this stays open.
 - A GD–NPO method difference at matched depth in a toy model (no ingredient found yet).
 
 ---

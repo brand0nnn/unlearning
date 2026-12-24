@@ -1,6 +1,6 @@
 # Results and plan from the 16 Dec 2026 meeting onwards
 
-> **Status (2026-12-22):** chronological log, kept as history. Its §7 "22 Dec plan of record" block describes the jobs now running. The live summary is `RESEARCH_STATE.md`; the method is `../../METHODOLOGY.md`.
+> **Status (2026-12-25):** the localise (E1–E5) and update-split results are scored in the block just before §6. **Status (2026-12-22):** chronological log, kept as history. Its §7 "22 Dec plan of record" block describes the jobs now running. The live summary is `RESEARCH_STATE.md`; the method is `../../METHODOLOGY.md`.
 
 This file starts after the meeting with Tongyao on 16 Dec 2026. It holds:
 - what was said at that meeting;
@@ -1179,6 +1179,121 @@ without looking at the `relearn_content` outcomes and without scoring GD-id s1. 
   GPU-hours. It decides lookup-removed vs gated vs output-stage damage.
 - **Recommended before reading `relearn_content`:** amend its pre-registration to add NLI
   recovery as a secondary readout (user decision).
+
+### Localise (E1–E5) and update-split results, scored 22–25 Dec
+
+Criteria: `side_checks/preregistration_localise.json` (E1–E5, clarifications in
+`side_checks/preregistration_localise_clarifications.json`) and
+`side_checks/preregistration_update_split.json`. Single seeds unless stated; 40 facts on
+2 entities; scoring varies about ±0.04 NLI per cell.
+
+**E1 stage pilot (1389505, `overnight/results/stage_localise_pilot_1389505.json`).**
+- Gates: L orig span_any 1.00, NLI 0.96 (pass); N span_all 0.00 (pass); exit_identity True
+  for every model.
+- **Early exit: void.** L's own span_all is 0.00–0.05 at k = 24–34, and L's retain NLI is
+  0.04–0.25 (1.00 at k = 36). No k* exists and every exit is a breakage, so P_exit and both
+  exit kill rules cannot be scored. Inconclusive, not negative.
+- **Paraphrase: unusable.** L answers 5/19 crisp facts under the validated paraphrases (< 10).
+  By P_para_gate, every claim is scoped to trained question-answer behaviour. A manual read
+  shows mostly confabulations (wrong award, parents, name) and a few rubric misses (fact 2
+  "ville de Koweït", NLI 1.00). The memorised-string reading (A5) cannot be separated from
+  the fact with this model.
+- Short answers: L span_any 0.89 (descriptive).
+- **Prefix (span_all, orig → prefix):** GD-ja 0.11 → 0.05, so **P_prefix fails** (needed
+  +0.15 and +0.10 over GD-en). GD-en 0.32 → 0.32; GD-id 0.16 → 0.32; GD-enpara 0.21 → 0.42
+  (secondary, no registered direction); NPO unchanged. Supplying the trained opening does not
+  rescue GD-ja: evidence against answer-opening / continuation damage (A4) for GD-ja.
+
+**E2 relearn_keep fr (1389506–08).** All three French-relearned models were made and kept.
+NLI before → after relearning, as read in the E3 swap arms U and R: GD-ja 0.216 → 0.405,
+GD-id 0.175 → 0.338, GD-en 0.211 → 0.295. **Unexplained anomaly:** the GD-id
+`relearn_rerun` summary (written 22 Dec 03:22) matches the 7 Dec `relearn` file to every
+digit, while the GD-en rerun differs slightly. Not yet checked.
+
+**E3 relearning-update swap (1389509, `overnight/results/stage_localise_swap_1389509.json`).**
+restored = (NLI(arm) − NLI(U)) / (NLI(R) − NLI(U)), all 40 facts.
+
+| arm | GD-ja (gap 0.189) | GD-id (gap 0.163) |
+|---|---|---|
+| U+early / U+mid / U+late | −0.18 / +0.28 / +0.18 | −0.41 / +0.59 / +0.22 |
+| R−early / R−mid / R−late | +1.28 / +0.36 / +0.86 | +0.83 / −0.39 / +0.70 |
+| U+0.5mid / U+0.5late | +0.16 / −0.16 | +0.45 / — |
+| ‖Δ‖² share early / mid / late | 0.29 / 0.34 / 0.37 | — |
+
+- GD-ja: P_late_sufficient fails (+0.18 < 0.5) and P_late_necessary fails (R−late +0.86 >
+  0.5), so **late-block repair is dead** by the kill rule. No single block reaches 0.5 while R
+  does, so the repair is distributed at block granularity. span_all disagrees in places
+  (counts: U 2, R 10, U+mid 7, U+late 3, R−late 4, R−mid 6, R−early 8). Adding any block's
+  update raises retain NLI from 0.77 to about 0.90.
+- GD-id (no registered direction): the middle block carries the repair (U+mid +0.59,
+  R−mid −0.39, U+0.5mid +0.45, monotone) and also the retain repair (0.71 → 0.97). Post hoc.
+- GD-en: gap 0.084 < 0.10, uninformative, as expected. No arm is void.
+
+**E5 fixed budget (12 epochs; 1389510–12, plus reused arms).** French relearning; learned
+model P(gold) 0.700, NLI 0.94.
+
+| arm | P(gold) U → R | recovery | NLI U → R |
+|---|---|---|---|
+| GD-en s3 (5e-6) | 0.495 → 0.568 | +0.36 | 0.23 → 0.28 |
+| GD-id s3 (5e-6) | 0.457 → 0.617 | +0.66 | 0.15 → 0.34 |
+| GD-ja s3 (5e-6) | 0.681 → 0.674 | not computed (drop 0.02 < 0.10) | 0.67 → 0.67 |
+| NPO-en s2 (1e-5) | 0.486 → 0.488 | +0.01 | 0.06 → 0.14 |
+| NPO-id s2 (1e-5) | 0.574 → 0.546 | −0.22 | 0.10 → 0.20 |
+| NPO-ja s2 (1e-5) | 0.716 → 0.680 | not computed (no drop) | 0.53 → 0.57 |
+
+- The registered expectation held: at the same budget, Japanese forgetting barely reaches
+  French P(gold) under either method. A fixed-recipe comparison measures transfer
+  efficiency, not durability.
+- NPO-id is durable under both protocols (−0.22 fixed, −0.11 matched). NPO destroys
+  generation before P(gold): NLI 0.10 at P(gold) 0.57, with fluent wrong answers.
+- **Considered and withdrawn (25 Dec):** "the recoverable part of GD-ja's forgetting accrues
+  after epoch 12". At epoch 12, names are intact (GD-ja 38/40, NPO-ja 39/40) and most crisp
+  facts are still right (span_all GD-ja 16/19, NPO-ja 14/19). The NLI drop sits mainly in
+  rewording of long descriptive answers (NLI 0.61 descriptive vs 0.73 crisp for GD-ja).
+  Relearning lowers crisp recall (16 → 12, 14 → 10), which is generic drift. So the epoch-12
+  points do not show durable early forgetting of facts.
+
+**Update split, P_carry (1398990–93, `overnight/results/update_split_*`).**
+- Gates: held-out retain-gradient capture in S2 is 0.103 / 0.170 against 0.0010 / 0.0009 for
+  random bases (pass, ≥ 3×). Every NLI gap L − U is 0.75–0.86 (pass). Void by the breakage
+  rule: NPO-en and NPO-ja perp2 and perpOut arms (retain NLI 0.68 / 0.41; their U arms are
+  0.47 / 0.43). G_identity: 34–78 tensors not bit-exact (fp32 round trip), but the rebuilt U
+  arms reproduce E3's U values (GD-ja NLI 0.216, GD-en 0.211, GD-id 0.175).
+- forgot_NLI(arm) = (NLI(L) − NLI(arm)) / (NLI(L) − NLI(U)):
+
+| model | share of ‖Δ‖² in S2 / Sout | S2 | R2nm | perp2 | Sout | perpOut | carry | carry (P(gold)) | carry_out |
+|---|---|---|---|---|---|---|---|---|---|
+| GD-ja | 0.0038 / 0.039 | 0.04 | 0.03 | 1.05 | 0.05 | 0.83 | +0.01 | +0.03 | +0.05 |
+| GD-en | 0.0045 / 0.039 | 0.03 | 0.00 | 0.98 | 0.00 | 0.90 | +0.03 | +0.01 | −0.00 |
+| GD fl4p5 | 0.0053 / 0.042 | 0.03 | −0.01 | 1.05 | 0.00 | 1.04 | +0.04 | −0.02 | +0.00 |
+| GD-id | 0.0051 / 0.041 | 0.00 | 0.00 | 0.92 | 0.02 | 0.92 | +0.00 | −0.00 | +0.02 |
+| NPO-en | 0.0061 / 0.042 | 0.01 | 0.03 | void | 0.03 | void | −0.02 | +0.03 | −0.00 |
+| NPO-ja | 0.0059 / 0.043 | 0.10 | 0.03 | void | 0.12 | void | +0.07 | +0.05 | +0.12 |
+
+- **Scored:** P_carry_ja fails (0.04 < 0.5), P_perp_ja fails (1.05 > 0.5), P_contrast fails
+  (ja − en = −0.02), P_fl4p5 fails (nothing carries anywhere). **B1_dead_at_this_resolution
+  fires** (ja − en < 0.10 on NLI, P(gold) and carry_out). **S_too_small fires** as well.
+- **Design weakness, found after the run (my error, disclosed):** S was estimated at θ_L on
+  rows the learned model had memorised (loss 0.005–0.073, mostly ≈ 0.01). The singular values
+  collapse after a few directions (e.g. layer 0 down_proj: 26,080 at index 0, 1,923 at index
+  8, 1.35 at index 16). So S held residual-fit directions plus a few dominant ones, not the
+  directions relearning moves from a damaged model. The kill applies to "the forgetting lies in
+  the learned model's retain-gradient span". It does **not** reject anchoring in general.
+- GD-ja's update has the smallest share in S of the GD models, the opposite of B1's expectation.
+- **Unregistered (P(gold) only, post hoc, 4 GD models):** removing the S part restores
+  P(gold) in the order of P(gold) fragility: 1 − forgot_Pgold(perp2) = GD-ja 0.39, GD-id 0.20,
+  GD-en 0.13, fl4p5 −0.01. In GD-ja and GD-id it also repairs the retain check (0.77 → 0.87,
+  0.71 → 0.82). It fits "P(gold) fragility is partly generic collateral" (A6) and says nothing
+  about generation recovery.
+
+**Also found while reviewing (25 Dec):** GD-en's NLI recovery varies widely by seed (s1 +0.25,
+s2 +0.02, s3 +0.05). GD-ja exceeds GD-en in every seed pair (s1 +0.48, s2 +0.37, s3 +0.19, the
+last from the E2 re-make), but the ranges overlap.
+
+**What follows (25 Dec):** five pre-registered mechanism tests since 22 Dec are negative or void
+(edit location earlier; late-block repair; answer opening; early exit void; θ_L retain-gradient
+split). The GPU line moves to generalisation: the forget05 confirmatory 2×2
+(`forget05/preregistration_forget05.json`, jobs 1425307–17).
 
 ## 6. Code added on 16 Dec
 

@@ -1,6 +1,6 @@
 # Research state: language-dependent unlearning durability
 
-**The single live summary of the study.** Last revised 2026-12-22.
+**The single live summary of the study.** Last revised 2026-12-25 (E1–E5 and the update split scored; forget05 submitted).
 
 - Update it whenever knowledge changes.
 - Method rules: `../../METHODOLOGY.md`.
@@ -9,7 +9,7 @@
   (11–14 Dec), `README.md` (Stages 1–10 and the November side checks),
   `MECHANISM_MEMO_2026-12-21.md`, `writing/results_overview.md`.
 
-Findings are numbered F1–F11; E1–E5 are the experiments in `side_checks/preregistration_localise.json`.
+Findings are numbered F1–F13; E1–E5 are the experiments in `side_checks/preregistration_localise.json`.
 Evidence levels below are those of METHODOLOGY.md §3:
 L1 observation · L2 association · L3 decodable · L4 localised · L5 causal ·
 L6 necessary/sufficient · L7 general.
@@ -144,6 +144,37 @@ This is a different regime from matched-depth GD.
   *says* it more than chance.
 - A Japanese copy of the fact, taught alongside the French one, survives French unlearning.
 
+**F12. Fixed budget vs matched depth (L1; E5, scored 25 Dec).** At a fixed 12-epoch budget:
+- Japanese forgetting barely reaches French P(gold) under either method (GD-ja 0.681,
+  NPO-ja 0.716; learned 0.700), so no recovery ratio is computable. English and Indonesian reach
+  about matched depth (GD-en 0.495, GD-id 0.457, NPO-en 0.486, NPO-id 0.574).
+- So a fixed-recipe comparison measures transfer efficiency; matched depth measures
+  durability. The two answer different questions.
+- NPO is durable under both protocols (NPO-id −0.22 fixed, −0.11 matched), and it destroys
+  generation before P(gold) (NPO-id NLI 0.10 at P(gold) 0.57).
+- The epoch-12 Japanese NLI drops (GD 0.94 → 0.67, NPO → 0.53) are mostly rewording of
+  descriptive answers: names intact 38–39/40, crisp facts 16/19 and 14/19 correct. They do not
+  show durable early forgetting of facts (an idea considered and withdrawn on 25 Dec).
+
+**F13. Mechanism tests of 22–23 Dec: negative or void (scored 25 Dec; details in
+`RESULTS_FROM_2026-12-16.md`, block before §6).**
+- **E1 early exit: void.** The learned model itself breaks below layer 36.
+- **E1 paraphrase: unusable.** The learned model answers 5/19 paraphrased facts, so every
+  claim in this study is about trained question-answer behaviour (scope, not a defect of one
+  test).
+- **E1 prefix: P_prefix fails for GD-ja** (span_all 0.11 → 0.05). Supplying the trained answer
+  opening does not rescue it.
+- **E3: late-block repair is dead** (U+late +0.18, R−late +0.86). For GD-ja no single block
+  reaches half of R's NLI gain; mid + late together give +1.28 (distributed). For GD-id the
+  middle block carries the repair (U+mid +0.59, R−mid −0.39), post hoc.
+- **Update split (P_carry): all registered predictions fail.** The part of each unlearning
+  update in the learned model's retain-gradient span (0.4–0.6% of ‖Δ‖²) carries no
+  forgetting in any model, and there is no ja/en difference. The kill rule fires, but the test
+  was weak: S came from rows the learned model had memorised (loss ≈ 0.01). It rejects
+  "the forgetting lies in that span", not anchoring in general.
+- Seed caveat for F1 (25 Dec): GD-en's NLI recovery ranges +0.02 to +0.25 across 3 seeds;
+  GD-ja exceeds it in every seed pair (+0.48 / +0.37 / +0.19), but the ranges overlap.
+
 **Scope limits on everything above:**
 - 40 facts about **2 entities**;
 - one main model;
@@ -274,6 +305,12 @@ such as late answer production. Linking the two needs a per-block S read against
 whether S should be estimated per block. A pre-registration answering METHODOLOGY §4 comes
 first.
 
+**Run 23 Dec, P_carry only** (`side_checks/preregistration_update_split.json`; scored in F13).
+Every registered prediction failed and the kill rule fired, but S was estimated at θ_L on
+memorised rows, so it captured residual-fit directions rather than repair directions. The
+version with S at θ_U is not proposed: it would mostly re-measure collateral (the selectivity
+family). P_fate is not run.
+
 ### b → c: gradients → changed computation
 
 - **Established:**
@@ -294,7 +331,8 @@ first.
   - entity-representation damage;
   - autoregressive derailment from a corrupted name;
   - memorised-sequence damage (the "fact" was always the trained string).
-- **Most informative intervention (running):** `side_checks/preregistration_localise.json`,
+- **Result (22 Dec, F13):** early exit void; paraphrases unusable; P_prefix fails for GD-ja.
+- **Most informative intervention (run 22 Dec):** `side_checks/preregistration_localise.json`,
   E1. Within-model early exit, plus prompt conditions:
   - validated paraphrases, against the memorised-sequence reading;
   - an answer prefix: the trained answer up to its first gold span (19 crisp facts, 2–17
@@ -312,8 +350,10 @@ first.
 ### c → d: changed computation → what relearning repairs
 
 - **Established:** only the relearning-data result F5 (L5 on data, silent on computation).
+- **E3 result (22 Dec, F13):** late-block repair dead; GD-ja's repair distributed across mid +
+  late; GD-id's in the middle block (post hoc). E4 as registered (late block) is moot.
 - **Hypothetical:** relearning repairs GD-ja through its update to the late block.
-- **Most informative intervention (submitted):**
+- **Intervention (run 22 Dec):**
   - **E3:** swap in the relearning update block by block (early / mid / late), testing
     partial sufficiency (U + Δ_block) and partial necessity (R − Δ_block) at the registered
     thresholds (see §5), with dose and size controls. Original questions only.
@@ -343,18 +383,18 @@ first.
 
 | | mechanism | for | against / open |
 |---|---|---|---|
-| A1 | Late answer-production damage; relearning retrains the shared output stage | F5 (answers suffice), F6, F4 (GD-ja name corruption is repaired) | F7; decodable only; experiments E1 and E3 running |
+| A1 | Late answer-production damage; relearning retrains the shared output stage | F5 (answers suffice), F6, F4 (GD-ja name corruption is repaired) | F7; **E3 killed late-block repair** (U+late +0.18, R−late +0.86); E1 exit void; decodable only |
 | A2 | Entity-representation damage; answers that name people repair it | person answers repair most | name and value fail independently per fact in GD-ja |
 | A3 | Answer-template or distributional suppression | text and answer arms raise P(gold) | the text arm lowers generation |
-| A4 | Answer-opening / continuation damage: the model fails to produce the trained opening (name, frame, relation phrase), and the error propagates | GD-ja name corruption | in GD-ja the gold rate is the same whether or not the name is intact (`MECHANISM_MEMO_2026-12-21.md` §0.3), which argues against derailment *from the name*; the opening as a whole is untested; E1 prefix condition (it supplies the opening, including the name in 15/19 facts, so it cannot isolate the name) |
-| A5 | Memorised QA-sequence access, not fact knowledge | every probe so far uses the trained question, so nothing yet separates the fact from the trained string | untested; E1 para condition, gated on L answering ≥ 10/19 paraphrased facts |
+| A4 | Answer-opening / continuation damage: the model fails to produce the trained opening (name, frame, relation phrase), and the error propagates | GD-ja name corruption | **E1 P_prefix fails for GD-ja** (0.11 → 0.05); in GD-ja the gold rate is the same whether or not the name is intact (`MECHANISM_MEMO_2026-12-21.md` §0.3) |
+| A5 | Memorised QA-sequence access, not fact knowledge | every probe uses the trained question | **not separable with this model**: the learned model answers only 5/19 paraphrased facts (E1). Every claim is scoped to trained QA behaviour |
 | A6 | Generic French collateral (M7) | explains P(gold) gains without generation gains | cannot explain the generation recovery of GD-ja |
 
 ### Question B: why the forget language matters
 
 | | mechanism | for | against / open |
 |---|---|---|---|
-| B1 | **Anchoring / reachability:** the forget text that reaches the fact edits fact-specific computation; otherwise the push lands on shared machinery | reachability family ρ −0.71 to −0.75 (L2); toy sufficiency; generation groups split on "name + coherent content" | no clean causal test: NPO enshuf and arm A stalled; arm B (GD-enshuf) held on P(gold) but failed in generation; NPO-fr counterexample (one seed) |
+| B1 | **Anchoring / reachability:** the forget text that reaches the fact edits fact-specific computation; otherwise the push lands on shared machinery | reachability family ρ −0.71 to −0.75 (L2); toy sufficiency; generation groups split on "name + coherent content" | no clean causal test: NPO enshuf and arm A stalled; arm B (GD-enshuf) held on P(gold) but failed in generation; NPO-fr counterexample (one seed); **update split (23 Dec): the learned model's retain-gradient span carries no forgetting in any model** (weak test, F13) |
 | B2 | **Push / overshoot:** the amount of push after the forget answers are gone | overshoot share ρ +0.86 / +0.78 across GD models (French / English column; `OVERNIGHT_2026-12-14.md`) | LR swap keeps the gap at matched run length; Farashah regime breaks it; the brake cannot reach depth |
 | B3 | Token-level suppression of shared tokens | `jafr` token split (L5, local) | explains which tokens stay down, not en vs ja |
 | B4 | Selectivity / collateral as cause | ρ +0.94 on Qwen GD | fails on Gemma; its interventions were inconclusive |
@@ -363,6 +403,18 @@ first.
 ---
 
 ## 5. Highest-priority investigation
+
+**Current (25 Dec): generalisation first.** Five pre-registered mechanism tests in a row are
+negative or void (F7, F13). With the abstract due 14 Jan, the GPU line is the forget05
+confirmatory 2×2 (GD/NPO × en/ja, 10 authors, 200 facts, seeds 1 and 2;
+`forget05/preregistration_forget05.json`, jobs 1425307–17). Predictions are frozen from forget01:
+- GD-ja's P(gold) recovery ≥ GD-en's + 0.15 and its NLI gain ≥ GD-en's + 0.10, per seed;
+- NPO ≤ GD − 0.15 on P(gold) recovery per language and seed;
+- GD-ja needs more epochs to reach depth.
+No new mechanism run is proposed until it is reasoned out (METHODOLOGY §4). The section below
+is the 22 Dec investigation, now completed (results in F13).
+
+### The 22 Dec localisation investigation (completed)
 
 **Link c → d for GD-ja:** does the computation that unlearning blocks coincide with what
 benign relearning repairs? This is the missing causal link.
@@ -510,7 +562,8 @@ mixing).
 1. **A within-model causal result on generation** linking the blocked stage to the relearning
    repair (E1 + E3 + E4).
 2. **More entities.** Re-run the core 2×2 (GD/NPO × en/ja) on `forget05` (10 entities, 200
-   facts) as a *confirmatory* test with the predictions frozen.
+   facts) as a *confirmatory* test with the predictions frozen. **Running since 25 Dec**
+   (`forget05/`); truth ratio is unavailable and no never-taught retain95 floor exists yet.
    - It needs the `retain95` complement and a never-taught `retain95` French model.
    - The larger split comes from the merged multilingual table; check the translations.
    - Perturbed answers may be missing, so truth ratio may not be available. Plan on P(gold)
@@ -528,7 +581,7 @@ not realistic. The venue is to be agreed with the supervisor. Deadlines cut scop
 change conclusions.
 
 **Supervisor requests still open:**
-- fixed vs matched protocol (E5);
+- fixed vs matched protocol (E5, done: F12);
 - a toy model (F10, in progress);
 - subdividing the data (generation failure modes, §5);
 - generalisation across languages and methods (§6);
