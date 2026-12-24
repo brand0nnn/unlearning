@@ -1208,7 +1208,13 @@ Criteria: `side_checks/preregistration_localise.json` (E1–E5, clarifications i
 NLI before → after relearning, as read in the E3 swap arms U and R: GD-ja 0.216 → 0.405,
 GD-id 0.175 → 0.338, GD-en 0.211 → 0.295. **Unexplained anomaly:** the GD-id
 `relearn_rerun` summary (written 22 Dec 03:22) matches the 7 Dec `relearn` file to every
-digit, while the GD-en rerun differs slightly. Not yet checked.
+digit, while the GD-en rerun differs slightly. **Checked 25 Dec: not a stale file.** The
+rerun retrained from scratch (log `ovn_rkeep_1389508.out`: 2,886 s of training on an H100 NVL,
+model files dated 22 Dec 03:17) and reproduced the 7 Dec model's outputs exactly (40/40
+generations and P(gold) identical; the files differ in size only because the newer scorer stores
+more fields). Same seed, data and checkpoint gave a bit-reproducible run here. Why GD-en's rerun
+differs (7/40 generations identical; NLI 0.275 vs 0.293) is not established; different
+hardware for the 7 Dec run is the likely reason, unverified.
 
 **E3 relearning-update swap (1389509, `overnight/results/stage_localise_swap_1389509.json`).**
 restored = (NLI(arm) − NLI(U)) / (NLI(R) − NLI(U)), all 40 facts.
