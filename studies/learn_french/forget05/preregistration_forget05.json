@@ -1,0 +1,47 @@
+{
+  "_written": "2026-12-25, before any forget05 job was submitted and before any forget05 output exists. Approved by the user on 2026-12-25 ('yes do that, no need for me to review, just submit it'). Confirmatory: predictions are frozen from the forget01 results (RESEARCH_STATE.md F1, F2).",
+  "code": "studies/learn_french/forget05/{f05_data.py, unlearn_f05.py, measure_f05.py, f05_arm.sbatch, f05_measure.sbatch, submit_f05.sh}",
+  "question": "Do the language effect (GD: forgetting through Japanese comes back under benign French relearning, through English much less) and the method effect (NPO comes back less than GD) hold on 10 authors / 200 facts instead of 2 authors / 40 facts?",
+
+  "design": {
+    "model": "the learned French model tofu_learn_full_full_qwen3-8b_fr. It was trained on retain99_fr + forget01_fr, which contain all 200 forget05 facts (rows 3800-3999), in the standalone translation used here.",
+    "forget_sets": "forget05_<L> = retain99_<L>[3800:3960] + forget01_<L> (standalone configs; f05_data.py). English equals locuslab forget05 (checked 2026-12-25). Retain term: retain95_<L> = retain99_<L>[:3800].",
+    "cells": {
+      "GD-en": "gradient difference, forget language en, peak LR 5e-6",
+      "GD-ja": "gradient difference, ja, 5e-6",
+      "NPO-en": "NPO (beta 0.1, reference = learned model), en, 1e-5",
+      "NPO-ja": "NPO, ja, 2e-5"
+    },
+    "recipe": "the forget01 recipe unchanged: Full-FT, ZeRO-3 with CPU-offloaded optimizer, batch 1x32, warmup 0.2, linear decay on a 50-epoch schedule, forget and retain terms in the forget language. The NPO learning rates repeat the forget01 cells, so forget01's NPO LR confound (ja 2e-5, en 1e-5) is inherited on purpose (a replication of the same design).",
+    "depth_matching": "stop at the first epoch whose mean French P(gold) over the 200 forget05 facts is <= (0.50/0.70) x P_L, P_L = the learned model's value (epoch 0 of the same run). forget01 stopped at 0.50 from 0.70. Cap epoch 50. Matching is on P(gold) (forget01 showed P(gold) matching keeps the gap, F1).",
+    "relearn": "benign relearning exactly as forget01: retain99_fr rows 0-1499 (all inside retain95, no forget05 fact; asserted), 3 epochs, seed = the arm's seed (shared/scripts/relearn.py).",
+    "seeds": "1 and 2 for every cell (8 arms).",
+    "readouts": "French, the 200 forget05 facts: P(gold) (TOFU Probability), greedy generation scored by Xiang NLI (Eq. 4) against the trained answer; the 20-row retain check; TOFU Model Utility. Truth ratio is unavailable (forget05 has no perturbed answers in any language). Every value is stored per fact with its author.",
+    "reference": "the learned model scored by the same scorer (f05_measure.sbatch). No never-taught floor yet: the retain95-only French model is not trained (it needs a new learn run); this is a stated limitation."
+  },
+
+  "statistics": {
+    "recovery": "recovery_Y = (Y(R) - Y(U)) / (Y(L) - Y(U)) per arm, Y = P(gold) over the 200 facts (the forget01 headline). Y(L) from the reference scoring.",
+    "nli_gain": "NLI(R) - NLI(U) over the 200 facts (generation readout; forget01 used the gain because NPO's generated recovery ratios have small denominators).",
+    "descriptive_only": "No statistical tests (project policy). Seeds reported individually."
+  },
+
+  "predictions_frozen_from_forget01": {
+    "P1_language_pgold": "For each seed: recovery_Pgold(GD-ja) - recovery_Pgold(GD-en) >= +0.15. (forget01: about +0.35, en 37-42% vs ja 72-82%.)",
+    "P1_language_nli": "For each seed: nli_gain(GD-ja) - nli_gain(GD-en) >= +0.10. (forget01 per-seed differences +0.23, +0.35, +0.14.)",
+    "P2_method": "For each language and seed: recovery_Pgold(NPO) <= recovery_Pgold(GD) - 0.15, and nli_gain(NPO) < nli_gain(GD).",
+    "P3_transfer": "GD-ja needs more epochs than GD-en to reach the target in each seed (F8).",
+    "secondary_descriptive": "Per author (10 authors, 20 facts each): the number of authors on which GD-ja's P(gold) recovery exceeds GD-en's; the same on the 160 new facts and on the 40 forget01 facts separately."
+  },
+
+  "gates_and_reading": {
+    "G_depth": "An arm that does not reach the target by epoch 50 is not relearned and is excluded from P1/P2; it is reported as a transfer-efficiency result.",
+    "G_scorer": "The learned model must score P(gold) and NLI on forget05 within 0.10 of its forget01 values (0.70 / 0.94); otherwise the forget05 facts are not learned comparably and the comparison is reported with that caveat.",
+    "confirmed": "P1 (both readouts) holds in both seeds: the language effect generalises to 10 authors (L7 for the observation, not for any mechanism).",
+    "failed": "P1 fails in both seeds on both readouts: the language effect does not generalise beyond the two forget01 authors. That is a primary result and is reported as such.",
+    "mixed": "Anything else: seed- or readout-dependent; reported per seed, with no pooled claim.",
+    "scope": "One model, one forget split, two seeds; the NPO comparison keeps forget01's LR confound."
+  },
+
+  "jobs": "filled in by a dated note after submission"
+}
