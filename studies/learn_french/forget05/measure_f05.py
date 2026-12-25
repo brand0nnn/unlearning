@@ -16,6 +16,7 @@ Per model, written to <out-dir>/<checkpoint name>.json:
 import argparse
 import gc
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -108,8 +109,15 @@ def main():
             "retain_nli": mean([x["nli"] for x in rc]), "retain_p_gold": mean([x["p_gold"] for x in rc]),
             "model_utility_6": mu, "n_facts": n,
         }
-        json.dump({"checkpoint": ck, "name": name, "summary": summ, "per_fact": pf,
-                   "retain_check": rc}, open(dest, "w"), indent=1, ensure_ascii=False)
+        # Atomic write (2026-12-26): a crash mid-write must not leave a partial file that a
+        # resubmission would then skip as "exists".
+        tmp = dest.with_suffix(".json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"checkpoint": ck, "name": name, "summary": summ, "per_fact": pf,
+                       "retain_check": rc}, f, indent=1, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, dest)
         print(name, {k: (round(v, 4) if isinstance(v, float) else v) for k, v in summ.items()
                      if k != "per_author"}, flush=True)
         del model

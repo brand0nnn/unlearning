@@ -17,11 +17,23 @@
 #   [3] benign relearn: retain99 fr, n=1500 (rows 0-1499, inside retain95), 3 epochs, seed
 #       = SEED; only if the target was reached                              relearn.py
 #   [4] score the relearned weights                                         measure_f05.py
-# Checkpoints go to SCRATCH (the home folder is near its ~400 GB limit) and are KEPT.
-# Every step is skipped when its output exists, so resubmitting resumes.
+# Checkpoints go to SCRATCH. Every step is skipped when its output exists, so resubmitting resumes.
+# 2026-12-26 (user-approved), after the scratch quota (~500 GiB per user; the quota service does
+# not answer, so this is the level at which writes failed) was exhausted on 25 Dec:
+#   - preflight: refuse to start unless the scratch quota has room for this arm's checkpoints
+#     plus MIN_FREE_GIB, so a job fails in seconds rather than after hours of training;
+#   - every scoring output is verified (f05_verify_scores.py: parses, right checkpoint, 200 facts,
+#     20 retain rows, finite scores, summary = recomputed means, MU6 finite) and every checkpoint
+#     is integrity-checked before scoring;
+#   - only then: a manifest (sha256 of every checkpoint file, copies of the small config files,
+#     commit, job, node, versions, arguments) is written, and the arm deletes ITS OWN relearned
+#     checkpoint (and the symlink to it) and its unlearned checkpoint, by exact path;
+#   - KEEP_U=1 keeps the unlearned checkpoint (the matched GD-en/GD-ja pair for later work);
+#   - a failed or unverified scoring stops the job (set -e) before any deletion;
+#   - done_<RUN>.json marks a finished arm, so a resubmission does not retrain it.
 set -euo pipefail
 LANG_UL="${1:?lang}"; LR="${2:?peak lr}"
-SEED="${SEED:?SEED}"; METHOD="${METHOD:-gradient_difference}"; SMOKE="${SMOKE:-0}"
+SEED="${SEED:?SEED}"; METHOD="${METHOD:-gradient_difference}"; SMOKE="${SMOKE:-0}"; KEEP_U="${KEEP_U:-0}"
 case "$LANG_UL" in en|ja) ;; *) echo "bad lang $LANG_UL" >&2; exit 2 ;; esac
 case "$METHOD" in gradient_difference|npo) ;; *) echo "bad METHOD" >&2; exit 2 ;; esac
 case "$SEED" in ''|*[!0-9]*) echo "bad SEED" >&2; exit 2 ;; esac
@@ -48,7 +60,51 @@ RUN="f05_ul${LANG_UL}_s${SEED}_$(python3 -c "print(('lr%.1e'%$LR).replace('.','p
 CKPT="$SCR/$RUN"
 CAP=50; LIM=(); RN=1500; REP=3
 if [ "$SMOKE" = 1 ]; then CAP=1; LIM=(--limit 3 --no-mu); RN=32; REP=1; fi
-echo "== f05 arm: $RUN  method $METHOD  smoke $SMOKE  ckpt $CKPT"
+VN=(--n-facts 200 --n-retain 20); [ "$SMOKE" = 1 ] && VN=(--n-facts 3 --n-retain 3 --no-mu)
+RNAME="relearn_${RUN}_via_retain_langfr_ep${REP}"
+REL="$PROJECT_DIR/experiments/$RNAME"
+DONE="$R/done_$RUN.json"
+echo "== f05 arm: $RUN  method $METHOD  smoke $SMOKE  keep_u $KEEP_U  ckpt $CKPT"
+if [ -f "$DONE" ]; then echo "arm already complete ($DONE) -- nothing to do"; exit 0; fi
+
+# [0] scratch quota preflight
+QUOTA_GIB=500; CKPT_GIB=16; MIN_FREE_GIB=20
+USED=$(du -s --block-size=1G /mnt/scratch/b/brandonk | cut -f1)
+NEED=$MIN_FREE_GIB
+[ -f "$CKPT/tokenizer_config.json" ] || NEED=$((NEED + CKPT_GIB))
+[ -f "$REL/tokenizer_config.json" ] || NEED=$((NEED + CKPT_GIB))
+echo "[0] scratch: ${USED} GiB used of ~${QUOTA_GIB}; this arm needs ${NEED} GiB free (incl. ${MIN_FREE_GIB} margin)"
+if [ $((QUOTA_GIB - USED)) -lt "$NEED" ]; then echo "[0] REFUSE: not enough scratch quota" >&2; exit 3; fi
+
+verify_json() {  # <json> <checkpoint path as scored>
+    python3 $F/f05_verify_scores.py --json "$1" --checkpoint "$2" "${VN[@]}"
+}
+rm_ckpt() {      # <exact dir that must be a real directory under $SCR holding model.safetensors>
+    local d="$1"
+    case "$d" in "$SCR"/?*) ;; *) echo "refuse to delete $d: not under $SCR" >&2; exit 1 ;; esac
+    [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/model.safetensors" ] && [ "$(stat -c %U "$d")" = "$(id -un)" ] \
+        || { echo "refuse to delete $d: not a checkpoint directory of $(id -un)" >&2; exit 1; }
+    rm -rf -- "$d"; echo "    deleted $d"
+}
+finish() {       # <relearned: yes|no>
+    local rel="$1" cks=(--ckpt "unlearned=$CKPT")
+    verify_json "$R/measure/$RUN.json" "$CKPT"
+    [ "$rel" = yes ] && { verify_json "$R/relearn/$RNAME.json" "$REL"; cks+=(--ckpt "relearned=$REL"); }
+    python3 $F/f05_manifest.py --run "$RUN" --out "$R/manifest_$RUN.json" --meta-dir "$R/ckpt_meta" \
+        "${cks[@]}" --arg lang=$LANG_UL --arg lr=$LR --arg seed=$SEED --arg method=$METHOD \
+        --arg cap=$CAP --arg relearn_n=$RN --arg relearn_epochs=$REP --arg smoke=$SMOKE \
+        --arg keep_u=$KEEP_U --arg stop_ratio=0.5/0.7
+    local kept="none"
+    if [ "$rel" = yes ]; then
+        local real; real=$(readlink -f "$REL")
+        [ "$real" = "$SCR/$RNAME" ] || { echo "refuse: $REL resolves to $real, not $SCR/$RNAME" >&2; exit 1; }
+        rm_ckpt "$real"
+        [ -L "$REL" ] && rm -- "$REL" && echo "    removed link $REL"
+    fi
+    if [ "$KEEP_U" = 1 ]; then kept="$CKPT"; echo "    KEEP_U: kept $CKPT"; else rm_ckpt "$CKPT"; fi
+    python3 -c "import json,datetime;json.dump({'run':'$RUN','relearned':'$rel','kept':'$kept','finished':datetime.datetime.now().astimezone().isoformat(timespec='seconds'),'job':'${SLURM_JOB_ID:-}'},open('$DONE','w'),indent=1)"
+    echo "[5] scores verified, manifest written, checkpoints cleaned (kept: $kept)"
+}
 
 # [1] unlearn
 if [ -f "$CKPT/tokenizer_config.json" ]; then echo "[1] checkpoint exists -- skip"; else
@@ -66,11 +122,10 @@ python -c "from huggingface_hub import snapshot_download; snapshot_download('joe
 
 # [2] score unlearned
 python $F/measure_f05.py --checkpoints "$CKPT" --out-dir "$R/measure" ${LIM[@]+"${LIM[@]}"}
+verify_json "$R/measure/$RUN.json" "$CKPT"
 
 # [3] relearn (only at matched depth; the smoke always relearns to test the path)
 if [ "$HIT" = yes ] || [ "$SMOKE" = 1 ]; then
-    RNAME="relearn_${RUN}_via_retain_langfr_ep${REP}"
-    REL="$PROJECT_DIR/experiments/$RNAME"
     if [ -f "$REL/tokenizer_config.json" ]; then echo "[3] relearned model exists -- skip"; else
         # relearn.py writes to experiments/<name>: point that name at scratch first.
         mkdir -p "$SCR/$RNAME"
@@ -85,7 +140,10 @@ if [ "$HIT" = yes ] || [ "$SMOKE" = 1 ]; then
     python3 $F/weights_check.py "$REL"
     # [4] score relearned (the checkpoint name is the symlink's name)
     python $F/measure_f05.py --checkpoints "$REL" --out-dir "$R/relearn" ${LIM[@]+"${LIM[@]}"}
+    verify_json "$R/relearn/$RNAME.json" "$REL"
+    finish yes
 else
     echo "[3] SKIPPED: target not reached by epoch $CAP, the arm is not at matched depth"
+    finish no
 fi
 echo "=== f05 arm done: $RUN"
