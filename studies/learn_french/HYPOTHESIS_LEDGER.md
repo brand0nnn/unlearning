@@ -97,6 +97,7 @@ writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` 
 | Bounding GD's per-example forget loss makes GD-en durable like NPO | cap 4.5 | English only, one seed; the cap did not hold the loss at 4.5 |
 | With the GD-ja checkpoint fixed, answers alone repair P(gold) as much as full Q&A; person answers repair names and spans most; plain French text lifts P(gold) and lowers generation | `relearn_content` | causal **for the relearning data**, silent about which internal computation was damaged |
 | Question-side state swap fixes NPO-en's name corruption but not GD-ja's; relearning does the opposite | cross-model prefill swap + relearning | 20 names; a cross-model swap may introduce mismatch |
+| (added 26 Dec, not new data) Changing the forget text with the language fixed moves durability: Japanese with French-form names and spans (GD-jafr) behaves like English on P(gold) (+0.36) and generation (NLI rec +0.22); letter-shifted English (GD-enshift) behaves like Japanese | forget-text manipulation | **single seed each**; across runs, so it cannot separate per-fact routing from a run-level effect (jafr also reached depth faster). Previously filed only under H6's failed prediction (§A); `MECHANISM_MEMO_2026-12-26.md` §1, §3 |
 
 ## Open and untested (no evidence either way yet)
 
@@ -106,6 +107,8 @@ writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` 
 - Anchoring tested on the directions relearning moves *from the damaged model* (S at θ_U). Not proposed: it would largely re-measure collateral damage (the selectivity family).
 - Whether the stage that blocks the fact is the stage relearning repairs: E1's exit arm was void and E3 found no single repair block, so this stays open.
 - A GD–NPO method difference at matched depth in a toy model (no ingredient found yet).
+- (26 Dec) **Forget language vs retain language:** confounded in every arm (the retain term is in the forget language). jaretfr (Japanese forget, French retain, one seed) stays fragile (P(gold) +0.92). Neither en-forget + ja-retain nor ja-forget + en-retain exists.
+- (26 Dec) **Per-fact routing (M1) vs a run-level fate (M2):** no existing result separates them. Proposed test: a within-run, counterbalanced anchoring split (`MECHANISM_MEMO_2026-12-26.md` §7). Not submitted.
 
 ---
 

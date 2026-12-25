@@ -1,6 +1,20 @@
 # Research state: language-dependent unlearning durability
 
-**The single live summary of the study.** Last revised 2026-12-25 (E1–E5 and the update split scored; forget05 submitted).
+**The single live summary of the study.** Last revised 2026-12-26 (forget05 restarted after a storage failure; mechanism memo of 26 Dec).
+
+> **26 Dec additions.**
+> - **Mechanism memo:** `MECHANISM_MEMO_2026-12-26.md` reframes the question as what makes an
+>   unlearning change reversible. It argues:
+>   - the P(gold) and generation language effects are two components;
+>   - the best-supported generation account is the reachability / anchoring family (M1), whose
+>     strongest causal support is GD-jafr (single seed);
+>   - a global-trajectory account (M2) is the serious competitor;
+>   - one within-run, per-fact anchoring split would separate them (proposed, not submitted).
+> - **A design confound, stated here for the first time:** in every GD and NPO arm the retain
+>   term is in the forget language, so "forget language" means forget *and* retain language. The
+>   only arm that varies the retain language alone (jaretfr: Japanese forget, French retain, one
+>   seed) stays fragile.
+> - **forget05 status:** see §5.
 
 - Update it whenever knowledge changes.
 - Method rules: `../../METHODOLOGY.md`.
@@ -403,6 +417,18 @@ family). P_fate is not run.
 ---
 
 ## 5. Highest-priority investigation
+
+**Status 26 Dec.**
+- **What happened:** the scratch quota (~500 GiB) ran out on 25 Dec and every forget05 arm
+  failed. Before failing:
+  - **GD-en s1** reached depth at epoch 9 (63 steps; P(gold) 0.439 against a target of 0.4995);
+    its checkpoint save was truncated.
+  - **NPO-en s1** did not reach depth by epoch 50 (plateau 0.505–0.52), and stands as a
+    G_depth transfer result.
+- **Restarted as one serial chain** (jobs 1438892, 1438906–12) with a quota preflight, verified
+  scoring and clean-up.
+- **Scoring code and diagnostic plan fixed before any result:** `forget05/score_f05.py`,
+  `forget05/analysis_plan_forget05.md`.
 
 **Current (25 Dec): generalisation first.** Five pre-registered mechanism tests in a row are
 negative or void (F7, F13). With the abstract due 14 Jan, the GPU line is the forget05
