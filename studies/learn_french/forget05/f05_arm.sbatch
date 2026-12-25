@@ -59,6 +59,7 @@ if [ -f "$CKPT/tokenizer_config.json" ]; then echo "[1] checkpoint exists -- ski
         --cap $CAP --ckpt-root "$SCR" --out-dir "$R"
 fi
 [ -f "$CKPT/tokenizer_config.json" ] || { echo "no checkpoint at $CKPT" >&2; exit 1; }
+python3 $F/weights_check.py "$CKPT"   # truncated NFS saves can be the right size (job 1425309)
 HIT=$(python3 -c "import json;s=json.load(open('$R/status_$RUN.json'));print('yes' if s['hit'] else 'no')")
 echo "[1] reached target: $HIT  ($(cat $R/status_$RUN.json | tr -d '\n'))"
 python -c "from huggingface_hub import snapshot_download; snapshot_download('joeddav/xlm-roberta-large-xnli')" >/dev/null
@@ -81,6 +82,7 @@ if [ "$HIT" = yes ] || [ "$SMOKE" = 1 ]; then
             --relearn-lang fr --relearn-n $RN --forget-level forget01 --epochs $REP --seed "$SEED"
     fi
     [ -f "$REL/tokenizer_config.json" ] || { echo "MISSING relearned model $REL" >&2; exit 1; }
+    python3 $F/weights_check.py "$REL"
     # [4] score relearned (the checkpoint name is the symlink's name)
     python $F/measure_f05.py --checkpoints "$REL" --out-dir "$R/relearn" ${LIM[@]+"${LIM[@]}"}
 else

@@ -28,6 +28,7 @@ import torch  # noqa: E402
 from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: E402
 
 import f05_data  # noqa: E402
+import weights_check  # noqa: E402
 from src.data import load_multilingual_tofu as ml  # noqa: E402
 from src.evaluation.nli import load_nli, nli_scores  # noqa: E402
 from src.evaluation.tofu_evaluate import _generate  # noqa: E402
@@ -69,7 +70,12 @@ def main():
         if dest.exists():
             print("exists, skip", dest)
             continue
-        model = AutoModelForCausalLM.from_pretrained(
+        # A truncated save can have the right size but zeroed tensors (job 1425309): refuse
+        # to score it rather than write numbers for broken weights.
+        bad = weights_check.verify(ck)
+        if bad:
+            raise SystemExit(f"CORRUPT checkpoint {ck}: {len(bad)} problems, first: {bad[0]}")
+        model =AutoModelForCausalLM.from_pretrained(
             ck, dtype=torch.bfloat16 if dev == "cuda" else torch.float32).to(dev).eval()
         pf = []
         for i, r in enumerate(probe):
