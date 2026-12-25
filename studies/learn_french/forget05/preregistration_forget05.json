@@ -43,5 +43,6 @@
     "scope": "One model, one forget split, two seeds; the NPO comparison keeps forget01's LR confound."
   },
 
-  "jobs": "2026-12-25, commit b7082cc. Reference (learned model, h100-47) 1425307. GD chain (a100-80): smoke 1425308 -> GD-en s1 1425309 -> GD-ja s1 1425310 -> GD-en s2 1425311 -> GD-ja s2 1425312. NPO chain (h100-96): smoke (NPO-ja) 1425313 -> NPO-en s1 1425314 -> NPO-ja s1 1425315 -> NPO-en s2 1425316 -> NPO-ja s2 1425317. First arm afterok:smoke, later arms afterany. No criterion changed after submission."
+  "jobs": "2026-12-25, commit b7082cc. Reference (learned model, h100-47) 1425307. GD chain (a100-80): smoke 1425308 -> GD-en s1 1425309 -> GD-ja s1 1425310 -> GD-en s2 1425311 -> GD-ja s2 1425312. NPO chain (h100-96): smoke (NPO-ja) 1425313 -> NPO-en s1 1425314 -> NPO-ja s1 1425315 -> NPO-en s2 1425316 -> NPO-ja s2 1425317. First arm afterok:smoke, later arms afterany. No criterion changed after submission.",
+  "jobs_note_2026-12-25": "Infrastructure only, no criterion changed. GD-en s1 (1425309) reached its target at epoch 9 but its checkpoint save to scratch was truncated (last 170 tensors zero; the save then failed). The corrupt checkpoint and its trajectory are kept, renamed *_CORRUPT_job1425309 / *_FAILED_job1425309; nothing from it is scored. Rerun as 1430182 (same seed, LR, code; commit ac895b0 adds a weights integrity check before scoring), placed after GD-ja s1 1425310; GD-en s2 1425311 now waits on 1430182."
 }
