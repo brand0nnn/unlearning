@@ -16,6 +16,18 @@
 >   seed) stays fragile.
 > - **forget05 status:** see §5.
 
+> **27 Dec (interim, post hoc; `MECHANISM_MEMO_2026-12-27.md`).**
+> - **The same 40 facts change durability with forget-set size.** Under English GD (forget05 seed
+>   2), P(gold) recovery is 0.79, against 0.34–0.40 in forget01. Generation does not clearly move
+>   (NLI gain +0.16 vs +0.02 to +0.25).
+> - **The generation gap on the original 40 replicated:** +0.275.
+> - **The registered P(gold) gap is mostly arithmetic:** +0.151, a depth difference.
+> - **forget05 does general damage that forget01 did not:** MU6 of U 0.45 vs 0.49.
+> - **The two-part "specific vs shared" account is S2 restated.** A gradient-aggregation cause is
+>   proposed and fits post hoc, but fails its size check and NPO.
+> - **Next, if GD-en s1 replicates:** condition B (the 40 facts × 5 under forget05's schedule).
+>   Not submitted.
+
 - Update it whenever knowledge changes.
 - Method rules: `../../METHODOLOGY.md`.
 - Hypothesis-by-hypothesis classification: `HYPOTHESIS_LEDGER.md`.

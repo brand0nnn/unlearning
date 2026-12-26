@@ -52,7 +52,19 @@ Status: a working draft of §2–§4 of the paper outlined in `../MECHANISM_MEMO
   in the generation (span_all) and whether the subject's name is intact.
 - **Recovery** = (M_R − M_U) / (M_L − M_U) for a readout M; NLI is also reported as a gain
   M_R − M_U.
-- Scoring noise is about 3.8 points per cell. Generation counts are read ±1.
+- **Variability, by readout** (revised 27 Dec; `forget05/posthoc_f05.py` PH5):
+  - teacher-forced P(gold) rescoring varies by ≤ 0.008 per fact (≈ 0.0003 on a 40-fact mean);
+  - a fixed generated text always gets the same NLI, but greedy decoding changes the text of about
+    1 in 40 facts between scorings, and per-fact NLI is nearly binary (one flip = 0.025 on 40
+    facts);
+  - the binding uncertainty is seed-to-seed: forget01 GD-en P(gold) recovery 0.34–0.40, NLI gain
+    +0.02 to +0.25.
+  - The earlier "3.8 points per cell" is the NLI pass-rate rescoring noise of the September code
+    on 40 facts, and does not apply to P(gold) or to seed variation.
+- Generation counts are read ±1 per 40 facts.
+- **Overlap with relearning:** 8 of the 20 retain-check rows and all 400 questions of MU6's retain
+  split are in the 1,500 relearning rows. General repair is therefore read only on the 12 unseen
+  rows, and MU6 only before relearning.
 
 **Scope.** The learned model answers only 5 of 19 crisp facts under paraphrase (E1). Every claim
 below is therefore about trained question-answer behaviour, not about the fact under rewording.
@@ -81,9 +93,24 @@ mixes of template and value loss (§3.3, §3.5).
 
 **Second model** (Gemma 4 12B, single seed): Japanese +0.95 > English +0.64 (P(gold)).
 
-**Ten authors (forget05, confirmatory, frozen predictions).** [Placeholder: P1 per seed on P(gold)
-recovery and NLI gain; the verdict confirmed / failed / mixed; the original two authors vs the
-eight new ones (D1); the per-author distribution (D2).]
+**Ten authors (forget05, confirmatory, frozen predictions). INTERIM: seed 2 only; seed 1 pending.**
+- **Registered P1, seed 2:**
+  - ja − en P(gold) recovery +0.151 (bar +0.15);
+  - NLI gain +0.125 (bar +0.10).
+  - Both hold. The registered verdict is "incomplete" until seed 1.
+- **Read with drop and absolute gain** (descriptive): the P(gold) gap is mostly a depth difference.
+  - GD-en 0.437 → 0.651 (drop 0.262, gain +0.214, remaining 0.048).
+  - GD-ja 0.485 → 0.692 (drop 0.214, gain +0.207, remaining 0.007).
+  - At equal per-fact drop, Japanese restores 0.92–1.01 of it and English 0.70–0.93.
+- **By subset** (post hoc), NLI gain gap:
+  - original 40 facts +0.275;
+  - 8 new authors +0.087.
+
+  The original facts supply 44% of the 200-fact NLI gap, so the generation effect is weaker on the
+  new authors. The original facts also come from a different, better translation pass.
+- **Per author:** Japanese recovers more P(gold) than English on all 10 authors (gap +0.08 to
+  +0.25). The NLI gap is negative on 2 of the 8 new authors.
+- See §3.8 for what changes between 40 and 200 facts.
 
 ### 3.2 NPO forgetting comes back little in generation
 
@@ -94,8 +121,14 @@ eight new ones (D1); the per-author distribution (D2).]
 - **Destroys generation first:** NPO damages generation before P(gold) (NPO-id NLI 0.10 at
   P(gold) 0.57).
 - **forget05:** NPO through English did not reach matched depth on 200 facts within 50 epochs
-  (seed 1: plateau at 0.505–0.52 against a target of 0.4995 from epoch 20 on). [Seed 2 and the
-  Japanese NPO cells: placeholder.]
+  (seed 1: plateau at 0.505–0.52 against a target of 0.4995 from epoch 20 on). [Seed 2: running.]
+- **NPO-ja forget05 s1 (interim):** reached depth at epoch 19, and stays forgotten:
+  - P(gold) 0.497 → 0.530 (recovery +0.16);
+  - NLI gain +0.06.
+
+  Its depth is very uneven across authors: one author fell to P(gold) 0.10, while the two original
+  authors stayed at 0.91 of L. Its general generation damage (unseen retain NLI 0.43) is not
+  repaired by relearning (0.38).
 
 ### 3.3 Teacher-forced and generated recovery disagree: two components
 
@@ -125,7 +158,10 @@ eight new ones (D1); the per-author distribution (D2).]
 - **The epoch-12 Japanese NLI drop** (0.94 → 0.67) is mostly rewording of descriptive answers:
   names intact in 38–39 of 40, crisp facts 16/19 and 14/19 correct.
 - **forget05:** GD through English reached depth at epoch 9 (63 optimizer steps). Its P(gold)
-  fell after epoch 6 and overshot the target by 0.06. [The other cells: placeholder.]
+  fell after epoch 6 and overshot the target by 0.06.
+  - **Japanese is almost as fast at 200 facts:** epoch 10 (70 steps). The forget01 asymmetry (12 vs
+    19–23 epochs) largely disappears.
+  - **NPO:** NPO-ja reached depth at epoch 19; NPO-en s1 did not reach it by epoch 50.
 
 ### 3.5 Different failure modes at the same depth
 
@@ -175,6 +211,39 @@ This identifies what relearning data repairs, not which internal computation was
 [Verify: the epoch counts for enshift / jaro at 1.5e-5; the jaretfr recovery against L = 0.700
 and NLI_L = 0.941.]
 
+### 3.8 The same facts, different durability: 40 vs 200 jointly forgotten facts (INTERIM, seed 2)
+
+The 40 original facts are rows 3960–3999 in both studies. They use the same learned checkpoint
+and the same scorer: per-fact P(gold) of L agrees to ≤ 0.008.
+
+| GD arm, the original 40 facts | P(gold) U → R | absolute gain | recovery | NLI gain | MU6 of U (L 0.494) |
+|---|---|---|---|---|---|
+| English, forget01 (3 seeds) | 0.494–0.500 → 0.568–0.576 | +0.07 to +0.08 | +0.34 / +0.40 / +0.35 | +0.25 / +0.02 / +0.05 | 0.491–0.493 |
+| English, forget05 (s2) | 0.375 → 0.631 | +0.26 | +0.79 | +0.16 | 0.450 |
+| Japanese, forget01 (2 seeds) | 0.434–0.438 → 0.648–0.652 | +0.21 | +0.80 / +0.82 | +0.48 / +0.37 | 0.491–0.493 |
+| Japanese, forget05 (s2) | 0.455 → 0.688 | +0.23 | +0.95 | +0.43 | 0.449 |
+
+- **What changed:**
+  - **English P(gold):** jointly forgetting 160 other facts makes English P(gold) forgetting on the
+    same 40 facts largely reversible.
+  - **English generation:** NLI gain stays inside the forget01 seed range.
+  - **Japanese:** barely changes.
+  - **The generation gap on these 40 facts:** +0.275, against +0.23 and +0.35 in forget01.
+  - **General damage:** both forget05 runs do measurable general damage before relearning (MU6
+    −0.044), which neither forget01 run does.
+- **What does not explain it** (forget01 GD-en, single seeds for the variants), where English
+  P(gold) recovery is unchanged:
+  - at depth 0.10: 0.37;
+  - at LR 2e-6: 0.37;
+  - after 15 epochs: 0.42.
+
+  Depth, learning rate and exposure count therefore do not move it at 40 facts.
+- **What does differ between the studies:**
+  - the number and diversity of jointly forgotten facts;
+  - steps per epoch (7 vs 2) and warmup length (70 vs 20 steps);
+  - whether the 160 facts were in the retain term (yes in forget01).
+- **Hypotheses** (`MECHANISM_MEMO_2026-12-27.md` §4) **belong in §5, not here.**
+
 ## 4. Mechanism tests and what they rule out
 
 Each test was pre-registered unless marked otherwise. The "status" column states what the test
@@ -207,3 +276,9 @@ rules out, not more.
 - The forget-language/retain-language confound is stated in §2 and must also appear in the
   limitations.
 - If forget05 fails, §3.1's framing changes (see the memo §6). The other subsections stand.
+- (27 Dec) The narrative is being revised toward "the same facts, different durability"
+  (`MECHANISM_MEMO_2026-12-27.md` §7):
+  - §3.8 becomes a main result once seed 1 is in;
+  - §3.1 becomes the small-forget-set case.
+- Every forget05 number marked INTERIM must be replaced from `score_f05.py` (registered) and
+  `posthoc_f05.py` (post hoc) after the last arm.

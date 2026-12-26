@@ -217,7 +217,7 @@ def main():
         elif x.get("reached"):
             e["G_depth"] = "pass"
         else:
-            e["G_depth"] = "pending"
+            e["G_depth"] = "pending (not yet scored: running, queued, or trajectory incomplete)"
         R["arms"][f"{c} s{s}"] = e
 
     # ---- gates
@@ -486,7 +486,14 @@ def main():
             continue
         st = x["stop_row"]
         U, Rl = x["U"], x["R"]
-        e = {"target": x["target"], "epoch": st["epoch"], "step": st["step"], "reached": x["reached"],
+        if not x["reached"] and not x["complete_to_cap"]:
+            # trajectory still being written (job running) or cut short: not a depth result
+            D["D5_depth"][f"{c} s{s}"] = {"state": "incomplete", "last_epoch": st["epoch"]}
+            md.append(f"| {c} s{s} | {fmt(x['target'])} | **incomplete: running or stopped at epoch "
+                      f"{st['epoch']} of {CAP}; not a result** | | | | | | | |")
+            continue
+        e = {"state": "reached" if x["reached"] else "cap, not reached",
+             "target": x["target"], "epoch": st["epoch"], "step": st["step"], "reached": x["reached"],
              "P_stop_traj": st["mean"], "new160_stop": st["mean_new160"], "f01_stop": st["mean_f01"],
              "P_U": U["summary"]["p_gold"] if U else None}
         e["overshoot"] = (x["target"] - e["P_U"]) if e["P_U"] is not None else (x["target"] - st["mean"])
@@ -507,13 +514,17 @@ def main():
            "|---|---|---|---|---|---|---|"]
     D["D6_agreement"] = {}
     audit = []
-    gold = None
-    try:                      # trained answers, if the data loader is importable here
+    gold, gold_err = None, None
+    try:                      # trained French answers, identity = row index (forget05 row i = TOFU row 3800+i)
         sys.path.insert(0, str(HERE))
         import f05_data       # noqa: E402
+        root = HERE.parents[2]                 # f05_data's data paths are relative: make them absolute
+        f05_data.ML_DIR, f05_data.TOFU_DIR = str(root / f05_data.ML_DIR), str(root / f05_data.TOFU_DIR)
         gold = [r["answer"] for r in f05_data.forget05("fr")]
-    except Exception:
-        gold = None
+        assert len(gold) == N_ALL and [x["row"] for x in ref["per_fact"]] == list(range(3800, 3800 + N_ALL))
+    except Exception as ex:   # never write an audit sheet without the reference answers
+        gold, gold_err = None, f"{type(ex).__name__}: {ex}"
+        print(f"WARNING: trained answers not loadable ({gold_err}); no audit sheet written", file=sys.stderr)
     for (c, s), x in arms.items():
         if not (x["U"] and x["R"]):
             continue
@@ -541,14 +552,18 @@ def main():
                           "U_generation": x["U"]["per_fact"][i]["generation"],
                           "R_generation": x["R"]["per_fact"][i]["generation"],
                           "manual_fact_correct_L_U_R": ""})
-    if audit:
+    if audit and gold:
         with open(out / "audit_disagreements.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(audit[0].keys()))
             w.writeheader()
             w.writerows(audit)
         md += ["", f"Audit sheet for manual reading: `audit_disagreements.csv` ({len(audit)} rows, facts where "
-               "P(gold) and NLI move in opposite directions; fill `manual_fact_correct_L_U_R`)."
-               + ("" if gold else " Gold answers were not loadable here: take them from forget05 rows as listed."), ""]
+               "P(gold) and NLI move in opposite directions; fill `manual_fact_correct_L_U_R`). "
+               "A blinded audit across agreement and disagreement cases is built separately "
+               "(`posthoc_f05.py`).", ""]
+    elif audit:
+        md += ["", f"**No audit sheet written: the trained answers could not be loaded ({gold_err}).** "
+               "Run from a checkout with `data/raw/` present.", ""]
 
     # transfer-only arms
     md += ["### Arms without relearning (transfer efficiency)", ""]
