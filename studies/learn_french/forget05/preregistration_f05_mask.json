@@ -1,0 +1,65 @@
+{
+ "id": "f05_mask",
+ "written": "2026-12-28, before any mask run exists (no smoke, no M40/M160 output). User approval for seed 1 (both arms): 2026-12-28 ('yes can you work on it and just submit the job').",
+ "source": "MECHANISM_MEMO_2026-12-28.md section 6 (design, predictions) and section 4 (the presence-share account). This file is the binding version; where it differs from the memo, this file holds and the difference is listed under 'changes_from_memo'.",
+ "question": "Why do the same 40 facts (forget01) come back under benign French relearning after English GD in forget05 (P(gold) recovery +0.78/+0.79) but not in forget01 (+0.34 to +0.40)? Specifically: is C's damage on the 40 the sum of (a) damage done to them by unlearning the OTHER 160 facts (spillover), which relearning repairs, and (b) their own damage, which is as durable as in forget01?",
+ "reference_run_C": {
+  "run": "forget05 GD-en seed 1, f05_ulen_s1_lr5p0e-06_r0p714 (job 1438911, xgph5, A100-80)",
+  "the_40": {"P_L": 0.699951, "P_U": 0.389014, "P_R": 0.633008, "drop_tau_C": 0.310938, "recovery_r_C": 0.7847, "NLI_U": 0.1486, "NLI_R": 0.3965},
+  "the_160": {"P_L": 0.699121, "P_U": 0.451268, "P_R": 0.656444, "recovery": 0.8278},
+  "stop": "epoch 9, step 63 (both seeds)",
+  "seed_2_for_later": {"the_40_P_U": 0.374939, "stop": "epoch 9, step 63"}
+ },
+ "design": {
+  "common": "Identical to C: learned French Qwen3-8B (experiments/tofu_learn_full_full_qwen3-8b_fr), English GD, LR 5e-6, 50-epoch linear schedule with 20% warmup, forget05 English rows (200), retain95 English term, batch 1x32 (7 steps per epoch), seed 1, the same batch order and retain pairing (unchanged sampler and pairing RNG; verified on CPU: all-ones weights reproduce the original trainer bit for bit), ZeRO-3 with CPU-offloaded adamw_torch, A100-80. Per-epoch French P(gold) on all 200 facts (traj). Then the unchanged benign relearning (retain99 fr rows 0-1499, 3 epochs, seed 1) and measure_f05 (P(gold), NLI, generation, retain check, MU6) at U and R.",
+  "manipulation": "Per-row weight w_i on the forget term: loss = -w_i NLL(forget row i) + NLL(paired retain row). w = 0 on the masked rows, 1 otherwise. No renormalisation: an unmasked row contributes exactly what it contributed in C. The masked rows still run forward and backward (x0), so the compute graph is C's.",
+  "M40": "w = 0 on the original 40 (forget05 rows 160-199). Runs exactly C's 9 epochs (63 steps); no depth stop. The 40 are then untargeted, not in the retain term and not in relearning.",
+  "M160": "w = 0 on the 160 (rows 0-159). Stops at the first epoch at which the 40's mean French P(gold) <= 0.389014 (C seed 1's depth on the 40); cap 50 epochs. If the cap is reached first the arm is INCONCLUSIVE for r_own (not a falsification); it is still relearned only if the stop was reached.",
+  "order_and_storage": "A 1-epoch smoke of M40 first (f05m_smoke, 3-fact scoring, 32-row relearn); then M160, then M40 (one A100-80 per user; M160 first so that M40's unlearned checkpoint, kept for the internal test in memo section 7, is the last thing written to home). Unlearned checkpoints on home, relearned on scratch; each arm deletes its own checkpoints after verified scoring, except M40's unlearned one (KEEP_U=1)."
+ },
+ "primary_quantities": {
+  "sigma": "P_L - P_U on the 40 in M40 (spillover: damage to untargeted, unretained, unrelearned facts from unlearning the 160)",
+  "rho_S": "(P_R - P_U) / (P_L - P_U) on the 40 in M40 (repair of spillover). Undefined and reported as such if sigma < 0.03.",
+  "r_own": "recovery_P of the 40 in M160 at its stop",
+  "r_hat_C": "[sigma * rho_S + (tau_C - sigma) * r_own] / tau_C, tau_C = 0.310938; compared with r_C = 0.7847",
+  "note": "All are existing metrics (TOFU P(gold), recovery_P). No statistical test. One seed: every reading is single-seed; scoring varies run to run."
+ },
+ "predictions": {
+  "presence_share_account (memo explanations 1 and 3)": {"sigma": ">= 0.15 (point ~0.20)", "rho_S": ">= 0.8", "r_own": "0.25 to 0.50", "additivity": "|r_hat_C - r_C| <= 0.10"},
+  "schedule_or_retain_membership_or_depth (memo 4, 5, 6)": {"r_own": ">= 0.65 (M160 about as fragile as C)", "sigma": "< 0.08 expected but not diagnostic"},
+  "non_additive_interaction (memo 7; what the CPU toy shows in English)": {"sigma": "< 0.08, or rho_S < 0.5", "r_own": "0.25 to 0.50", "additivity": "|r_hat_C - r_C| > 0.15"},
+  "unrepairable_cross_fact_damage": {"sigma": ">= 0.15", "rho_S": "< 0.5"}
+ },
+ "decision_rules": {
+  "account_supported": "sigma >= 0.15 AND rho_S >= 0.8 AND r_own <= 0.50 AND |r_hat_C - r_C| <= 0.10",
+  "account_falsified": "any of: sigma < 0.08; rho_S < 0.5; r_own >= 0.65; |r_hat_C - r_C| > 0.15",
+  "intermediate": "anything else (sigma 0.08-0.15, rho_S 0.5-0.8, r_own 0.50-0.65, deviation 0.10-0.15) is reported as not decisive, with the values; no threshold is moved afterwards",
+  "inconclusive": "M160 does not reach 0.389014 on the 40 by epoch 50, or a manipulation check fails"
+ },
+ "secondary_registered": {
+  "drop_additivity": "From the trajectories, at epoch 9 (C's step count): sigma(M40, epoch 9) + d_own(M160, epoch 9) vs tau_C = 0.311, where d_own = P_L - P(the 40, M160 epoch 9). The account expects the sum within 0.05 of tau_C; Adam's normalisation makes this approximate, so it is descriptive, not decisive.",
+  "generation": "NLI on the 40 at U and R in both arms is REPORTED, NOT PREDICTED (the account does not explain generation; memo 4.9). Of interest: whether spillover damages generation at all (NLI_U of the 40 in M40).",
+  "other": "verbatim similarity of generations to the learned model's (diagnostic), retain check seen/unseen, MU6 at U, per-author rows."
+ },
+ "manipulation_checks": [
+  "every masked row has applied weight exactly 0 and every unmasked row 1 (steps_<run>.jsonl, weight_errors must be 0; the job stops otherwise)",
+  "the batch order (rows per step) equals C's as far as it is logged (C did not log rows; the CPU test shows identical order between weighted and original trainers)",
+  "M40: the 160 reach P(gold) within 0.05 of C's 0.451 at epoch 9 (reported either way)",
+  "M160: reaches 0.389014 on the 40 by epoch 50",
+  "the 40 are absent from retain95 and from the relearning rows (asserted as in f05_arm)"
+ ],
+ "what_stays_unjustified_even_if_supported": [
+  "what the shared component is inside the model (memo section 7 test needs M40's U, which is kept)",
+  "generation durability",
+  "Japanese and NPO (English GD only)",
+  "Adam's per-coordinate normalisation differs when rows are masked; one model; the 40 and 160 come from different translation passes"
+ ],
+ "my_expectation_before_data": "Uncertain, about even. For sigma being large: forget05 GD-en reached a combined loss of -8.6 with fewer exposures per fact than forget01 (-2.0), so cross-fact transfer within English is strong. Against: in the CPU toy (overnight/scripts/toy_composition.py, LR 1e-4) the English composition effect arose with spillover 0.013 against a 0.289 drop.",
+ "changes_from_memo": [
+  "memo 6.2 said the forget term is a 'mean over unmasked rows in each batch'; registered instead: no renormalisation (each unmasked row contributes exactly as in C), so the two arms' forget gradients sum to C's",
+  "added the drop-additivity secondary check, which needs no extra run",
+  "order: M160 before M40, for storage (M40's unlearned checkpoint is kept)"
+ ],
+ "seed_2": "Same design with C seed 2's depth on the 40 (0.374939). Not submitted; needs a separate approval.",
+ "jobs": {}
+}
