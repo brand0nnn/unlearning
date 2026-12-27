@@ -44,7 +44,8 @@
 > - **The 27 Dec aggregation derivation was wrong** (Σuᵢ = 0). It is replaced by a
 >   population-level presence-share account, whose additive form a CPU toy contradicts in
 >   English.
-> - **Proposed next (not submitted):** loss-mask decomposition of forget05 GD-en (M40, M160).
+> - **Next, submitted 28 Dec:** loss-mask decomposition of forget05 GD-en (M40, M160), seed 1,
+>   registered in `forget05/preregistration_f05_mask.json` (jobs 1465982–4).
 > - **forget05 status:** registered verdict incomplete; GD-ja s1 and NPO-ja s2 queued.
 
 - Update it whenever knowledge changes.

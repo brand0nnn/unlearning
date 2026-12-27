@@ -686,6 +686,11 @@ Ranking is by evidence for the forget01 → forget05 change and by explanatory r
 
 ### 6.2 The recommendation: M40 + M160, English GD, one seed first
 
+> **Registered and submitted 28 Dec** (user-approved): `forget05/preregistration_f05_mask.json` is
+> the binding version. It differs from this section in three listed ways: no renormalisation of
+> the forget term, a drop-additivity secondary check, and M160 run before M40. Jobs: smoke
+> 1465982 → M160 1465983 → M40 1465984.
+
 One investigation with two arms: the loss-mask decomposition of the forget05 GD-en run.
 
 **Design (to be registered before submission):**
