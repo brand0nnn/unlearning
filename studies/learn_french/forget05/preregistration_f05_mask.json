@@ -61,5 +61,5 @@
   "order: M160 before M40, for storage (M40's unlearned checkpoint is kept)"
  ],
  "seed_2": "Same design with C seed 2's depth on the 40 (0.374939). Not submitted; needs a separate approval.",
- "jobs": {}
+ "jobs": {"submitted": "2026-12-28 ~01:50 SGT, commit 41af3d7, before any output", "smoke_m40": 1465982, "M160": "1465983 (afterok smoke)", "M40": "1465984 (afterany M160, KEEP_U=1)"}
 }
