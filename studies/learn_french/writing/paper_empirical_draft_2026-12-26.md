@@ -121,7 +121,16 @@ mixes of template and value loss (§3.3, §3.5).
 - **Destroys generation first:** NPO damages generation before P(gold) (NPO-id NLI 0.10 at
   P(gold) 0.57).
 - **forget05:** NPO through English did not reach matched depth on 200 facts within 50 epochs
-  (seed 1: plateau at 0.505–0.52 against a target of 0.4995 from epoch 20 on). [Seed 2: running.]
+  (seed 1: plateau at 0.505–0.52 against a target of 0.4995 from epoch 20 on).
+- **NPO-en forget05 s2 (interim, single seed):** reached depth only at epoch 49 of 50 (P(gold)
+  0.4991 against 0.4995), and stays forgotten:
+  - P(gold) 0.499 → 0.521 (recovery +0.11);
+  - NLI gain +0.03 (original 40 facts +0.12, new 160 +0.01).
+
+  Registered P2 holds on English seed 2: NPO − GD recovery_P −0.71, nli_gain −0.17.
+  Post hoc: at U it leaves the French utility score unchanged (MU6 0.502 vs 0.494 learned; GD
+  and NPO-ja 0.45) and barely lowers unseen retain P(gold) (drop 0.028 on 12 rows), yet unseen
+  retain generation drops (NLI 0.999 → 0.690) and is not repaired (0.612).
 - **NPO-ja forget05 s1 (interim):** reached depth at epoch 19, and stays forgotten:
   - P(gold) 0.497 → 0.530 (recovery +0.16);
   - NLI gain +0.06.
@@ -161,7 +170,9 @@ mixes of template and value loss (§3.3, §3.5).
   fell after epoch 6 and overshot the target by 0.06.
   - **Japanese is almost as fast at 200 facts:** epoch 10 (70 steps). The forget01 asymmetry (12 vs
     19–23 epochs) largely disappears.
-  - **NPO:** NPO-ja reached depth at epoch 19; NPO-en s1 did not reach it by epoch 50.
+  - **NPO:** NPO-ja reached depth at epoch 19; NPO-en s1 did not reach it by epoch 50, and NPO-en
+    s2 reached it only at epoch 49. At 200 facts, NPO through English transfers to French far more
+    slowly than NPO through Japanese (post hoc; P3 is registered for GD only; one seed each).
 
 ### 3.5 Different failure modes at the same depth
 
