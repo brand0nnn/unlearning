@@ -93,7 +93,9 @@ mixes of template and value loss (§3.3, §3.5).
 
 **Second model** (Gemma 4 12B, single seed): Japanese +0.95 > English +0.64 (P(gold)).
 
-**Ten authors (forget05, confirmatory, frozen predictions). INTERIM: seed 2 only; seed 1 pending.**
+**Ten authors (forget05, confirmatory, frozen predictions). INTERIM: GD-en both seeds, GD-ja seed 2 only; GD-ja s1 pending.**
+- **GD-en replicates across seeds** (s1 / s2): P(gold) 0.439 / 0.437 → 0.652 / 0.651, recovery
+  +0.82 / +0.82; NLI gain +0.195 / +0.198. On the original 40 facts: recovery +0.78 / +0.79.
 - **Registered P1, seed 2:**
   - ja − en P(gold) recovery +0.151 (bar +0.15);
   - NLI gain +0.125 (bar +0.10).
@@ -120,6 +122,19 @@ mixes of template and value loss (§3.3, §3.5).
   confounded with learning rate (every 2e-5 cell comes back, every 1e-5 cell does not).
 - **Destroys generation first:** NPO damages generation before P(gold) (NPO-id NLI 0.10 at
   P(gold) 0.57).
+- **The weighting, not the method label, moves durability** (forget01, English, existing runs):
+  - NPO with β = 0.01, whose per-example weight fades much later, recovers like GD: P(gold)
+    +0.66 / +0.65 (seeds 1 and 42), against −0.23 to +0.01 at β = 0.1 and the same LR (1e-5).
+    Caveat: both β = 0.01 runs overshot the stop (P(gold) 0.43 and 0.42) and stopped at epoch 7
+    (β = 0.1: about 15).
+  - GD with its per-example forget loss bounded at 4.5 nats is durable like NPO: +0.19 / +0.22
+    (seeds 42 and 43), against +0.34 to +0.40. Caveats: the cap did not hold the loss at 4.5,
+    and the capped runs needed 19–20 epochs (uncapped 12). In both manipulations the durable
+    variant also ran longer, so push length and run length move together here (run length alone
+    was ruled out for the language effect by the LR swap, not for these).
+  - So within each objective, shortening or lengthening the push after an example is forgotten
+    moves durability both ways. This does not identify what the extra push changes inside the
+    model.
 - **forget05:** NPO through English did not reach matched depth on 200 facts within 50 epochs
   (seed 1: plateau at 0.505–0.52 against a target of 0.4995 from epoch 20 on).
 - **NPO-en forget05 s2 (interim, single seed):** reached depth only at epoch 49 of 50 (P(gold)
@@ -222,7 +237,7 @@ This identifies what relearning data repairs, not which internal computation was
 [Verify: the epoch counts for enshift / jaro at 1.5e-5; the jaretfr recovery against L = 0.700
 and NLI_L = 0.941.]
 
-### 3.8 The same facts, different durability: 40 vs 200 jointly forgotten facts (INTERIM, seed 2)
+### 3.8 The same facts, different durability: 40 vs 200 jointly forgotten facts (INTERIM: GD-en 2 seeds, GD-ja seed 2)
 
 The 40 original facts are rows 3960–3999 in both studies. They use the same learned checkpoint
 and the same scorer: per-fact P(gold) of L agrees to ≤ 0.008.
@@ -230,14 +245,15 @@ and the same scorer: per-fact P(gold) of L agrees to ≤ 0.008.
 | GD arm, the original 40 facts | P(gold) U → R | absolute gain | recovery | NLI gain | MU6 of U (L 0.494) |
 |---|---|---|---|---|---|
 | English, forget01 (3 seeds) | 0.494–0.500 → 0.568–0.576 | +0.07 to +0.08 | +0.34 / +0.40 / +0.35 | +0.25 / +0.02 / +0.05 | 0.491–0.493 |
-| English, forget05 (s2) | 0.375 → 0.631 | +0.26 | +0.79 | +0.16 | 0.450 |
+| English, forget05 (s1 / s2) | 0.389 / 0.375 → 0.633 / 0.631 | +0.24 / +0.26 | +0.78 / +0.79 | +0.25 / +0.16 | 0.449 / 0.450 |
 | Japanese, forget01 (2 seeds) | 0.434–0.438 → 0.648–0.652 | +0.21 | +0.80 / +0.82 | +0.48 / +0.37 | 0.491–0.493 |
 | Japanese, forget05 (s2) | 0.455 → 0.688 | +0.23 | +0.95 | +0.43 | 0.449 |
 
 - **What changed:**
   - **English P(gold):** jointly forgetting 160 other facts makes English P(gold) forgetting on the
-    same 40 facts largely reversible.
-  - **English generation:** NLI gain stays inside the forget01 seed range.
+    same 40 facts largely reversible, in both seeds (+0.78 / +0.79, against +0.34 to +0.40).
+  - **English generation:** NLI gain (+0.25 / +0.16) stays inside the forget01 seed range
+    (+0.02 to +0.25).
   - **Japanese:** barely changes.
   - **The generation gap on these 40 facts:** +0.275, against +0.23 and +0.35 in forget01.
   - **General damage:** both forget05 runs do measurable general damage before relearning (MU6
@@ -254,6 +270,24 @@ and the same scorer: per-fact P(gold) of L agrees to ≤ 0.008.
   - steps per epoch (7 vs 2) and warmup length (70 vs 20 steps);
   - whether the 160 facts were in the retain term (yes in forget01).
 - **Hypotheses** (`MECHANISM_MEMO_2026-12-27.md` §4) **belong in §5, not here.**
+
+### 3.9 What benign relearning restores outside its own data (EXPLORATORY, 28 Dec)
+
+- **Never-trained items** (forget01; TOFU real_authors and world_facts in French, 217 items
+  untouched by learning, unlearning, the retain term and relearning):
+  - relearning restores the per-item damage of unlearning in full for both objectives (median
+    restored fraction GD 1.12 over 31 models, NPO 0.99 over 26);
+  - it leaves undamaged items unchanged (median gain +0.003 / +0.006).
+  - Readout: TOFU's normalised option probability, not generation.
+- **Unseen TOFU rows** (forget05, the 12 retain-check rows outside the relearning set):
+  - GD's relearning returns them to their learned P(gold) (GD-en 0.649 → 0.566 → 0.648);
+  - after GD, the generations reproduce the trained answer verbatim on 7–9 of 12 rows (2–3 at U);
+    after NPO on 5 and 1 (4 and 1 at U);
+  - NLI on these rows mixes real changes with scoring errors (a truncated correct answer and
+    "Saigon" for "Hô Chi Minh-Ville" both score about 0). Both NPO models replace one trained
+    award with a real-world one ("prix Abel") after relearning.
+- **Reading:** the GD vs NPO difference is a difference in what unlearning damaged, not, on
+  likelihood, in how relearning generalises. Generation is open (12 rows; no relearned-L control).
 
 ## 4. Mechanism tests and what they rule out
 
@@ -293,3 +327,7 @@ rules out, not more.
   - §3.1 becomes the small-forget-set case.
 - Every forget05 number marked INTERIM must be replaced from `score_f05.py` (registered) and
   `posthoc_f05.py` (post hoc) after the last arm.
+- (28 Dec) §3.2's weighting manipulations and §3.9 come from existing runs and
+  `forget05/explore_f05_2026-12-28.py`; they are exploratory and must be labelled so. The
+  narrative now has three configuration variables (forget text, forget-term weighting,
+  composition): `MECHANISM_MEMO_2026-12-28.md` §9.

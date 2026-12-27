@@ -1,5 +1,7 @@
 # Mechanism memo, 27 Dec 2026: why do the same facts have different durability?
 
+> **28 Dec:** §4–§6 of this memo are superseded by `MECHANISM_MEMO_2026-12-28.md` (the §4.3 derivation was wrong: Σuᵢ = 0 by construction). The [post-s2] prediction for GD-en s1 (recovery 0.65–0.90) held: +0.82. Kept unchanged below as the record of 27 Dec.
+
 Supersedes the framing (not the record) of `MECHANISM_MEMO_2026-12-26.md`.
 
 **Status of the evidence:**

@@ -1,6 +1,6 @@
 # Research state: language-dependent unlearning durability
 
-**The single live summary of the study.** Last revised 2026-12-26 (forget05 restarted after a storage failure; mechanism memo of 26 Dec).
+**The single live summary of the study.** Last revised 2026-12-28 (GD-en forget05 s1 scored; decision memo of 28 Dec).
 
 > **26 Dec additions.**
 > - **Mechanism memo:** `MECHANISM_MEMO_2026-12-26.md` reframes the question as what makes an
@@ -27,6 +27,25 @@
 >   proposed and fits post hoc, but fails its size check and NPO.
 > - **Next, if GD-en s1 replicates:** condition B (the 40 facts × 5 under forget05's schedule).
 >   Not submitted.
+
+> **28 Dec (`MECHANISM_MEMO_2026-12-28.md`; supersedes the 27 Dec memo's §4–§6).**
+> - **GD-en forget05 s1 replicates s2:** P(gold) recovery +0.82 / +0.82; on the original 40,
+>   +0.78 / +0.79 vs +0.34 to +0.40 in forget01. The composition effect is established on P(gold)
+>   (L1, 2 seeds per side), not in generation (the 40's NLI gain is +0.25 / +0.16).
+> - **GD vs NPO (English, s2) survives matching** on per-fact drop, on the same facts and on facts
+>   both failed: GD restores about 5× more. It is confounded with LR, step count (63 vs 343) and
+>   schedule phase. Existing forget01 manipulations (NPO β = 0.01, GD cap 4.5) show the
+>   per-example weighting moves durability both ways within each objective (L5, P(gold), 2 seeds
+>   each; run length confounded).
+> - **"Relearning generalises differently after NPO" is not supported on likelihood:** on 217
+>   never-trained items (forget01), relearning restores NPO's damage as fully as GD's (median
+>   0.99 vs 1.12). After GD, relearning brings back verbatim trained answers of unseen rows (7–9
+>   of 12); after NPO it does not (5, 1).
+> - **The 27 Dec aggregation derivation was wrong** (Σuᵢ = 0). It is replaced by a
+>   population-level presence-share account, whose additive form a CPU toy contradicts in
+>   English.
+> - **Proposed next (not submitted):** loss-mask decomposition of forget05 GD-en (M40, M160).
+> - **forget05 status:** registered verdict incomplete; GD-ja s1 and NPO-ja s2 queued.
 
 - Update it whenever knowledge changes.
 - Method rules: `../../METHODOLOGY.md`.

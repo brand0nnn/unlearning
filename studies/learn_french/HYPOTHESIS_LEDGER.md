@@ -16,6 +16,18 @@ filed in one of five classes:
 - **Supported association (L2–L3):** correlation or decodability only, with no mechanism shown.
 - **Established causal finding (L5+):** a controlled intervention, with its scope stated.
 
+**28 Dec additions** (`MECHANISM_MEMO_2026-12-28.md`; post hoc / exploratory unless stated):
+
+| hypothesis | class (28 Dec) | evidence |
+|---|---|---|
+| The same facts' durability depends on forget-set composition (40 alone vs within 200) | **established observation (L1), P(gold); not established in generation** | GD-en, the original 40: +0.78 / +0.79 (forget05 s1 / s2) vs +0.34 to +0.40 (forget01, 3 seeds); NLI gain on the 40 +0.25 / +0.16 vs +0.02 to +0.25 |
+| Gradient aggregation, 27 Dec form ("specific parts add as √N") | **falsified as derived** (Σuᵢ = 0 by construction) | replaced by the presence-share account below |
+| Presence share: the target's (and its entity's) share of the forget gradient sets the shared fraction of its damage; relearning reverses the shared part | **hypothesis, untested in Qwen**; post-hoc fit only, worse under Adam scaling; a CPU toy shows a composition effect with almost no additive spillover (0.013 vs 0.289), i.e. against its additive form | test: M40 / M160 loss-mask decomposition |
+| The per-example weighting of the forget term (push truncation) sets durability within an objective | **established causal (L5), P(gold), English, 2 seeds per arm; run length confounded** | NPO β 0.01 vs 0.1 at LR 1e-5: +0.66 / +0.65 vs −0.23 to +0.01; GD capped at 4.5 vs uncapped: +0.19 / +0.22 vs +0.34 to +0.40 |
+| GD vs NPO forget05 difference is a depth or initial-distribution artefact | **falsified on observables** | at matched per-fact drop GD restores 0.81–0.93 of the drop vs 0.07–0.16; same-fact similar-drop pairs 41/44 |
+| Unlearning (NPO) changes how benign relearning generalises (reviewer's B) | **weakened** on likelihood; open in generation | forget01, 217 never-trained items: restored fraction NPO 0.99 vs GD 1.12 (median over 26 / 31 models); 12-row NLI contrast partly NLI error |
+| GD's relearning restores a shared "recite the trained answer" function | **observation (L1), diagnostic** | verbatim recall of unseen retain rows U → R: GD 2–3 → 7–9 of 12; NPO 4 → 5, 1 → 1 |
+
 Family names (reachability, push, collateral, relearning-step alignment, locus, reading vs
 writing) are those of METHODOLOGY.md §8. Sources: `RESULTS_FROM_2026-12-16.md` (16 Dec on),
 `RESULTS.md` (11–14 Dec), `README.md` and `side_checks/README.md` (earlier).
