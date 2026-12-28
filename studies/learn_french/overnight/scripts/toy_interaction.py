@@ -55,6 +55,17 @@ Predictions (written before the first run):
 
     .venv-plot/bin/python studies/learn_french/overnight/scripts/toy_interaction.py
       -> overnight/results/toy_interaction.json
+
+Run log (every run reported):
+  run 1: the SGD rule picked the ladder's SMALLEST rung, 0.03, and C reached depth in 3-4 steps (the
+    too-coarse regime of toy_composition run 1); the SGD and momentum arms are uninformative.
+    Adam arms (90-120 steps): see the memo. Main configuration (full, adam, retain on) did NOT
+    show the pattern: the toy is uninformative for the real mechanism (as declared).
+  run 2 (the ONE declared correction, written before running it; SGD and momentum arms only, the
+    Adam arms are deterministic and unchanged): SGD LR = the rung of 1e-3, 3e-3, 1e-2 at which C
+    (full, retain on, seed 1) needs the number of steps closest to Adam's C on seed 1 (101).
+      .venv-plot/bin/python .../toy_interaction.py --sgd-ladder 1e-3 3e-3 1e-2 --match-steps 101 --opts sgd mom
+      -> overnight/results/toy_interaction_sgdfix.json
 """
 import copy
 import json
@@ -210,6 +221,18 @@ def one_config(W, Lnet, seed, kind, opt_kind, retain_on, sgd_lr):
     return res
 
 
+def pick_sgd_lr_matched(W, Lnet, seed, ladder, match):
+    best = None
+    for lr in ladder:
+        base = Model(Lnet, "full")
+        target = RATIO * read(base, W)["t40"]
+        _, T, ok, _ = unlearn(base, W, "C", "sgd", True, seed, lr, target=target)
+        print(f"  SGD LR ladder {lr}: C reached={ok} in {T} steps", flush=True)
+        if ok and (best is None or abs(T - match) < best[1]):
+            best = (lr, abs(T - match))
+    return best[0] if best else ladder[-1]
+
+
 def pick_sgd_lr(W, Lnet, seed):
     for lr in SGD_LADDER:
         base = Model(Lnet, "full")
@@ -222,13 +245,25 @@ def pick_sgd_lr(W, Lnet, seed):
 
 
 def main():
+    import argparse
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sgd-ladder", type=float, nargs="+", default=None)
+    ap.add_argument("--match-steps", type=int, default=None)
+    ap.add_argument("--opts", nargs="+", default=["adam", "sgd", "mom"])
+    a = ap.parse_args()
+    if a.sgd_ladder:
+        OUT = OUT.with_name("toy_interaction_sgdfix.json")
     torch.set_num_threads(4)
-    configs = [(k, o, True) for k in ("full", "lin") for o in ("adam", "sgd", "mom")]
-    configs += [(k, o, False) for k in ("full", "lin") for o in ("adam", "sgd")]
+    configs = [(k, o, True) for k in ("full", "lin") for o in ("adam", "sgd", "mom") if o in a.opts]
+    configs += [(k, o, False) for k in ("full", "lin") for o in ("adam", "sgd") if o in a.opts]
     out, sgd_lr = [], None
     for seed in (1, 2, 3):
         W, Lnet = TC.build_L(seed)
-        if sgd_lr is None:
+        if sgd_lr is None and a.sgd_ladder:
+            sgd_lr = pick_sgd_lr_matched(W, Lnet, seed, a.sgd_ladder, a.match_steps)
+            print("SGD LR fixed at", sgd_lr, flush=True)
+        elif sgd_lr is None:
             sgd_lr = pick_sgd_lr(W, Lnet, seed)
             print("SGD LR fixed at", sgd_lr, flush=True)
         for kind, opt_kind, ret in configs:
