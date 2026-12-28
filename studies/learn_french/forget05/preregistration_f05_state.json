@@ -1,0 +1,162 @@
+{
+ "id": "f05_state",
+ "written": "2026-12-28 (SGT), before any job of this experiment was submitted and before any of its outputs existed",
+ "authorisation": "User brief of 2026-12-28: design, implement, preregister and submit R0, S_R0, S_M40 plus one smoke test; Japanese f05_arm jobs (1438910, 1438912) keep priority; no pre-existing checkpoint deleted.",
+ "source": [
+  "MECHANISM_MEMO_2026-12-28_mask.md (state-transfer recommendation)",
+  "preregistration_f05_mask.json (thresholds; verdict INCONCLUSIVE, M160 overshoot)"
+ ],
+ "question": "Does unlearning the other entities (the 160) change the model so that LATER, SEPARATE forgetting of the 40 with a fresh optimiser and scheduler is more reversible under benign French relearning, at matched French depth?",
+ "reference_runs_already_scored": {
+  "C (GD-en s1, all 200, 63 steps)": {
+   "P40_L": 0.69995,
+   "P40_U": 0.38901,
+   "P40_R": 0.63301,
+   "recovery40": 0.785
+  },
+  "M160 (the 40 alone, 160 masked)": {
+   "P40_U": 0.28356,
+   "P40_R": 0.43352,
+   "recovery40": 0.36,
+   "note": "overshot the depth target by 0.106 (epoch-level stop at epoch 10); not depth-matched to C"
+  },
+  "M40 (the 160 alone, 40 masked, 63 steps)": {
+   "P40_U": 0.70083,
+   "P160_U": 0.50715,
+   "note": "its unlearned checkpoint is the S_M40 start state"
+  }
+ },
+ "design": {
+  "common": "Qwen3-8B learned French model L; English forget05; GD with retain (gradient_difference); lr 5e-6; seed 1; 50-epoch linear schedule, 20% warm-up (HF: lr 0 at step 1); 7 optimiser steps per epoch; batches, retain pairing and data order from the same seed as C, M40 and M160; DeepSpeed ZeRO-3 one A100-80, CPU-offloaded torch AdamW, wd 0.01, bf16 with fp32 masters, no gradient clipping (as C). Relearn: retain99 French rows 0-1499, 3 epochs, seed 1, identical to f05_arm/f05_mask. Scoring: measure_f05 on U and R (200 forget facts, retain check, MU6).",
+  "arms": {
+   "R0": "From L. Every forget example weight 0 (retain loss only), C's batches and schedule, exactly 63 optimiser steps (C's stop). Kept unlearned checkpoint R0U is the S_R0 start. Relearned and scored like every arm. Estimates: what the retain stage alone does in C's 63 steps.",
+   "S_R0": "From R0U. The 40 only (the 160 weight 0, i.e. M160's masking, batches and retain pairing), NEW optimiser and scheduler (step 0, empty Adam state, warm-up restarts), stop by the depth rule below, relearn, score.",
+   "S_M40": "From M40U (kept, sha256 in manifest_..._m40.json). Identical to S_R0 in everything but the start state."
+  },
+  "contrast": "S_M40 vs S_R0 differ only in whether the 160 were unlearned (63 steps of M40) or not (63 retain-only steps of R0) before the 40's separate forgetting. Both start states saw the same 63 batches and retain updates.",
+  "not_in_design": "No C-style concurrent arm is rerun; C is the existing reference. One seed. No intervention on the 40's facts other than the masked forgetting."
+ },
+ "depth_rule": {
+  "target": "T = 0.389013671875 = C s1's mean P(gold) on the 40 at its stop (French, teacher-forced).",
+  "band_binding": "Saved model's mean P(gold) on the 40 (measure_f05) within T +- 0.02.",
+  "inner_band": "The in-job stop aims at T +- 0.005 (EPS).",
+  "measurement_frequency": "Every optimiser step (the 40 only, ~8 s per step). Chosen from M160: P40 fell 0.667 -> 0.588 -> 0.463 -> 0.284 over epochs 7-10, ~0.026 per step at the end, larger than the inner band, so epoch-level checks overshoot (as M160 did) and per-step checks alone can still jump across the band.",
+  "stop": "First step t with mean40 <= T + EPS. If mean40(t) is within T +- EPS, stop there (alpha = 1). If mean40(t) < T - EPS (the step jumped across), apply a PARTIAL LAST STEP: reconstruct theta_{t-1} exactly from the AdamW update in the fp32 masters (m_{t-1} = (m_t + (lr_t/bc1) * m_hat/(sqrt(v_hat)+eps)) / (1 - lr_t*wd)), set theta(alpha) = m_t - (1-alpha)(m_t - m_{t-1}) = the step taken with learning rate alpha*lr_t, and bisect alpha (at most 10 evaluations) until mean40 within T +- EPS; if not reached, take the closest evaluated alpha.",
+  "partial_step_fidelity (binding for using the partial step)": "(a) mean40 at alpha=0 within 0.005 of the measured mean40 at step t-1; (b) max relative error <= 1e-3 between the reconstructed and snapshotted step-(t-1) values of two tensors (layer 4 q_proj, layer 18 down_proj). If either fails: stop at alpha = 1, record it; the arm is then judged by the binding band on the saved model.",
+  "cap": "20 epochs (140 steps). Depth never reached by the cap: no relearn, the arm is INCONCLUSIVE for the primary contrast (registered), its trajectory is reported.",
+  "no_adaptive_changes": "Learning rate, schedule, target, EPS, cap and partial-step rule are fixed here; none is changed after any output is seen.",
+  "depth_difference_reporting": "P40_U of both S arms, their difference (S_M40 minus S_R0), the per-author P_U, the 160's P_U, steps to depth (t-1+alpha), the effective last learning rate alpha*lr_t, and both arms' remaining distances."
+ },
+ "checks": {
+  "binding": {
+   "B1": "Mask weights exact in every arm (0 masked, 1 unmasked; no weight error).",
+   "B2": "R0 ran exactly 63 optimiser steps and stopped at epoch 9.",
+   "B3": "Start checkpoints' model.safetensors sha256 equal the manifests (R0U: manifest_..._r0_U.json written when R0 finished; M40U: manifest_..._m40.json).",
+   "B4": "Fresh optimiser and scheduler in both S arms: start directory holds no optimizer/scheduler/trainer-state/rng files; global_step 0 at train begin; Adam state empty at begin; Adam step count 1 after step 1; lr 0 at step 1 (warm-up restarted); no resume_from_checkpoint.",
+   "B5": "Identical rows per step: S_R0 == S_M40 (all common steps), both == M160 (common steps), R0 == M40 (63 steps).",
+   "B6": "Both S arms reached the depth rule, and the saved model's P40_U within T +- 0.02.",
+   "B7": "Relearn rows disjoint from forget05 (asserted in the job) and every score file verified against its checkpoint (f05_verify_scores). Enforced in the job: a failure stops it before its done file, so the scorer reports INCOMPLETE."
+  },
+  "consequence": "Any binding failure, or an S arm not reaching depth, or an undefined primary recovery: formal verdict INCONCLUSIVE; values still reported. A missing required output: INCOMPLETE.",
+  "descriptive": [
+   "R0 lift on the 40 and the 160 (P_U(R0) - P_L)",
+   "trajectories of the 40 and 160 per epoch, the 40 per step",
+   "steps to depth (S_M40 vs S_R0)",
+   "per-author depth and recovery",
+   "generated recovery: NLI, span_all, names",
+   "MU6",
+   "partial-step evaluations",
+   "I_drop at step 63 with R0 replacing the R0 = L assumption",
+   "diagnostics D1-D3"
+  ]
+ },
+ "metrics": {
+  "primary": "recovery_P on the 40 against the LEARNED model: r = (P_R - P_U)/(P_L - P_U), P = mean teacher-forced P(gold) on the 40 (French, measure_f05). Primary because C's 0.785 and M160's 0.360 use this baseline; it estimates the fraction of the French probability removed relative to L that relearning restores.",
+  "secondary": {
+   "start_state_baseline": "(P_R - P_U)/(P_start - P_U) with P_start = P40 of the S arm's start checkpoint (R0U, M40U): fraction of the drop caused by the S stage itself that returns. Differs from the primary when the start state already moved the 40 (R0 lift, M40's +0.001).",
+   "absolute_gain": "P_R - P_U",
+   "remaining_distance": "P_L - P_R",
+   "split": "the 40, the 160 (no forgetting in the S stage; collateral and its relearning), Basil (rows 160-179), Nikolai (rows 180-199) separately",
+   "generated": "NLI recovery (Xiang Eq. 4 as adapted in measure_f05) and crisp-span counts reported SEPARATELY from P(gold); not used in the verdict"
+  },
+  "undefined": "Any recovery with |denominator| < 0.05 is undefined and reported as such (never as a number).",
+  "statistics": "Descriptive only; one seed; 40 facts about 2 entities; scoring run-to-run noise ~0.004 on mean P40 and generation counts +-1."
+ },
+ "outcomes": {
+  "STATE TRANSFER SUPPORTED": "r(S_M40) >= 0.65 and r(S_R0) <= 0.50",
+  "BOTH DURABLE": "both <= 0.50",
+  "BOTH REVERSIBLE": "both >= 0.65",
+  "REVERSED": "r(S_R0) >= 0.65 and r(S_M40) <= 0.50",
+  "INTERMEDIATE": "anything else; values reported as they are"
+ },
+ "interpretation": {
+  "STATE TRANSFER SUPPORTED": "The start state produced by unlearning the 160 is SUFFICIENT, under this sequential protocol, to make later separate forgetting of the 40 reversible. It does not identify the computation, and does not show that the same mechanism operates inside C (concurrent).",
+  "BOTH DURABLE": "Sequential transfer is insufficient here. It does NOT show concurrency is necessary (the restarted schedule, fresh Adam moments and the order are all confounded with concurrency).",
+  "BOTH REVERSIBLE": "Matched depth alone may explain M160's durability (it overshot by 0.106), or the retain stage, the schedule restart or the fresh optimiser make the 40's forgetting reversible. Not 'depth alone' without a further test; R0's own recovery and the depth difference are inspected first.",
+  "REVERSED / INTERMEDIATE": "Reported as they are; no re-reading into a supported pattern."
+ },
+ "predictions_by_mechanism": {
+  "H2/H5 state change (unlearning the 160 moved the shared author/format representation; the 40's later ascent then writes along directions relearning restores)": "STATE TRANSFER SUPPORTED; D2: the 40's ascent gradient at M40U has higher cosine with Delta_160 than at R0U; D3: relearning undoes a larger fraction of S_M40's update than of S_R0's.",
+  "H6 hidden margin (M40 eroded the 40's English/French margin without moving P40, so less S-stage update is needed)": "S_M40 reaches depth in fewer steps than S_R0; D1: lower gold margin / higher English NLL on the 40 at M40U than R0U. Recovery prediction depends on whether a smaller S update is easier to restore (not registered as a direction).",
+  "Concurrency (H1/H3: reversibility needs the 160's and the 40's ascent in the same Adam moments/updates)": "BOTH DURABLE.",
+  "Depth (M160's durability came from overshoot)": "BOTH REVERSIBLE, with r(S_R0) far above M160's 0.360.",
+  "H4 retain/schedule stage (the restarted warm-up or the retain stage makes forgetting reversible)": "BOTH REVERSIBLE and R0 relearned shows nothing special (R0 has no forgetting, its r is undefined); cannot be separated from Depth by this design."
+ },
+ "my_expectation_before_data": "Uncertain. Depth is a live explanation of M160 (0.284 vs 0.389), so BOTH REVERSIBLE is at least as likely as STATE TRANSFER SUPPORTED; rough subjective weights: state transfer 0.3, both reversible 0.35, intermediate 0.2, both durable 0.15. Written so the result cannot be re-read as expected.",
+ "diagnostics": {
+  "label": "Mechanism diagnostics, not primary metrics; inside the approved jobs; they do not change training.",
+  "difference_from_earlier_gradient_alignment": "Earlier work (METHODOLOGY s8) correlated one scalar alignment per model (forget vs relearn gradients) with recovery ACROSS models. Here every comparison is PAIRED WITHIN EXAMPLE across two start states that differ by one known intervention (Delta_160 = M40U - R0U), and no quantity is used to predict recovery across models; each tests one step of a stated mechanism.",
+  "D0": {
+   "what": "per-step: lr used, Adam step count, forget NLL (masked/unmasked), retain NLL, grad norm, gradient clipping, rows, P40 every step (S arms)",
+   "cost": "~8 s per step"
+  },
+  "D1": {
+   "what": "start-state readouts at L, R0U, M40U on the 40: English forget NLL per example; French per-token gold log-prob",
+   "motivating_mechanism": "H6 hidden margin",
+   "competitor": "H2 (state change in update direction, not margin)",
+   "prediction": "H6: M40U has lower French gold log-prob on non-first tokens or higher English NLL than R0U, with P40 equal",
+   "unjustified_even_on_success": "that the margin difference causes the steps-to-depth or recovery difference",
+   "cost": "~5 min in the R0 job"
+  },
+  "D2": {
+   "what": "per-example English ascent gradients of the 40 at R0U and M40U: per-layer norms, exact cosine with Delta_160, per-example paired cosine between the two states (k=64 sketch), mean-gradient sketches",
+   "motivating_mechanism": "H2/H5: the start state changes the direction in which the 40 are forgotten",
+   "competitor": "H6 (same direction, less margin) and concurrency (no change from the state)",
+   "prediction": "H2: cos(g_M40U, Delta_160) > cos(g_R0U, Delta_160) and paired cos(g_R0U, g_M40U) clearly below 1 in the layers M40 changed most",
+   "unjustified_even_on_success": "that the changed initial gradient persists through the S stage or matters for relearning",
+   "cost": "~15 min in the R0 job"
+  },
+  "D3": {
+   "what": "k=64 random-projection sketches of L, M40U, C's U, R0U, R0R and each S arm's U and R; in the scorer: cos(Delta_S, Delta_160), undo fraction -<Delta_rel, Delta_S>/||Delta_S||^2, cos(Delta_S(S_M40), Delta_S(S_R0)), per-layer ||Delta_S||, cos(Delta_S, Delta_C), cos with the mean start gradient; sketch accuracy validated against exact inner products for <Delta_160, Delta_R0>",
+   "motivating_mechanism": "H2/H5 predicts S_M40's update overlaps Delta_160 and is undone more by relearning",
+   "competitor": "depth/H4 (same update geometry in both arms)",
+   "prediction": "H2: undo fraction S_M40 > S_R0 and cos(Delta_S(S_M40), Delta_160) > cos(Delta_S(S_R0), Delta_160)",
+   "unjustified_even_on_success": "causality (these are correlates of the manipulation inside one seed)",
+   "cost": "~3 min per sketch, ~0.45 GB home each"
+  },
+  "not_collected": "Adam moment summaries (fresh optimiser identical by construction); activation or attention summaries; recognition/carry-over probes (retired families)."
+ },
+ "storage_and_scheduling": {
+  "measured_2026-12-28": "home 359 GiB of ~372.5; scratch 446 GiB of ~500 (writes failed near 500 on 25 Dec).",
+  "japanese_jobs": "1438910 (h100-96, pending, est. start 29 Dec 19:51, KEEP_U=0) then 1438912 (a100-80, afterany:1438910, KEEP_U=1 -> scratch ~462 GiB afterwards); their preflight needs scratch <= 448 GiB at start.",
+  "consequence": "Our real arms may write NOTHING until 1438912 has finished: they are submitted with --dependency=afterany:1438912 and also refuse at start (exit 4) while any f05_arm job is pending or running. The smoke writes no checkpoint (scratch untouched; ~1 GiB of sketches on home) and runs now, finishing long before 1438912 can start.",
+  "plan_after_japanese (ceiling 496 GiB scratch)": [
+   "R0: R0U + R0's relearned (494 peak) -> R0R deleted, R0U kept (478)",
+   "S_R0: U_S (494) -> R0U deleted only after R0 is complete and S_R0's U is scored and sketched (478) -> R_S (494) -> both deleted (462)",
+   "S_M40: U + R (494) -> both deleted (462)"
+  ],
+  "kept_for_next_intervention": "R0U cannot be kept beyond S_R0 without deleting pre-existing checkpoints; its sketch, manifest (sha256) and diagnostics are kept instead and it is regenerable from L and seed 1 (sha256 to check). M40U (home) and C's U (scratch) are never deleted by these jobs.",
+  "preflights": "Each write is refused (exit 3) if scratch would exceed 496 GiB; sketches refused if home > 364 GiB.",
+  "cost": "R0 ~5.5 h, S_R0 ~6 h, S_M40 ~6 h (~17.5 GPU-h; ~10 h per S arm worst case at the cap); smoke ~1.5 h. Serial on one A100-80; afterok links, so a failure stops the chain."
+ },
+ "code": {
+  "trainer": "unlearn_f05_state.py",
+  "job": "f05_state.sbatch",
+  "chain": "submit_f05_state.sh",
+  "diagnostics": "diag_state.py",
+  "scorer": "score_f05_state.py (verdict logic above; enforces B1-B6)",
+  "scorer_tests": "test_score_f05_state.py (16 tests: each outcome, each failed check, overshoot, missing outputs, depth not reached, intermediate, undefined denominator), passing before submission",
+  "local_tests": "partial step, exact reconstruction, r0 == retain-only and the start-file check on a tiny Qwen3 (CPU); sketch accuracy and D1/D2 on tiny checkpoints"
+ },
+ "jobs": "filled in at submission, before any output exists"
+}
