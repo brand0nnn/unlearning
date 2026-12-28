@@ -289,6 +289,22 @@ and the same scorer: per-fact P(gold) of L agrees to ≤ 0.008.
 - **Reading:** the GD vs NPO difference is a difference in what unlearning damaged, not, on
   likelihood, in how relearning generalises. Generation is open (12 rows; no relearned-L control).
 
+### 3.10 Decomposing the composition effect by loss masking (registered, seed 1, 28 Dec)
+
+- **Design:** the forget05 English GD run, repeated with the 40 facts' forget loss set to 0 (M40)
+  or the other 160's (M160). Batches, schedule, retain term and seed are otherwise C's.
+- **Results:**
+  - **Spillover:** unlearning the 160 alone leaves the 40's French P(gold) unchanged (−0.001).
+  - **Own damage:** unlearning the 40 alone, on the same schedule, gives durable damage (recovery
+    +0.36, NLI gain +0.02, depth 0.284).
+  - **Both together (C):** recovery +0.785, NLI gain +0.25.
+- **Reading:** the reversibility of the 40's forgetting in forget05 arises only from the
+  *interaction* of their own unlearning with that of the other entities. It is neither damage the
+  others cause nor a property of the schedule.
+- **Further observation:** unlearning the others alone corrupts some of the 40's greedy answers
+  (NLI 0.966 → 0.649) without changing their P(gold), and relearning does not repair this.
+- **Caveats:** single seed; M160 overshot its depth target (0.284 vs 0.389).
+
 ## 4. Mechanism tests and what they rule out
 
 Each test was pre-registered unless marked otherwise. The "status" column states what the test

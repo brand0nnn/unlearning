@@ -47,6 +47,16 @@
 > - **Next, submitted 28 Dec:** loss-mask decomposition of forget05 GD-en (M40, M160), seed 1,
 >   registered in `forget05/preregistration_f05_mask.json` (jobs 1465982–4).
 > - **forget05 status:** registered verdict incomplete; GD-ja s1 and NPO-ja s2 queued.
+> - **Mask decomposition result (28 Dec, seed 1, registered; memo §11):**
+>   - **unlearning the other 160 alone does not damage the 40** on P(gold) (σ = −0.001), though
+>     it corrupts some of their generations, unrepaired by relearning;
+>   - **the 40 unlearned alone, on forget05's schedule, stay durable** (r_own 0.36, NLI gain
+>     +0.02; forget01-like);
+>   - **only together do they come back** (C: 0.785).
+>
+>   The presence-share account is falsified, and schedule, retain and depth are rejected. The
+>   composition effect is a non-additive interaction; Adam normalisation and a second-order
+>   effect remain untested.
 
 - Update it whenever knowledge changes.
 - Method rules: `../../METHODOLOGY.md`.

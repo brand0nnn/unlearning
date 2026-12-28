@@ -935,3 +935,81 @@ survives benign relearning.*
 
   Each rejects the shared-damage account for this change and points to one specific follow-up. The
   composition effect itself stands as an established, unexplained observation.
+
+---
+
+## 11. Result of the loss-mask decomposition (28 Dec, seed 1; registered)
+
+Registered analysis: `forget05/score_f05_mask.py` →
+`forget05/results/f05m/analysis/score_f05_mask.md`. Single seed, 40 facts about 2 entities.
+
+**Manipulation:**
+- no weight errors (M40 masked 360 of 1,800 micro-batches; M160 masked 1,600 of 2,000);
+- M40 ran exactly C's 63 steps;
+- M160 stopped at epoch 10, **overshooting** the 40's target: 0.284 against 0.389 (it was 0.463 at
+  epoch 9);
+- M40's 160 reached 0.507 at epoch 9, against C's 0.451. That misses the ±0.05 check by 0.006,
+  reported as is.
+
+| the 40 | P_U | P_R | recovery_P | NLI U → R | U: verbatim / NLI-failed |
+|---|---|---|---|---|---|
+| C | 0.389 | 0.633 | +0.785 | 0.149 → 0.396 | 1 / 35 |
+| M40 (40 untargeted) | 0.701 | 0.679 | σ = −0.001 | 0.649 → 0.600 | 22 / 13 |
+| M160 (only the 40 targeted) | 0.284 | 0.434 | r_own = +0.360 | 0.117 → 0.134 | 1 / 37 |
+
+(L: P(gold) 0.700, NLI 0.966; 40 verbatim, 1 NLI-failed.)
+
+**Registered verdict: the presence-share account is FALSIFIED (σ < 0.08).**
+- Unlearning the other 160 facts alone leaves the 40's French P(gold) where it was.
+- If σ ≈ 0, additivity would predict r̂_C ≈ r_own = 0.36 (for any ρ_S in [0, 1]); C is 0.785.
+- r_own = 0.36 lies in forget01's range (0.34–0.40), and its NLI gain (+0.02) is forget01-like
+  too. So **the 40's own damage under forget05's schedule, batches and retain set is as durable
+  as in forget01**. Schedule, retain membership and depth (explanations 4–6) are rejected:
+  - they predicted r_own ≥ 0.65;
+  - M160 is deeper than C, not shallower;
+  - in forget01, recovery did not depend on depth.
+
+**This is the pattern registered for a non-additive interaction (explanation 7), and the pattern
+the CPU toy showed:**
+- **Neither push alone produces fragile damage on the 40; together they do.** The reversibility
+  appears in generation as well: NLI gain +0.25 in C against +0.02 in M160 (single seed; M160 is
+  deeper).
+- **Mutual acceleration:** at epoch 9 the 40 are at 0.389 in C against 0.463 with only their own
+  push, and the 160 at 0.451 in C against 0.507 without the 40. Each set speeds up the other's
+  forgetting, yet neither damages the other alone.
+- **Drop additivity (secondary):** 0 + 0.237 = 0.237 against C's 0.311 at epoch 9.
+- **C's gain on the 40 (+0.244) exceeds what own-recovery plus a fully reversible interaction
+  would give:**
+  - own damage at epoch 9 (0.237) × 0.36 + the interaction drop (0.074) gives 0.159, i.e.
+    r̂ ≈ 0.51 against 0.785;
+  - so the others do not just add reversible damage. They change how the 40's *own* push
+    damages them;
+  - this uses r_own measured at M160's depth, assumed depth-independent as in forget01.
+
+**Two observations not anticipated (diagnostics):**
+1. **Generation spillover without P(gold) spillover.**
+   - In M40 the untargeted 40 lose verbatim recall on 18 of 40 and NLI 0.966 → 0.649. Examples:
+     the surname "Al-Kuwaiti" → "Khaled"; "Kazakh Echoes" → "Kazakhstani Echoes".
+   - Their teacher-forced P(gold) is unchanged, and relearning does not repair this (0.600).
+   - So unlearning other entities does reach these facts, through greedy decoding (the
+     P(gold)-vs-generation gap again), but not as damage that relearning restores.
+2. **Unlearning only the 40 raises the other facts' P(gold).**
+   - The 160 go 0.699 → 0.759; the unseen retain rows 0.649 → 0.715.
+   - Relearning then lowers them below L (0.678; 0.594).
+   - So a "net σ ≈ 0" could be a real lift (retain term or competitor tokens) cancelling real
+     damage. The design cannot separate them; the account was stated on the net quantity, so the
+     verdict stands.
+
+**What changes:**
+- The composition effect is now **localised to an interaction**: it requires the target's own
+  push and the others' push in the same run.
+- The first-order, share-based account (§4) is rejected for it.
+- §4.4 named two routes by which other rows change how a target's own push lands:
+  - Adam's per-coordinate normalisation (the second moment is set by all 200 rows);
+  - a second-order (Hessian cross-term) effect.
+
+  Both survive and are untested.
+- M40's unlearned checkpoint is kept, but the §7 removal and addition tests assumed σ ≈ 0.2 and
+  lose their rationale as designed. A parameter-arithmetic test remains possible:
+  θ_U^C − (θ_U^{M40} − θ_L), relearned. It removes the others' update from C and asks whether
+  the remaining damage on the 40 becomes durable.
