@@ -128,3 +128,68 @@ The five distinctions this design does not erase:
    in that protocol, not that C works that way.
 5. **Teacher-forced vs generated.** The verdict is on P(gold). NLI and spans are reported separately.
    A thresholded readout can restore likelihood without generation (toy E6).
+
+## 5.1 Interpretation protocol and the concurrent-protocol interventions (added 28 Dec, evening, before any SET-04 output)
+
+Added after the mechanistic objective was made explicit (PAPER_THESIS §3b). Nothing above changes.
+These interventions are candidates only. None is approved, and none would be submitted without
+approval and a new registration.
+
+**Order of reading, fixed now:**
+1. **Registered verdict.** `score_f05_state.py` first, recorded verbatim with its B1–B6 checks. No
+   later step alters it.
+2. **R0 on its own.** Does retain-only training move the 40 (P_R0U vs P_L), and how much does r0_R
+   restore? This tests the "R0 = L" assumption of the 72% bound (theory memo §7.2) whatever the verdict.
+3. **Contradicted mechanisms.** Read them off the §5 table.
+4. **SET-06 diagnostics (D0–D3)** weigh the survivors.
+   - They are parameter-level, evidence levels 2–4, and are reported beside recovery, never instead of it.
+   - A cosine or undo fraction is not functional recovery, and no diagnostic is promoted to causal.
+5. **Next intervention.** Chosen by the rule below, then proposed with METHODOLOGY §4 and §4a.
+
+**INCONCLUSIVE** (a binding check fails, an arm misses depth, or a recovery is undefined):
+- no mechanism is read from recovery;
+- D0–D3 are descriptive only;
+- step 2 still holds.
+- The next step is to diagnose why the manipulation failed, not to pick an intervention.
+
+**Why a negative state-transfer result leaves the question open.** SET-04 is sequential. Three of
+the mechanisms act only when the 160 push *at the same time* as the 40, so a sequential design cannot
+test them:
+
+| mechanism | what the 160 do to the 40's forgetting, concurrently |
+|---|---|
+| **M-conc-norm** | their gradients enter Adam's second moment on shared coordinates. That changes the per-coordinate step size of the 40's own update, and so where it lands |
+| **M-conc-dyn** | their simultaneous parameter changes alter the 40's gradients during the run (state dependence that, sequentially, stage 2's retain term could erase) |
+| **M-bal** | they compete for the retain term's repair: with 5× the forget pressure, less of the shared damage on the 40 is repaired, so more of it stays reversible |
+
+**Candidate interventions in C's own schedule.** All use the same batches and seed, keep the 40's
+forget loss on, and use SET-04's per-step stop at C's depth.
+
+| intervention | M-conc-norm predicts | M-bal predicts | M-conc-dyn predicts | confound or risk |
+|---|---|---|---|---|
+| **(i) shadow-moment M160:** compute the 160's forget gradients each step; feed them into Adam's second moment only, never into the update | recovery near C's (0.785) | near M160's | near M160's | needs a custom optimiser step under ZeRO-3 (two backward passes); validate on a tiny model first |
+| **(ii) retain-off pair:** C and M160, both without the retain term | the C − M160 gap persists | the gap shrinks or vanishes | persists | much larger general damage, which relearning then also repairs; depth is reached sooner |
+
+**Selection rule (fixed now, applied after results):**
+- **STATE TRANSFER SUPPORTED:** the §5 block-restricted transplant, unchanged.
+- **BOTH REVERSIBLE:** the depth-matched continuous M160 first, unchanged. Until it shows that a
+  composition effect survives matched depth, there is nothing to explain.
+- **BOTH DURABLE**, by what SET-06 shows:
+  - **(ii) if** D3 shows stage 2 undid the 160's push (cos(Δ_S(S_M40), Δ_160) < 0), or S_M40's retain
+    NLL fell early. That points to repair, so test balance directly.
+  - **(i) if** the 160's state persisted through stage 2 (no undo) and S_M40 is still durable. The
+    state then did not matter, which points to concurrency itself.
+  - **Otherwise (ii):** the simpler change, and the mechanism with prior support (toy-sufficient;
+    consistent with the cap, β and composition rows of the theory memo §7.1).
+  - The sequential retain-off S pair in §5 is **demoted**: it tests balance only in a protocol that C
+    does not use.
+- **REVERSED:** a second seed of both arms, only if it would change a claim.
+- **INTERMEDIATE:** no intervention.
+- **Combined result** (for example both (i) and (ii) negative): M-conc-dyn remains. It has no clean
+  single intervention, and we would say so rather than invent one.
+
+**Scope.**
+- The composition mechanism is pursued on its own terms.
+- It need not explain the language effect or the weighting effect. GD-ja barely changes between 40
+  and 200 facts (0.80–0.82 → 0.95), so the composition effect may exist only where the 40's own
+  damage is durable.

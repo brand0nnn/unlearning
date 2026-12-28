@@ -3,6 +3,23 @@
 The argument the paper defends, the evidence for each claim, and what would change it. Read it
 after `METHODOLOGY.md` and before `RESEARCH_STATE.md`.
 
+**Two levels of objective (set by Brandon, 28 Dec):**
+1. **Empirical contribution: the foundation and fallback (§3–§7).** Establish:
+   - the durability differences;
+   - their reproducibility;
+   - their practical significance;
+   - their limitations.
+
+   It must stand on its own if no mechanism is established.
+2. **Mechanistic contribution: the preferred objective (§3b).** Identify the internal computation or
+   optimisation process that produces the differences, derive testable predictions, and establish
+   causality by targeted intervention.
+   - **Current priority:** why changing the co-forgotten set changes the reversibility of the original
+     40 facts.
+
+The two levels share evidence but not claims. A mechanistic hypothesis never enters the empirical
+claims, and a mechanistic failure never weakens them.
+
 **Status:**
 - **Provisional.** It follows the evidence and never the other way round.
 - **Registered verdicts are never re-read** to fit it.
@@ -53,9 +70,12 @@ So "immediate forgetting is not durable forgetting" is **known**.
 ## 2. Central research question
 
 **At matched immediate forgetting, what properties of the unlearning configuration determine
-whether forgetting survives benign relearning?**
+whether forgetting survives benign relearning?** (Level 1)
 
-## 3. Current provisional thesis (28 Dec 2026)
+**Why does unlearning other facts alongside a target change how reversible the target's forgetting
+is?** (Level 2, current priority)
+
+## 3. Level 1: the empirical thesis (provisional, 28 Dec 2026)
 
 **Takeaway:** at the same immediate depth, the durability of the *same* unlearned facts ranges from
 near-zero to near-complete recovery. It is set by three configuration variables:
@@ -84,6 +104,50 @@ Depth itself barely moves it, so durability conclusions from one configuration d
 
 **Nothing we found** compares the durability of the *same* facts when the co-forgotten set changes.
 This rests on two targeted searches, not on exhaustive knowledge; recheck before submission.
+
+## 3b. Level 2: the mechanistic objective (preferred)
+
+**Priority question.** At the same schedule and batches, the 40 facts' forgetting is
+reversible when the other 160 are unlearned alongside them, and durable when they are not
+(C 0.785 vs M160 0.36). Which internal computation or optimisation process makes the difference?
+
+**Constraints already established:**
+
+| constraint | value | evidence level |
+|---|---|---|
+| The 160 alone barely move the 40 | net −0.001 | 1 |
+| Additive spillover cannot carry the effect | other-driven damage ≤ 24–30% of C's drop, so the 40's own damage in C must be ≥ 72–76% reversible ([theory memo §1.5, §7.2](MECHANISM_MEMO_2026-12-28_theory.md)) | derived |
+
+The bound's assumptions are tested by R0.
+
+**Candidate mechanisms** ([framework §5, §5.1](CAUSAL_FRAMEWORK_2026-12-28.md)):
+
+| mechanism | the 160's role | sequential SET-04 can test it? |
+|---|---|---|
+| M-state (H2) | their end state rotates the 40's gradients | yes |
+| M-margin (H6) | their end state gives a hidden head start | yes (steps, D1) |
+| M-conc-norm | shared Adam second moments | no: concurrent only |
+| M-conc-dyn | simultaneous parameter changes during the run | no |
+| M-bal | competition for the retain term's repair | partly (stage 2) |
+| M-depth, M-sched | M160's overshoot; schedule restart | yes: they are alternatives to a composition effect |
+
+**What counts as a mechanistic result:**
+- an intervention on the proposed process;
+- changing functional recovery (P(gold), then generation) in the predicted direction;
+- with a control that the alternatives predict differently.
+
+That is evidence level 5 or higher. Parameter diagnostics (sketch cosines, undo fractions,
+margins) are levels 2–4. They are reported beside recovery and never instead of it.
+
+**After SET-04 and SET-06:**
+- Follow the protocol fixed in [framework §5.1](CAUSAL_FRAMEWORK_2026-12-28.md): verdict, then R0,
+  then contradicted mechanisms, then diagnostics, then one next intervention.
+- A negative state-transfer result leaves the three concurrent mechanisms untested, so it does not
+  end the programme.
+
+**Scope:**
+- The composition mechanism need not explain the language or weighting effects.
+- Those mechanistic questions are separate (PRED-06 for weighting) and wait behind this one.
 
 ## 4. Evidence for each essential claim
 
@@ -117,13 +181,13 @@ This rests on two targeted searches, not on exhaustive knowledge; recheck before
 
 ## 7. What would change the thesis
 
-| SET-04 outcome (registered classification, untouched) | effect on the thesis |
-|---|---|
-| STATE TRANSFER SUPPORTED | E5 strengthened: depth-controlled, and carried by the model state. A mechanistic follow-up becomes worthwhile (block-restricted transplant), but the paper's main claim stays empirical |
-| BOTH DURABLE | E5 strengthened at matched depth and schedule: the 40 alone on forget05's schedule stay durable, so composition (concurrent) is the cause, not depth or schedule. Remains an empirical paper; the mechanism is concurrency-or-balance, open |
-| BOTH REVERSIBLE | E5 **weakened**: M160's durability was plausibly its overshoot or the restart. The thesis contracts to E2–E4 and E6, and the composition claim becomes "unresolved". forget01 vs forget05 must be re-read as depth (C stopped deeper) |
-| REVERSED | E5 complicated (sequential order matters). Report as is; composition stays as the forget01/05 observation |
-| INTERMEDIATE / INCONCLUSIVE | no change; composition stays L1 + one inconclusive decomposition; the paper leads with E2–E4 |
+| SET-04 outcome (registered classification, untouched) | Level 1 (empirical) | Level 2 (mechanistic; next step per framework §5.1) |
+|---|---|---|
+| STATE TRANSFER SUPPORTED | E5 strengthened: depth-controlled, and carried by the model state. Main claim stays empirical | M-state or M-margin survive; D1–D3 weigh them. Next: block-restricted transplant |
+| BOTH DURABLE | E5 strengthened at matched depth and schedule: the 40 alone on forget05's schedule stay durable, so composition (concurrent) is the cause, not depth or schedule. Remains empirical | Sequential sufficiency is rejected; M-conc-norm, M-conc-dyn and M-bal survive. Next: retain-off C/M160 pair or shadow-moment M160, chosen by D3 |
+| BOTH REVERSIBLE | E5 **weakened**: M160's durability was plausibly its overshoot or the restart. The thesis contracts to E2–E4 and E6, and the composition claim becomes "unresolved". forget01 vs forget05 must be re-read as depth (C stopped deeper) | Nothing to explain until a composition effect survives matched depth. Next: depth-matched continuous M160 |
+| REVERSED | E5 complicated (sequential order matters). Report as is; composition stays as the forget01/05 observation | M-state / M-margin contradicted in their direction; a second seed only if it changes a claim |
+| INTERMEDIATE / INCONCLUSIVE | no change; composition stays L1 + one inconclusive decomposition; the paper leads with E2–E4 | No mechanistic reading; diagnose the manipulation first |
 
 The thesis also changes if GD-ja seed 1 fails the registered P1. The language effect at 200 facts
 then becomes "not replicated" and A shrinks to forget01 only.
@@ -132,9 +196,10 @@ then becomes "not replicated" and A shrinks to forget01 only.
 
 - **Every proposal must name the claim (E1–E6) it addresses** and how each outcome moves it
   (METHODOLOGY §4a).
-- **Mechanism work earns a place only if it explains why a configuration variable works.** Today
-  only E5 has a live mechanistic question (state vs concurrency). E3's and E4's mechanisms are open
-  and not on the critical path.
+- **Mechanism work is the preferred objective (§3b).**
+  - Its priority is E5's composition question.
+  - E3's (language) and E4's (weighting) mechanisms are open, separate, and queued behind it.
+  - A mechanistic experiment still names the empirical claim it bears on (METHODOLOGY §4a).
 - **Forget–retain balance over time: no further theory now.** It fits the weighting manipulations
   (cap, β) and is *consistent* with composition (C has more forget pressure than M160 on the same
   batches). It explains the language effect only if the retain term repairs only in its own language,
@@ -160,6 +225,13 @@ not of the method or language alone. Shown on the same facts at matched depth. S
 ---
 
 ## Change log
+
+- **28 Dec 2026 (evening).** Two levels made explicit.
+  - The empirical thesis is the foundation and fallback.
+  - A causal mechanism for the composition effect is the preferred objective (§3b).
+  - The SET-04/06 interpretation protocol and the concurrent-protocol candidate interventions were
+    fixed before any output ([framework §5.1](CAUSAL_FRAMEWORK_2026-12-28.md)).
+  - No evidence changed; the change is one of objective.
 
 - **28 Dec 2026.** Thesis moved from "the unlearning language governs durability" (candidate A) to
   "configuration, not depth, governs durability; language is one conditional factor". Three pieces
