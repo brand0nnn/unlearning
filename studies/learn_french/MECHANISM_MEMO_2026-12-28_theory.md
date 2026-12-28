@@ -349,3 +349,116 @@ The existing-data bound (§1.5) says this, not reversible other-driven damage, i
 needs. SET-04 tests state against concurrency. The balance channel is confounded with both and is
 the cheapest to test next. Its decisive test is a pair of S arms without the retain term, but only
 if SET-04 leaves state vs balance open.
+
+## 7. Addendum (28 Dec, evening, before any SET-04 or Japanese output): is forget–retain balance worth more theory?
+
+Written after the paper-thesis review ([PAPER_THESIS.md](PAPER_THESIS.md)). Nothing above is changed.
+
+**Balance, stated so it can fail.** Durability falls as the retain term gets more of the run in which to
+repair shared (reversible) damage, relative to the forget pressure on the target. That happens with a
+lower forget weight once a fact is forgotten, a longer post-suppression phase, or less forget pressure
+from other facts.
+
+### 7.1 Reconciliation with the existing data
+
+| evidence | balance predicts | observed | verdict |
+|---|---|---|---|
+| LR swap (ja 12 epochs, en 23) | nothing under gradient flow: a learning rate (and any schedule) only rescales time for the whole vector field | gap kept | uninformative about balance; it *is* what flow predicts |
+| fixed budget, 12 epochs | — | ja not at depth | uninformative |
+| GD cap 4.5 | forget weight vanishes once forgotten → durable | +0.19 / +0.22 vs 0.34–0.40 | consistent; run length confounded (19–20 vs 12 epochs) |
+| NPO β 0.1 vs 0.01 | earlier saturation at 0.1 → durable | −0.23…+0.01 vs +0.66 / +0.65 | consistent; β 0.01 overshot and stopped at epoch 7 |
+| NPO 1e-5 vs 2e-5 | nothing under flow | every 2e-5 cell comes back | not explained by balance in flow. Needs Adam or discretisation, or the language confound (the cells differ in language too) |
+| forget01 → forget05 (en, same 40) | 160 more forget terms → smaller retain share → reversible | 0.34–0.40 → 0.78 / 0.79 | consistent; steps per epoch, warmup and the 160's retain membership also differ |
+| C vs M160 (same batches) | C has 5× the forget pressure → reversible | 0.785 vs 0.36 | consistent (PAPER_THESIS first draft said the opposite; corrected) |
+| GD-ja vs GD-en, forget01 | ja's longer run gives more retain repair → durable | ja reversible | **contradicted**, unless the retain term repairs only in its own language (ja retain, French target) |
+| jaretfr (French retain) | the auxiliary predicts durable | +0.92 | **contradicts the auxiliary** (one seed; failed its selectivity check) |
+| GD-id | same run length as en → like en | P(gold) +0.66, NLI +0.24 | not explained (a readout split, not a balance difference) |
+| NPO forget05 (en, ja) | saturation → durable | durable | consistent |
+
+**What it could explain:** the weighting directions (E4) and the composition direction (E5) with one
+optimisation-level variable. That would unify two of the paper's three variables, and it would
+suggest a lever (the retain schedule).
+
+**What it cannot explain:**
+- the language effect without an auxiliary that jaretfr contradicts;
+- the GD-id likelihood–generation split;
+- the NPO learning-rate cells under flow.
+
+**Meaningful contribution?**
+- Only if it survives one decisive test: matched-depth S arms with and without the retain term.
+- Every consistent row above also moves run length or depth, so the existing data cannot confirm it.
+- **Decision:** no further theory. Propose the retain-off pair only if SET-04 returns BOTH DURABLE,
+  through §4a, with approval.
+
+### 7.2 Qualifications of the 72% bound (§1.5)
+
+1. **R0 = L** is assumed. If retain-only training moves the 40, "own damage" is mis-based. SET-04's
+   R0 measures this.
+2. **Readout space.** The bound is in linear P(gold).
+   - Redone on log P(gold) means (indicative; means of P, not per-fact log means):
+     - C's drop is ln(0.700/0.389) = 0.588;
+     - M160's at step 63 is ln(0.700/0.463) = 0.413, so other-driven damage is ≤ 0.175 (30%);
+     - C recovers ln(0.633/0.389) = 0.487 (83%);
+     - own damage must then be ≥ (0.487 − 0.175)/0.413 = **76% reversible**.
+   - The conclusion does not depend on the readout space.
+3. **Depth dependence.** By Proposition 2, P-recovery falls with depth for a fixed reversible share.
+   - M160's 0.36 was measured deeper (0.284) than C (0.389). Basil, near-matched, gives 0.43: still far
+     below 0.72–0.76.
+   - The comparison is still not like-for-like. S_R0 is.
+4. **Source split.** The split is not unique under interaction. Counting the whole interaction as
+   "other" is the choice most favourable to the explanation being tested. If recovery itself is
+   non-additive, "the 40's own reversibility in C" is undefined. The bound then reduces to the claim
+   that C's end state is not the sum of M160's and M40's in what relearning restores, which is the
+   non-additivity claim itself.
+5. **Single seed** for M160 and M40; the forget01 seed spread is 0.06.
+
+### 7.3 Continuous flow vs the runs we have
+
+**What the Propositions assume.** Proposition 3 and the LR-invariance used above assume gradient flow.
+The runs instead use:
+- AdamW with fresh moments;
+- batch 32 with masked rows;
+- 7 steps per epoch, 63 steps, warmup.
+
+**Under Adam:**
+- **Single term:** a scalar per-example weight on a single term is largely cancelled by
+  normalisation, up to ε and moment lag. Weighting a single term is therefore even less able to
+  matter than under SGD.
+- **Several terms:** Adam normalises the *sum* per coordinate. The relative weights of forget and
+  retain still matter, but each step's size per coordinate is bounded by the LR, so "time" ≈ steps × LR.
+- **Toy evidence:** Adam reduced composition differences in the toy (§2).
+
+**Discretisation:**
+- adds O(η) implicit gradient-norm regularisation, which flow ignores;
+- at LR 5e-6 its size is unknown without curvature estimates.
+
+**What survives:**
+- the *qualitative* statements;
+- "LR alone should not matter";
+- "a single weighted term cannot separate GD from NPO".
+
+None of the magnitudes survive.
+
+**Evidence on the flow approximation:**
+- the LR swap fits it;
+- the NPO LR cells contradict it, or are confounded.
+
+### 7.4 Gradient rotation under multiclass softmax (H2's assumption)
+
+**Logit space.** For an answer token y with softmax p, the ascent gradient in logit space is e_y − p.
+- As p_y → 0, its norm tends to √(1 + ‖p_{−y}‖²) ≥ 1. Plain GD keeps pushing, which is why the cap
+  and NPO change anything.
+- Its direction becomes e_y − p_{−y}. That direction stops rotating once one substitute token
+  dominates p_{−y}.
+- After suppression, continued ascent therefore widens the margin between y and the substitute
+  along a nearly fixed logit direction. That is H6's margin, not rotation.
+- Rotation in logit space needs the substitute distribution to keep changing.
+
+**Parameter space.** Rotation arises through the logit Jacobian J(θ), i.e. representation change.
+Softmax alone does not supply it. So H2 is an assumption about J(θ), not a consequence of the loss.
+
+**Teacher forcing.** Later answer tokens are teacher-forced, so their gradients do not depend on
+what the model would generate.
+
+**Toy evidence.** The linear toy produced the GD–NPO difference with a fixed J. Rotation is therefore
+not necessary for objective differences, at least in the toy.
