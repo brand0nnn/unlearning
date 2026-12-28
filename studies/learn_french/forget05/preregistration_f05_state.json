@@ -158,5 +158,13 @@
   "scorer_tests": "test_score_f05_state.py (16 tests: each outcome, each failed check, overshoot, missing outputs, depth not reached, intermediate, undefined denominator), passing before submission",
   "local_tests": "partial step, exact reconstruction, r0 == retain-only and the start-file check on a tiny Qwen3 (CPU); sketch accuracy and D1/D2 on tiny checkpoints"
  },
- "jobs": "filled in at submission, before any output exists"
+ "jobs": {
+  "recorded": "2026-12-28 ~15:45 SGT, at submission, before any output existed",
+  "smoke": 1473317,
+  "r0": 1473318,
+  "sR0": 1473319,
+  "sM40": 1473320,
+  "dependencies": "r0 afterok:1473317 and afterany:1438912; sR0 afterok:r0; sM40 afterok:sR0",
+  "note": "smoke was routed to partition gpu by the submit plugin (time <= 3 h); moved with scontrol to gpu-long, TimeLimit 3:30 before it started"
+ }
 }
