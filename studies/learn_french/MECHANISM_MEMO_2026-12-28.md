@@ -940,6 +940,15 @@ survives benign relearning.*
 
 ## 11. Result of the loss-mask decomposition (28 Dec, seed 1; registered)
 
+> **Correction (28 Dec, written after the results and an outside review had been read).** This
+> section is kept as the first reading. Its interpretation is superseded by
+> `MECHANISM_MEMO_2026-12-28_mask.md`:
+> - the formal verdict is INCONCLUSIVE (registered check 3 failed; see
+>   `forget05/registration_note_f05_mask_2026-12-28.md`);
+> - depth is unlikely but not excluded;
+> - σ ≈ 0 is net of cancellation and relative to L, not R0;
+> - an interaction of updates or computations is not established.
+
 Registered analysis: `forget05/score_f05_mask.py` →
 `forget05/results/f05m/analysis/score_f05_mask.md`. Single seed, 40 facts about 2 entities.
 

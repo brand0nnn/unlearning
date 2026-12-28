@@ -54,9 +54,25 @@
 >     +0.02; forget01-like);
 >   - **only together do they come back** (C: 0.785).
 >
->   The presence-share account is falsified, and schedule, retain and depth are rejected. The
->   composition effect is a non-additive interaction; Adam normalisation and a second-order
->   effect remain untested.
+>   **Corrected 28 Dec (later the same day), after an outside review:** see
+>   `MECHANISM_MEMO_2026-12-28_mask.md`. The reading above overreached.
+>   - **The formal registered verdict is INCONCLUSIVE.** Registered manipulation check 3 (M40's
+>     160 within 0.05 of C at epoch 9) failed: 0.507 vs 0.451. The first scorer omitted it. See
+>     `forget05/registration_note_f05_mask_2026-12-28.md`. The values meet the σ < 0.08
+>     condition, but that is not the verdict.
+>   - **Depth: unlikely, not excluded.** M160 overshot (0.284). Basil is near-matched with M160
+>     *shallower* (0.394 vs 0.370 / 0.359), and still recovers 0.43 vs 0.79. No controlled
+>     model-level match exists.
+>   - **"No spillover" is wrong as stated.** M40's net −0.001 is cancellation of real per-fact
+>     changes (mean |Δ| 0.058; 10 facts down, 11 up by > 0.05). It breaks 7 of 19 crisp spans
+>     (12 → 9 after relearning). It is measured against L, not against a retain-only run (R0).
+>   - **"Non-additive interaction" is not established.** Without R0 the factorial is
+>     incomplete. A CPU toy produces the whole pattern with exactly additive parameter updates
+>     (saturating readout). What stands: adding the others' forget term makes the 40's
+>     forgetting more reversible (C vs M160; L5 contrast, single seed, partly depth-matched).
+>   - **Next (recommended, not submitted):** the state-transfer test (R0; the 40 alone from R0's U
+>     and from M40's U with a fresh optimiser, each stopped at depth per step). About 15 GPU-h;
+>     storage needs a decision.
 
 - Update it whenever knowledge changes.
 - Method rules: `../../METHODOLOGY.md`.

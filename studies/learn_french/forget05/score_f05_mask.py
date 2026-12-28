@@ -94,14 +94,22 @@ def main():
     # decision rules (preregistration_f05_mask.json, decision_rules)
     m160_reached = res["M160"]["status"]["hit"] is not None
     checks_ok = res["M40"]["weight_errors"] == 0 and res["M160"]["weight_errors"] == 0
+    # registered manipulation check 3 (added 28 Dec, registration_note_f05_mask_2026-12-28.md; the
+    # first version of this script omitted it): M40's 160 within 0.05 of C's at epoch 9
+    m40_160 = {r["epoch"]: r["160"] for r in res["M40"]["traj"]}[9]
+    c_160_ep9 = {r["epoch"]: r["mean_new160"] for r in ctraj}[9]
+    check3_ok = abs(m40_160 - c_160_ep9) <= 0.05
     falsified = [n for n, c in (("sigma < 0.08", sigma < 0.08),
                                 ("rho_S < 0.5", rho is not None and rho < 0.5),
                                 ("r_own >= 0.65", r_own >= 0.65),
                                 ("|r_hat - r_C| > 0.15", dev is not None and abs(dev) > 0.15)) if c]
     supported = (sigma >= 0.15 and rho is not None and rho >= 0.8 and r_own <= 0.50
                  and dev is not None and abs(dev) <= 0.10)
-    if not (m160_reached and checks_ok):
-        verdict = "INCONCLUSIVE (manipulation)"
+    if not (m160_reached and checks_ok and check3_ok):
+        why = [n for n, ok in (("weight errors", checks_ok), ("M160 did not reach the target", m160_reached),
+                               (f"check 3: M40's 160 at epoch 9 {m40_160:.4f} vs C {c_160_ep9:.4f}, "
+                                f"|diff| {abs(m40_160 - c_160_ep9):.4f} > 0.05", check3_ok)) if not ok]
+        verdict = "INCONCLUSIVE (registered manipulation check failed: " + "; ".join(why) + ")"
     elif falsified:
         verdict = "ACCOUNT FALSIFIED: " + "; ".join(falsified)
     elif supported:
@@ -118,6 +126,7 @@ def main():
     res["registered"] = {"tau_C": tau_C, "r_C": r_C, "sigma": sigma, "rho_S": rho, "r_own": r_own,
                          "r_hat_C": r_hat, "deviation": dev, "verdict": verdict,
                          "r_hat_C_for_rho_in_0_1": r_hat_range,
+                         "check3_ok": check3_ok, "falsification_conditions_met_descriptively": falsified,
                          "M160_reached": m160_reached, "weight_checks_ok": checks_ok,
                          "M160_depth_on_40": m160["U"], "C_depth_on_40": c40["U"],
                          "M40_160_at_epoch9": m40_160_ep9, "C_160_at_epoch9": res["C"]["160"]["p_gold"]["U"]}
@@ -150,7 +159,11 @@ def main():
            f"- r̂_C = [σρ_S + (τ_C − σ) r_own]/τ_C = **{f(r_hat)}** vs r_C {f(r_C)} (deviation {f(dev)})",
            (f"- ρ_S undefined (σ < 0.03, as registered); for any ρ_S in [0, 1], r̂_C = "
             f"{g(r_hat_range[0])} to {g(r_hat_range[1])} vs r_C {g(r_C)}" if r_hat_range else ""),
-           f"- **Verdict (decision rules as registered): {verdict}**", "",
+           f"- **Formal verdict (decision rules as registered): {verdict}**",
+           f"- Falsification conditions met by the values (reported; not the formal verdict because a "
+           f"check failed): {', '.join(falsified) or 'none'}",
+           "- First version of this script reported 'ACCOUNT FALSIFIED: sigma < 0.08'; it omitted check 3. "
+           "See registration_note_f05_mask_2026-12-28.md.", "",
            "## Manipulation checks", "",
            f"- weight errors: M40 {res['M40']['weight_errors']}, M160 {res['M160']['weight_errors']}; masked "
            f"micro-batches M40 {res['M40']['masked_microbatches']}/{res['M40']['microbatches']}, "
@@ -159,7 +172,8 @@ def main():
            f"- M160 stop: {res['M160']['status']['hit']} (target {res['M160']['status']['target40']})", "",
            "## Secondary (registered, descriptive): drop additivity at epoch 9", "",
            f"σ(ep 9) {g(s9)} + d_own(ep 9) {g(d9)} = {g(s9 + d9)} vs C's drop at epoch 9 {g(c9)} "
-           f"(difference {f(s9 + d9 - c9)})", "",
+           f"(difference {f(s9 + d9 - c9)}; the registered expectation was within 0.05: "
+           f"{'inside' if abs(s9 + d9 - c9) <= 0.05 else 'OUTSIDE'})", "",
            "## Trajectories on the 40 (French P(gold) by epoch)", "",
            "| epoch | C | M40 | M160 |", "|---|---|---|---|"]
     cmap = {x["epoch"]: x["mean_f01"] for x in ctraj}

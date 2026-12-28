@@ -298,12 +298,17 @@ and the same scorer: per-fact P(gold) of L agrees to ≤ 0.008.
   - **Own damage:** unlearning the 40 alone, on the same schedule, gives durable damage (recovery
     +0.36, NLI gain +0.02, depth 0.284).
   - **Both together (C):** recovery +0.785, NLI gain +0.25.
-- **Reading:** the reversibility of the 40's forgetting in forget05 arises only from the
-  *interaction* of their own unlearning with that of the other entities. It is neither damage the
-  others cause nor a property of the schedule.
+- **Reading (corrected 28 Dec):**
+  - Adding the other entities' forget term to the same run makes the 40's forgetting more
+    reversible. This is a two-arm causal contrast.
+  - Unlearning the others alone changes the 40 fact by fact (mean |ΔP| 0.058, both signs; 7 of
+    19 crisp spans broken) with no net P(gold) change.
+  - Whether this is a non-additive interaction is not established: there is no retain-only
+    condition, and the pattern can arise from additive updates through a saturating readout.
+- **Formal registered verdict:** inconclusive (a registered manipulation check failed by 0.006).
 - **Further observation:** unlearning the others alone corrupts some of the 40's greedy answers
   (NLI 0.966 → 0.649) without changing their P(gold), and relearning does not repair this.
-- **Caveats:** single seed; M160 overshot its depth target (0.284 vs 0.389).
+- **Caveats:** single seed; M160 overshot its depth target (0.284 vs 0.389), so depth is controlled only per author (Basil: M160 shallower, 0.43 vs 0.79) and per fact, not at model level.
 
 ## 4. Mechanism tests and what they rule out
 
