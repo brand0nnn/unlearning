@@ -72,6 +72,31 @@ PREDICTIONS (written before the first run; reported whatever they show):
 
     .venv-plot/bin/python studies/learn_french/overnight/scripts/toy_channels.py
       -> overnight/results/toy_channels.json
+
+RUN LOG (run 1, 28 Dec, after the predictions above were committed in 1c8fed9; one run, no tuning):
+  lr rule: SGD 1 (GD-en-C 47 steps), Adam 1e-2 (114 steps).
+  E1 HOLDS (theorem): GD / NPO_sat / NPO_small at matched depth 0.53 / 0.54 / 0.54 (SGD), 0.21-0.24
+     (Adam), linear = gate; the cap never reaches depth (binds first), as derived.
+  E2 HOLDS in sign: GD > NPO_sat with one example + retain (SGD 0.43 vs 0.31, gate 0.46 vs 0.32;
+     Adam 0.20 vs 0.15); NPO_small ~ GD. Mechanism: NPO_sat takes 40-53 steps vs 21, the retain term
+     repairs w_s for longer, the shared share of the drop falls (0.41 -> 0.30).
+  E3 gate prediction NOT TESTED: the gate never closed in any run (gate = linear everywhere), so
+     the premise failed; the mixture channel alone gave no GD-NPO difference (0.93 vs 0.93).
+  E4: GD - NPO_sat = +0.42 (SGD) holds, but the linear prediction (|diff| < 0.05) is FALSIFIED: linear
+     shows the same +0.42 (NPO_sat needs 670 steps vs 47; retain repair). Adam +0.05 (< 0.10: fails).
+     NPO_small - NPO_sat +0.41 (SGD) holds. Cap: NEVER REACHED depth (homogeneous examples: the cap
+     binds on all at once) -> the cap prediction is untestable in this world.
+  E5 SGD: A 0.73 < C 0.90 (holds), M160 0.24, M40 spill -0.22 (the toy fails the real M40 ~ 0
+     constraint, as predicted), S_R0 0.24 vs S_M40 0.26 (no meaningful transfer: the stage-2 retain
+     term repairs the shared damage M40 left). Adam: A = C = 0.21 (composition prediction FAILS:
+     per-coordinate normalisation removes aggregation), M160 0.14, spill -0.16, S_R0 0.14 vs S_M40 0.22.
+  E6: ja > en on P(gold) recovery (SGD 0.95 vs 0.90; Adam 0.58 vs 0.21) holds. Divergence: SGD none
+     (generation fully back), Adam P(gold) partly back with generation 0 in both languages (a partially
+     restored shared logit does not cross the argmax boundary); "ja generation high" FAILS under Adam.
+  E7: identical to E4 (the gate was never engaged at u0 = 1 either), so the assumption check is void.
+  Reading: the gate ingredient was not exercised; the per-example-weighting effects arise from the
+  forget-retain balance over time (duration x retain repair); composition under SGD from aggregation
+  on shared coordinates (with visible spillover); under full-batch Adam no composition.
 """
 import json
 import math

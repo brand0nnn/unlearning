@@ -89,3 +89,42 @@ while present is fact-specific and durable.
 In every outcome the language question (B) is unchanged: SET-04 is in English only. It bears on
 language only through I (Japanese forget text reaches the French fact less, so more of its drop is
 other-driven; that is B1 restated and needs its own test).
+
+> **Amendment, 28 Dec ~17:00 SGT, before any SET-04 output.** §3's claim that Hypothesis I
+> "predicts BOTH DURABLE, opposite to H2" is withdrawn. It used a path attribution of the drop,
+> and recovery depends only on θ_U (`MECHANISM_MEMO_2026-12-28_theory.md`, Proposition 1). Hypothesis I
+> reduces to presence share plus H2 and is withdrawn as a separate hypothesis (memo §1.6). The
+> forget–retain balance-over-time channel takes its place in §4's "BOTH DURABLE" row (memo §3, T1).
+
+## 5. What SET-04 can identify (added 28 Dec, before any output)
+
+Mechanisms:
+- **M-state:** H2, the start state rotates the 40's ascent gradient.
+- **M-margin:** H6, a hidden head start on saturated tokens.
+- **M-conc:** the 160 must push concurrently: shared Adam moments, gradient sums, appearance
+  frequency.
+- **M-bal:** forget–retain balance over time. Stage 2's retain term repairs shared damage.
+- **M-depth:** M160's durability was its overshoot.
+- **M-sched:** the restarted warm-up or fresh moments make forgetting reversible.
+
+| outcome | contradicted | compatible | indistinguishable here | D0–D3 that would weigh them | not claimable even so | most informative next intervention |
+|---|---|---|---|---|---|---|
+| **STATE TRANSFER SUPPORTED** | M-conc as *necessary*; M-depth and M-sched as sole causes (both arms restart at matched depth) | M-state, M-margin | M-state vs M-margin | M-margin: S_M40 fewer steps; D1 lower non-first-token margins at M40U with equal P40. M-state: D2 cos(g, Δ_160) higher at M40U and paired cos < 1 in M40's top layers; D3 cos(Δ_S(S_M40), Δ_160) > S_R0's, larger undo | that C uses this route (C is concurrent); that rotation *causes* reversibility (D2/D3 are correlates in one seed); that parameter undo is functional recovery; anything about generation (P(gold) primary) | **block-restricted transplant:** add Δ_160 restricted to the layer group(s) where D2/D3 concentrate (and a norm-matched random control) to R0U, then S stage + relearn. Sufficiency of a located component |
+| **BOTH DURABLE** | M-depth (S_R0 durable at matched depth); sequential sufficiency of M-state / M-margin | M-conc, M-bal (stage-2 repair), M-state erased by stage 2 | M-conc vs M-bal vs erased state | M-bal / erased: cos(Δ_S(S_M40), Δ_160) < 0 (stage 2 undoes the 160's push) and S_M40's retain NLL falls early. M-conc: D2 shows rotation yet the arm is durable | that concurrency is necessary (order, restart and fresh moments are confounded with it) | **retain-off S pair** (S_R0 and S_M40 without the retain term): M-bal predicts S_M40 becomes reversible, M-conc predicts not |
+| **BOTH REVERSIBLE** | "the 40 alone forget durably" (M160's reading) | M-depth, M-sched, M-margin (head start in both?) | M-depth vs M-sched | S_R0's steps to depth vs M160's ~66; D3 undo similar in both arms | "depth alone"; composition as the cause of forget01 vs forget05 (C stopped deeper, 0.389 vs ~0.50) | **depth-matched M160 without restart:** M160's continuous run stopped by SET-04's per-step rule. Separates depth from restart |
+| **REVERSED** | M-state, M-margin in their stated direction | M-bal (M40's state repaired harder), noise | — | as above | — | second seed of both arms, only if it would change a claim |
+| **INTERMEDIATE** | none decisively | all | all | all reported descriptively | any mechanism | none until a seed shows the pattern is stable |
+
+The five distinctions this design does not erase:
+1. **A state change is not a gradient-direction change.** M-margin changes the readout without
+   rotating the gradient. D2 measures direction, D1 margin.
+2. **A gradient-direction change is not a reversibility change.** Rotation matters only if the
+   resulting update lands where relearning moves. D3's undo fraction checks the update, recovery
+   checks the readout.
+3. **Parameter reversal is not functional recovery.** A small undo along high-sensitivity directions
+   can restore a lot; a large undo along insensitive ones restores nothing. Undo is reported beside
+   recovery and never substitutes for it.
+4. **Simultaneous vs sequential.** SET-04 is sequential. A positive result shows the state suffices
+   in that protocol, not that C works that way.
+5. **Teacher-forced vs generated.** The verdict is on P(gold). NLI and spans are reported separately.
+   A thresholded readout can restore likelihood without generation (toy E6).

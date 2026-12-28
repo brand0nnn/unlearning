@@ -27,6 +27,19 @@ PREDICTIONS (written before running; 3 seeds; "holds" = in all three seeds):
 
     .venv-plot/bin/python studies/learn_french/overnight/scripts/toy_channels_batch.py
       -> overnight/results/toy_channels_batch.json
+
+RUN LOG (run 1, 28 Dec, after the predictions were committed in 5b1d416; the first execution printed
+"NR" for every arm because readout() lacked the "reached" flag the printer checks: a display bug,
+fixed without any change to the design and rerun once):
+  SGD (lr 1): A 0.73 / C 0.90 / M160 0.24 in all seeds (B4 holds); M40 spill -0.22 (B5 holds);
+  S_R0 0.24 vs S_M40 0.26-0.27 (no transfer).
+  Adam (lr 1e-2): A 0.24 / C 0.30-0.31 / M160 0.19 per seed; C - A = +0.06 to +0.07 (B1 FAILS the
+  0.10 threshold; direction right); the 40's specific share u falls 0.31 (A) -> 0.17 (C) and the shared
+  share rises 0.34 -> 0.43-0.44 (B2 holds); M160 < C (B3 holds); M40 spill -0.18 to -0.19 (B5 holds);
+  S_M40 0.30 vs S_R0 0.19-0.20, difference +0.10 to +0.11 (B6 FAILS: the toy transfers under Adam).
+  The toy's transfer comes with a VISIBLE head start (the 160 already lowered the 40 by ~0.18; S_M40
+  reaches depth in 115-118 steps vs 155) and S_M40's shared share 0.61. Qwen's M40 has no visible head
+  start on the 40 (-0.001), so this toy route is not available there unless the head start is hidden.
 """
 import json
 import sys
@@ -118,7 +131,7 @@ def main():
                     return {"reached": False}
                 R = relearn_mb(U, cfg, nrel, seed)
                 x = TC.readout(None, U, R, cfg)
-                x["steps"] = r["steps"]
+                x["steps"], x["reached"] = r["steps"], True
                 return x
             o["A"] = done(*run_mb(cfg, seed, pool40, np.ones(40)))
             UC, rC = run_mb(cfg, seed, pool200, W["C"])
