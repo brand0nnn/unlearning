@@ -166,5 +166,6 @@
   "sM40": 1473320,
   "dependencies": "r0 afterok:1473317 and afterany:1438912; sR0 afterok:r0; sM40 afterok:sR0",
   "note": "smoke was routed to partition gpu by the submit plugin (time <= 3 h); moved with scontrol to gpu-long, TimeLimit 3:30 before it started"
- }
+ },
+ "jobs_note_2026-12-31": "Infrastructure only; no parameter, criterion, prediction, seed, LR or code changed (cluster still at commit 20f18b4, no change to the job scripts or trainers since). On 2026-12-30 14:12 SGT GD-ja s1 1438912 and SET-04 R0 1473318 both started on node xgph6 and failed at 0 s with 'Failed to initialize NVML: Driver/library version mismatch' (exit 18): no training ran and no output was written. S_R0 1473319 became DependencyNeverSatisfied and S_M40 1473320 waited on it. With the user's approval on 2026-12-31, 1473319 and 1473320 were cancelled and the same jobs were resubmitted with only --exclude=xgph6 added: GD-ja s1 1508399 (env SEED=1 METHOD=gradient_difference KEEP_U=1, a100-80, ja 5.0e-6), then R0 1508400 (afterany:1508399), S_R0 1508401 (afterok:1508400), S_M40 1508402 (afterok:1508401). The smoke dependency (afterok:1473317) is dropped because the smoke COMPLETED on 2026-12-28 with SMOKE CHECKS: PASS. Also recorded: NPO-ja s2 1438910 COMPLETED 2026-12-29 17:52 without reaching the target (minimum P(gold) 0.529 vs 0.499 by epoch 50); under G_depth it is not relearned and is reported as a transfer-efficiency result. Written before any output of the resubmitted jobs exists."
 }
