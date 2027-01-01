@@ -69,8 +69,10 @@ man_sha()   { python3 -c "import json,sys;d=json.load(open('$1'));print(d['check
 rm_ckpt() {     # <exact dir under $SCR holding model.safetensors, owned by me>
     local d="$1"
     case "$d" in "$SCR"/?*) ;; *) echo "refuse to delete $d: not under $SCR" >&2; exit 1 ;; esac
-    [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/model.safetensors" ] && [ "$(stat -c %U "$d")" = "$(id -un)" ] \
-        || { echo "refuse to delete $d: not a checkpoint directory of $(id -un)" >&2; exit 1; }
+    # numeric uid (2027-01-02): `id -un` cannot resolve uid 51233 on some compute nodes, which made the
+    # name comparison refuse every deletion (jobs 1508399, 1508400, 1508402). Same check, by number.
+    [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/model.safetensors" ] && [ "$(stat -c %u "$d")" = "$(id -u)" ] \
+        || { echo "refuse to delete $d: not a checkpoint directory of uid $(id -u)" >&2; exit 1; }
     rm -rf -- "$d"; echo "    deleted $d"
 }
 VN=(--n-facts 200 --n-retain 20); LIM=(); RN=1500; REP=3
