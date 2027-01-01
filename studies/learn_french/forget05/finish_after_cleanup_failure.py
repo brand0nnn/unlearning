@@ -36,7 +36,6 @@ The done record carries the original job id, the failure, and a manual_recovery 
 """
 import argparse
 import datetime
-import hashlib
 import json
 import os
 import subprocess
@@ -55,11 +54,10 @@ VN = ["--n-facts", "200", "--n-retain", "20"]
 
 
 def sha256(p):
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 24), b""):
-            h.update(b)
-    return h.hexdigest()
+    # One sha256sum child process per file: the login node limits each process to 300 s of CPU
+    # (ulimit -t) and 1 GiB of address space; hashing six 16 GB files in-process was killed.
+    r = subprocess.run(["nice", "-n", "10", "sha256sum", str(p)], capture_output=True, text=True, check=True)
+    return r.stdout.split()[0]
 
 
 def verify_scores(js, ckpt):
