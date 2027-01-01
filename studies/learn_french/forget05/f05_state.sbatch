@@ -148,8 +148,14 @@ s_arm() {       # <arm> <start> <start-manifest> <start-label> [extra args]
         [ -f "$R/done_$R0RUN.json" ] && [ -f "$R/manifest_${R0RUN}_U.json" ] && [ -f "$R/sketch/R0U.pt" ] \
             && [ -f "$R/diag/d2_start_gradients.json" ] && [ -f "$R/sketch/${arm}_U.pt" ] \
             || { echo "R0U downstream outputs incomplete: keep R0U, stop" >&2; exit 1; }
-        echo "[S2b] delete R0U (temporary checkpoint of this experiment; all downstream uses done)"
-        rm_ckpt "$R0U"
+        if [ "${KEEP_R0U:-0}" = 1 ]; then
+            # 2027-01-02 (user-approved infrastructure change): keep R0U for a possible later
+            # transplant test; storage allows it (scratch peak ~471 of 496). No effect on S_R0.
+            echo "[S2b] KEEP_R0U=1: R0U kept ($R0U)"
+        else
+            echo "[S2b] delete R0U (temporary checkpoint of this experiment; all downstream uses done)"
+            rm_ckpt "$R0U"
+        fi
     fi
     local relearned=no
     if [ "$hit" = yes ]; then
@@ -172,7 +178,8 @@ s_arm() {       # <arm> <start> <start-manifest> <start-label> [extra args]
     fi
     verify_json "$R/measure/$run.json" "$ck"
     rm_ckpt "$ck"
-    done_file "$run" "$relearned" none
+    local kept=none; [ "$arm" = sR0 ] && [ "${KEEP_R0U:-0}" = 1 ] && [ "$ARM" != smoke ] && kept="$R0U"
+    done_file "$run" "$relearned" "$kept"
     echo "[S4] $run done"
 }
 
